@@ -860,8 +860,9 @@ class TestBalanceUnderTheAccount:
         expense = services.transactions.create(expense_draft(services, pesos.id, ars("1000")))
         dialog = transaction_dialog(qtbot, services, event_bus, expense)
 
-        # Today's balance already has it: what changes is only the difference.
-        assert plain_text(dialog.account_balance) == "Saldo: $ 99.000,00 → $ 99.000,00"
+        # Today's balance already has it: what changes is only the difference, and while
+        # the amount is the same there is none, so the balance is said once.
+        assert plain_text(dialog.account_balance) == "Saldo: $ 99.000,00"
         dialog.amount_input.line_edit.setText("1.500")
         assert plain_text(dialog.account_balance) == "Saldo: $ 99.000,00 → $ 98.500,00"
 

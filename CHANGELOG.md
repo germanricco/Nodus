@@ -2,6 +2,10 @@
 
 Lo que trae cada versión, de la más nueva a la más vieja. Para actualizar, toca «Actualizar» cuando Nodus avise que hay una versión nueva: tus datos se conservan.
 
+## 1.12.3
+
+- Arreglo: al editar un movimiento sin cambiar el monto, el saldo bajo la cuenta se muestra una sola vez, en lugar de «Saldo: X → X».
+
 ## 1.12.2 — 2026-11-25
 
 - Arreglo: el aviso de una versión nueva llega aunque tu conexión a internet sea compartida con muchas personas, como pasa con muchos proveedores. Nodus ya no pregunta a un servicio de GitHub que limita las consultas por conexión: lee un pequeño archivo que acompaña a cada versión publicada.

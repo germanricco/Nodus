@@ -496,7 +496,8 @@ class TransactionDialog(FormDialog):
     def _update_balances(self) -> None:
         """«Saldo: $ 848.460,85 → $ 823.560,85» under each account: today's balance, the
         one the bank shows, and how it ends up with what is typed; «quedará» when part
-        of the movement is still to come."""
+        of the movement is still to come. When nothing changes, as when editing without
+        touching the amount, the balance is said once."""
         outgoing, incoming = self._balance_changes()
         rows = (
             (self.account_row, self.account_input, self.account_balance, outgoing),
@@ -513,7 +514,7 @@ class TransactionDialog(FormDialog):
             )
             now = unbroken(amount_text(preview.now, hidden))
             after = unbroken(amount_text(preview.after, hidden))
-            if change is None or change.is_zero:
+            if change is None or preview.after == preview.now:
                 label.setText(_("Saldo: {now}").format(now=now))
             elif self._still_to_come():
                 label.setText(_("Saldo: {now} → quedará {after}").format(now=now, after=after))
