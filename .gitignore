@@ -60,5 +60,7 @@ NOTES.md
 TASKS.md
 CLAUDE.md
 .claude/
+_archivo/
+_consolidacion/
 # Notas del release que genera scripts/release_notes.py para la etiqueta
 notas.md
