@@ -40,7 +40,9 @@ def bring_into_view(widget: QWidget) -> None:
         (a for a in widget.window().findChildren(QScrollArea) if a.isAncestorOf(widget)), None
     )
     if area is not None:
-        top = widget.mapTo(area.widget(), QPoint(0, 0)).y()
+        page = area.widget()
+        assert page is not None  # the area holds the page it scrolls
+        top = widget.mapTo(page, QPoint(0, 0)).y()
         area.verticalScrollBar().setValue(top)  # clamped to how far the page scrolls
     set_style_property(widget, "attention", True)
     QTimer.singleShot(
@@ -74,12 +76,28 @@ def clear_layout(layout: QLayout) -> None:
     """Removes and deletes every widget in ``layout``, so it can be rebuilt from fresh data."""
     while layout.count():
         item = layout.takeAt(0)
-        if item.widget() is not None:
+        if item is None:
+            break
+        if (widget := item.widget()) is not None:
             # deleteLater waits for the event loop; hiding now keeps stale widgets out of sight.
-            item.widget().hide()
-            item.widget().deleteLater()
-        elif item.layout() is not None:
-            clear_layout(item.layout())
+            widget.hide()
+            widget.deleteLater()
+        elif (inner := item.layout()) is not None:
+            clear_layout(inner)
+
+
+def layout_widgets(layout: QLayout) -> list[QWidget]:
+    """The widgets ``layout`` holds, in order, without its spacers and inner layouts."""
+    items = (layout.itemAt(index) for index in range(layout.count()))
+    return [widget for item in items if item and (widget := item.widget()) is not None]
+
+
+def layout_of(widget: QWidget) -> QLayout:
+    """The layout ``widget`` was built with, which a widget that sets one always has."""
+    layout = widget.layout()
+    if layout is None:
+        raise ValueError(f"{type(widget).__name__} has no layout")
+    return layout
 
 
 def elevate(widget: QWidget, theme: Theme) -> None:

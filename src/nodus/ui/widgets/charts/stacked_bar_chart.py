@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Hashable
+from collections.abc import Callable, Hashable, Sequence
 from dataclasses import dataclass
 
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt, Signal, SignalInstance
@@ -105,7 +105,7 @@ class StackedBarChart(BarColumnsChart):
     def bars(self) -> list[StackedBar]:
         return self._bars
 
-    def columns(self) -> list[StackedBar]:
+    def columns(self) -> Sequence[StackedBar]:
         return self._bars
 
     def _values_at(self, progress: float) -> list[list[float]]:
@@ -197,24 +197,29 @@ class StackedBarChart(BarColumnsChart):
             self.paint_label(painter, slot, bar.label, selected=False)
         self.paint_baseline(painter, baseline)
         if self.average is not None and self._bars:
-            self._paint_average(painter, baseline - self.average * per_cent, all_values)
+            average = self.average
+            self._paint_average(painter, baseline - average * per_cent, all_values, average)
         self.paint_hover(painter)
         painter.end()
 
     def _label_right(self, values: list[list[float]]) -> float:
         """Where the average's label ends: over the last bar that stays under the line,
         so no bar rises through it; at the right edge when every bar goes over."""
+        average = self.average
+        assert average is not None  # placed only when there is an average to show
         for slot, bar in reversed(list(zip(self.slots(), values, strict=True))):
-            if sum(v for v in bar if v > 0) <= self.average:
+            if sum(v for v in bar if v > 0) <= average:
                 return slot.right()
         return float(self.width())
 
-    def _paint_average(self, painter: QPainter, y: float, values: list[list[float]]) -> None:
+    def _paint_average(
+        self, painter: QPainter, y: float, values: list[list[float]], average: float
+    ) -> None:
         pen = QPen(QColor(self._theme.warning), Line.STROKE, Qt.PenStyle.DashLine)
         painter.setPen(pen)
         painter.drawLine(QPointF(self.LEFT, y), QPointF(self.width(), y))
         # The label sits on a patch of the card's color, so it still reads if it meets a bar.
-        text = _("Promedio {amount}").format(amount=self._format_value(self.average))
+        text = _("Promedio {amount}").format(amount=self._format_value(average))
         width = painter.fontMetrics().horizontalAdvance(text) + 12
         right = max(self._label_right(values), self.LEFT + width)
         box = QRectF(right - width, y - 18, width, 16)

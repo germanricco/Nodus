@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 from PySide6.QtCore import QModelIndex, QPersistentModelIndex, QSize, Qt, Signal
-from PySide6.QtGui import QFont, QPainter, QPalette
+from PySide6.QtGui import QFont, QPainter, QPalette, QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
     QApplication,
     QStyleOptionViewItem,
@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
 
 from nodus.i18n import N_, _
 from nodus.models.account import Account
+from nodus.models.identity import saved_id
 from nodus.models.payee import Payee
 from nodus.models.tag import Tag
 from nodus.services.classification.category_service import CategoryNode
@@ -187,7 +188,7 @@ class _SelectorComboBox(ComboBox):
         through again and restores the selection."""
         if self._has_manage_item:
             self.addItem(_(MANAGE_LABEL), None)
-            item = self.model().item(self.count() - 1)
+            item = self._item(self.count() - 1)
             # Enabled to take the click, but not selectable, so it never becomes the filter.
             item.setFlags(Qt.ItemFlag.ItemIsEnabled)
             item.setData(True, MANAGE_ROLE)
@@ -197,16 +198,24 @@ class _SelectorComboBox(ComboBox):
     def _add_heading(self, text: str) -> None:
         """A title that separates sections; it cannot be chosen."""
         self.addItem(text.upper(), None)
-        item = self.model().item(self.count() - 1)
+        item = self._item(self.count() - 1)
         item.setEnabled(False)
         item.setData(True, HEADING_ROLE)
+
+    def _item(self, index: int) -> QStandardItem:
+        """The row at ``index``, in the item model every combo box keeps."""
+        model = self.model()
+        assert isinstance(model, QStandardItemModel)
+        item = model.item(index)
+        assert item is not None
+        return item
 
     def _first_selectable(self) -> int:
         return next((i for i in range(self.count()) if self._is_choice(i)), -1)
 
     def _is_choice(self, index: int) -> bool:
         """Whether the row at ``index`` can be selected: not a heading nor «Editar»."""
-        item = self.model().item(index)
+        item = self._item(index)
         return item.isEnabled() and not item.data(MANAGE_ROLE)
 
     def _on_item_pressed(self, index: QModelIndex) -> None:
@@ -219,8 +228,8 @@ class AccountComboBox(_SelectorComboBox):
     """Lists accounts by name; remembers the selection when the list is reloaded."""
 
     def set_accounts(self, accounts: list[Account], all_label: str | None = None) -> None:
-        self._accounts = {account.id: account for account in accounts}
-        self._fill(((account.name, account.id) for account in accounts), all_label)
+        self._accounts = {saved_id(account): account for account in accounts}
+        self._fill(((account.name, saved_id(account)) for account in accounts), all_label)
 
     def offer(self, account_id: int | None) -> None:
         """Selects ``account_id`` (the last one used), or the only account when there is
@@ -238,14 +247,14 @@ class PayeeComboBox(_SelectorComboBox):
     """Lists payees by name; remembers the selection when the list is reloaded."""
 
     def set_payees(self, payees: list[Payee], all_label: str | None = None) -> None:
-        self._fill(((payee.name, payee.id) for payee in payees), all_label)
+        self._fill(((payee.name, saved_id(payee)) for payee in payees), all_label)
 
 
 class TagComboBox(_SelectorComboBox):
     """Lists tags by name with their color; remembers the selection when reloaded."""
 
     def set_tags(self, tags: list[Tag], all_label: str | None = None) -> None:
-        self._fill(((tag.name, tag.id) for tag in tags), all_label)
+        self._fill(((tag.name, saved_id(tag)) for tag in tags), all_label)
         colors = {tag.id: tag.color for tag in tags}
         for index in range(self.count()):
             tag_id = self.itemData(index)

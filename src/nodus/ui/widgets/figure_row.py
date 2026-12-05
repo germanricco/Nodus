@@ -9,6 +9,7 @@ from PySide6.QtGui import QResizeEvent
 from PySide6.QtWidgets import QBoxLayout, QHBoxLayout, QLayout, QVBoxLayout, QWidget
 
 from nodus.ui.theme.design import Layout, Space
+from nodus.ui.widgets.style import layout_widgets
 
 
 def balanced_columns(count: int, fits: int) -> int:
@@ -94,7 +95,8 @@ class FigureRow(QWidget):
     def _placed(self) -> list[QWidget]:
         placed = []
         for index in range(self._layout.count()):
-            row = self._layout.itemAt(index).layout()
+            item = self._layout.itemAt(index)
+            row = item.layout() if item else None
             if isinstance(row, QBoxLayout):
-                placed += [row.itemAt(i).widget() for i in range(row.count())]
+                placed += layout_widgets(row)
         return placed

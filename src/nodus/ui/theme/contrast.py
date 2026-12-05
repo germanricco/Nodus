@@ -18,7 +18,8 @@ _OUTLINE_STEP = 115
 
 def relative_luminance(color: str) -> float:
     """The luminance of ``color`` (``#rrggbb``) from 0 (black) to 1 (white)."""
-    channels = QColor(color).getRgbF()[:3]
+    qcolor = QColor(color)
+    channels = (qcolor.redF(), qcolor.greenF(), qcolor.blueF())
     linear = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
     red, green, blue = linear
     return 0.2126 * red + 0.7152 * green + 0.0722 * blue

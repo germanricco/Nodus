@@ -248,7 +248,7 @@ class LineChart(ColumnHoverChart):
             return
         positions = self._positions(values, plot, span_range)
         if self._reference is not None:
-            self._paint_reference(painter, plot, span_range)
+            self._paint_reference(painter, plot, span_range, self._reference)
         if self._start is None and self.progress < 1:
             # First appearance: reveal from left to right.
             painter.setClipRect(
@@ -258,15 +258,16 @@ class LineChart(ColumnHoverChart):
             self._paint_run(painter, run, plot)
         painter.setClipping(False)
         self._paint_change_dots(painter, positions)
-        if self.hover_index is not None and positions[self.hover_index] is not None:
-            self._paint_hover(painter, positions[self.hover_index], plot)
+        index = self.hover_index
+        if index is not None and (point := positions[index]) is not None:
+            self._paint_hover(painter, point, plot, index)
         painter.end()
 
     def _paint_reference(
-        self, painter: QPainter, plot: QRectF, span_range: tuple[float, float]
+        self, painter: QPainter, plot: QRectF, span_range: tuple[float, float], reference: float
     ) -> None:
         low, high = span_range
-        y = plot.bottom() - plot.height() * (self._reference - low) / (high - low)
+        y = plot.bottom() - plot.height() * (reference - low) / (high - low)
         painter.setPen(QPen(QColor(self._theme.income), Line.THICK, Qt.PenStyle.DashLine))
         painter.drawLine(QPointF(plot.left(), y), QPointF(plot.right(), y))
 
@@ -317,7 +318,8 @@ class LineChart(ColumnHoverChart):
     @staticmethod
     def _runs(positions: list[QPointF | None]) -> list[list[QPointF]]:
         """Stretches of consecutive known points; unknown values break the line."""
-        runs, current = [], []
+        runs: list[list[QPointF]] = []
+        current: list[QPointF] = []
         for position in positions:
             if position is None:
                 if current:
@@ -375,7 +377,7 @@ class LineChart(ColumnHoverChart):
             painter.setBrush(QColor(color))
             painter.drawEllipse(position, 5, 5)
 
-    def _paint_hover(self, painter: QPainter, point: QPointF, plot: QRectF) -> None:
+    def _paint_hover(self, painter: QPainter, point: QPointF, plot: QRectF, index: int) -> None:
         painter.setPen(
             QPen(with_alpha(self._theme.text_muted, Opacity.GUIDE), Line.THIN, Qt.PenStyle.DashLine)
         )
@@ -383,7 +385,8 @@ class LineChart(ColumnHoverChart):
         painter.setPen(QPen(QColor(self._theme.accent), Line.MARK))
         painter.setBrush(QColor(self._theme.surface))
         painter.drawEllipse(point, 6, 6)
-        hovered = self._points[self.hover_index]
+        hovered = self._points[index]
+        assert hovered.value is not None  # only a known value has a point to hover
         self.paint_tooltip(
             painter, point, format_date(hovered.day), [self._format_value(hovered.value)]
         )

@@ -26,7 +26,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 
 from PySide6.QtCore import QEvent, QObject, QPoint, QSize, Qt, QTimer
-from PySide6.QtGui import QCursor, QIcon, QKeyEvent
+from PySide6.QtGui import QCursor, QIcon, QKeyEvent, QMouseEvent
 from PySide6.QtWidgets import QLabel, QMenu, QPushButton, QScrollArea, QWidget
 
 from nodus.i18n import N_, _
@@ -317,7 +317,7 @@ class _RowHandler(QObject):
             _keep_lost_row(self._identity)
         if kind not in (QEvent.Type.MouseButtonDblClick, QEvent.Type.MouseButtonRelease):
             return False
-        if event.button() != Qt.MouseButton.LeftButton:
+        if not isinstance(event, QMouseEvent) or event.button() != Qt.MouseButton.LeftButton:
             return False
         if not self._open_on_click:
             return kind == QEvent.Type.MouseButtonDblClick and run_default(self._actions_for())

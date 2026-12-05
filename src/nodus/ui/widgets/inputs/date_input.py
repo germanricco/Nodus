@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
 
 from nodus.models.period import FIRST_DAY, LAST_DAY, qt_date_format
 from nodus.ui.theme.design import Popup, TextRole, role_font
+from nodus.ui.widgets.style import layout_of
 
 # The calendar grid: a row of day names over six weeks, seven days wide.
 GRID_ROWS, GRID_COLUMNS = 7, 7
@@ -37,8 +38,10 @@ class Calendar(QCalendarWidget):
         # Without it Qt skips the stylesheet's frame on a plain widget like this one.
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         padding = Popup.PADDING
-        self.layout().setContentsMargins(padding, padding, padding, padding)
-        self.grid = self.findChild(QTableView, "qt_calendar_calendarview")
+        layout_of(self).setContentsMargins(padding, padding, padding, padding)
+        grid = self.findChild(QTableView, "qt_calendar_calendarview")
+        assert grid is not None  # Qt's own name for the calendar's grid
+        self.grid = grid
         cell = Popup.CALENDAR_CELL
         self.grid.setMinimumSize(GRID_COLUMNS * cell, GRID_ROWS * cell)
         # Qt paints weekends in a fixed red that is hard to read on the dark theme; an
@@ -49,7 +52,7 @@ class Calendar(QCalendarWidget):
     def minimumSizeHint(self) -> QSize:  # noqa: N802
         """Room for the cells: Qt sizes the calendar from its font alone, and the window
         it opens in takes this size (Qt's ``sizeHint`` returns this one too)."""
-        return super().minimumSizeHint().expandedTo(self.layout().minimumSize())
+        return super().minimumSizeHint().expandedTo(layout_of(self).minimumSize())
 
     def showEvent(self, event: QShowEvent) -> None:  # noqa: N802
         """Day names as captions, in the muted color of the theme shown now."""
@@ -112,6 +115,7 @@ class DateInput(QDateEdit):
         if (
             watched is self.lineEdit()
             and event.type() == QEvent.Type.MouseButtonPress
+            and isinstance(event, QMouseEvent)
             and event.button() == Qt.MouseButton.LeftButton
         ):
             self.open_calendar()
@@ -141,7 +145,8 @@ class DateInput(QDateEdit):
         )
 
     def day(self) -> date:
-        return self.date().toPython()
+        shown = self.date()
+        return date(shown.year(), shown.month(), shown.day())
 
     def set_day(self, day: date) -> None:
         self.setDate(_qdate(day))

@@ -189,7 +189,8 @@ class ColorWheelPopup(QFrame):
 
     def _move_to(self, color: str) -> None:
         """Puts the wheel on ``color``; a gray keeps hue 0, since it has none."""
-        hue, saturation, value, _alpha = QColor(color).getHsvF()
+        qcolor = QColor(color)
+        hue, saturation, value = qcolor.hsvHueF(), qcolor.hsvSaturationF(), qcolor.valueF()
         self.wheel.set_hsv(max(hue, 0.0), saturation, value)
         self._exact = QColor(color).name()
 

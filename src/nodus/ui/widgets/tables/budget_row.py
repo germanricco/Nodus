@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 from nodus.i18n import _
 from nodus.models.budget import Budget
 from nodus.models.category import Category
+from nodus.models.identity import saved_id
 from nodus.ui.navigation import RecordLink
 from nodus.ui.theme.design import RowRole, RowSpace, Space
 from nodus.ui.theme.theme import Theme
@@ -31,7 +32,7 @@ class CategoryRow(QWidget):
         self.layout_.setContentsMargins(0, RowSpace.EDGE, 0, RowSpace.EDGE)
         self.layout_.setSpacing(Space.XXS)
         self.layout_.setAlignment(Qt.AlignmentFlag.AlignVCenter)
-        self.link = RecordLink.category(category.id)
+        self.link = RecordLink.category(saved_id(category))
         # The line shows where the row leads («›»); the click is the row's, not the line's
         # alone, so what is under the name opens too and a click on the name opens once.
         self.line = CategoryLine(category.color, category.name, link=self.link, inside=True)

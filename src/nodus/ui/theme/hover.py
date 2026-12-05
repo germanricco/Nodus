@@ -94,7 +94,9 @@ class _Shadow(QWidget):
 
     def follow(self) -> None:
         """Around the button wherever it is now, as the page scrolls."""
-        top_left = self._button.mapTo(self.parentWidget(), QPoint(0, 0))
+        host = self.parentWidget()
+        assert host is not None  # made inside the button's host
+        top_left = self._button.mapTo(host, QPoint(0, 0))
         self.setGeometry(QRect(top_left, self._button.size()).marginsAdded(_REACH))
 
     def paintEvent(self, _event: QPaintEvent) -> None:  # noqa: N802
@@ -121,11 +123,12 @@ def _host(button: QPushButton) -> QWidget:
     """The first container that holds the button with room for its shadow: its own row
     usually ends where the button does."""
     host = button.parentWidget()
-    while host.parentWidget() is not None:
+    assert host is not None  # a button on a page sits in a container
+    while (outer := host.parentWidget()) is not None:
         area = QRect(button.mapTo(host, QPoint(0, 0)), button.size()).marginsAdded(_REACH)
         if host.rect().contains(area):
             break
-        host = host.parentWidget()
+        host = outer
     return host
 
 

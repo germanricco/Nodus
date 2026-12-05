@@ -78,10 +78,10 @@ class ChangeBadge(QLabel):
     def _set_tone(self, tone: Tone | None) -> None:
         """Colors the pill; without a tone it is a plain "—", without the pill or its
         padding (the stylesheet's "empty")."""
-        tone = tone.value if tone else "empty"
-        if self.property("tone") == tone:
+        name = tone.value if tone else "empty"
+        if self.property("tone") == name:
             return
-        set_style_property(self, "tone", tone)
+        set_style_property(self, "tone", name)
         # Re-polishing recolors the label but keeps the padding it had, and "empty" has
         # none. A new stylesheet of its own (a comment, one per tone) makes Qt recompute it.
         self.setStyleSheet(f"/* {tone} */")  # qss-refresh

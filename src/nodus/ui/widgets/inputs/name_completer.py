@@ -6,7 +6,7 @@ from collections.abc import Callable
 
 from PySide6.QtCore import QEvent, QObject, QStringListModel, Qt, QTimer
 from PySide6.QtGui import QFocusEvent
-from PySide6.QtWidgets import QCompleter, QLineEdit
+from PySide6.QtWidgets import QAbstractItemView, QCompleter, QLineEdit
 
 from nodus.ui.widgets.inputs.combo_box import style_as_list_popup
 
@@ -39,7 +39,7 @@ class NameCompleter(QObject):
         self.completer = QCompleter(self.suggestions, self)
         self.completer.setCompletionMode(QCompleter.CompletionMode.UnfilteredPopupCompletion)
         self.completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
-        style_as_list_popup(self.completer.popup())
+        style_as_list_popup(self.popup())
         line_edit.setCompleter(self.completer)
         line_edit.textEdited.connect(self.suggest)
         self.activated = self.completer.activated
@@ -57,6 +57,12 @@ class NameCompleter(QObject):
             self.suggest("")
         return super().eventFilter(watched, event)
 
+    def popup(self) -> QAbstractItemView:
+        """The list of suggestions, which the completer makes with itself."""
+        popup = self.completer.popup()
+        assert popup is not None
+        return popup
+
     def suggest(self, text: str) -> None:
         names = self._matches(text)
         self.suggestions.setStringList(names)
@@ -65,12 +71,12 @@ class NameCompleter(QObject):
             # After the line edit's own complete(), which follows each key and resizes it.
             QTimer.singleShot(0, self, lambda: self._fit_height(len(names)))
         else:
-            self.completer.popup().hide()
+            self.popup().hide()
 
     def _fit_height(self, count: int) -> None:
         """Makes the list as tall as its options (up to ``maxVisibleItems``): QCompleter
         sizes it without the ListPopup padding, which left a scroll bar on short lists."""
-        popup = self.completer.popup()
+        popup = self.popup()
         if not popup.isVisible():
             return
         rows = min(count, self.completer.maxVisibleItems())

@@ -298,9 +298,14 @@ class BarColumn(Protocol):
     """What a bar chart's column shows besides its bars: a label and a tooltip, and
     whether it has anything to open."""
 
-    label: str
-    tooltip_title: str
-    tooltip_lines: tuple[str, ...]
+    @property
+    def label(self) -> str: ...
+
+    @property
+    def tooltip_title(self) -> str: ...
+
+    @property
+    def tooltip_lines(self) -> tuple[str, ...]: ...
 
     @property
     def has_data(self) -> bool: ...

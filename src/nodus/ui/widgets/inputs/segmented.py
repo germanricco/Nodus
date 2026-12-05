@@ -18,8 +18,8 @@ class SegmentedControl(QFrame):
     # The stylesheet's selectors for the frame and its buttons.
     FRAME_NAME = "SegmentedControl"
     BUTTON_NAME = "Segment"
-    MARGIN = Space.XS
-    SPACING = Space.XXS
+    MARGIN: int = Space.XS
+    SPACING: int = Space.XXS
 
     def __init__(self, labels: list[str], parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -39,7 +39,11 @@ class SegmentedControl(QFrame):
             layout.addWidget(button)
             self.buttons.append(button)
         self.buttons[0].setChecked(True)
-        self._group.idToggled.connect(lambda index, checked: checked and self.changed.emit(index))
+        self._group.idToggled.connect(self._on_toggled)
+
+    def _on_toggled(self, index: int, checked: bool) -> None:
+        if checked:
+            self.changed.emit(index)
 
     # Horizontal padding of a segment in the stylesheet (QPushButton#Segment), plus a margin.
     SEGMENT_PADDING = 2 * Space.L + Space.XS

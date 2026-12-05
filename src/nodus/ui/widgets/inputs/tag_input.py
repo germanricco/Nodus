@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QEvent, QObject, Qt, Signal
+from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import QHBoxLayout, QLineEdit, QToolButton, QVBoxLayout, QWidget
 
 from nodus.i18n import _, quoted
@@ -87,10 +88,14 @@ class TagInput(QWidget):
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802
         """Enter adds the typed tag instead of saving the dialog; Backspace in the empty
         box removes the last chip."""
-        if watched is self.line_edit and event.type() == QEvent.Type.KeyPress:
+        if (
+            watched is self.line_edit
+            and event.type() == QEvent.Type.KeyPress
+            and isinstance(event, QKeyEvent)
+        ):
             key = event.key()
             text = self.line_edit.text()
-            popup_open = self.names_completer.completer.popup().isVisible()
+            popup_open = self.names_completer.popup().isVisible()
             if key in (Qt.Key.Key_Return, Qt.Key.Key_Enter) and text.strip() and not popup_open:
                 self.add(text)
                 return True

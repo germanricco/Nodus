@@ -146,7 +146,7 @@ class _ListRow(QWidget):
         try:
             drag.exec(Qt.DropAction.MoveAction)
         finally:
-            self.setGraphicsEffect(None)
+            self.setGraphicsEffect(None)  # type: ignore[arg-type]  # Qt takes None: no effect
             self.handle.setCursor(Qt.CursorShape.OpenHandCursor)
             self._owner.hide_indicator()
 
@@ -292,7 +292,7 @@ class ReorderableList(QWidget):
         mime = event.mimeData()
         if not mime.hasFormat(ROW_MIME_TYPE):
             return None
-        owner_id, _separator, index = bytes(mime.data(ROW_MIME_TYPE)).decode().partition(":")
+        owner_id, _separator, index = mime.data(ROW_MIME_TYPE).toStdString().partition(":")
         owner = _LISTS.get(int(owner_id))
         if owner is None:
             return None

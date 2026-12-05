@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from enum import Enum
+from typing import Any
 
 from PySide6.QtCore import (
     QAbstractTableModel,
@@ -168,7 +169,7 @@ class TransactionTableModel(QAbstractTableModel):
             newest_first = list(self._loaded)
             ascending = self._sort_order == Qt.SortOrder.AscendingOrder
             return newest_first[::-1] if ascending else newest_first
-        keys: dict[int, Callable[[TransactionListItem], object]] = {
+        keys: dict[int, Callable[[TransactionListItem], Any]] = {
             MOVEMENT: self._movement_key,
             CATEGORY: lambda item: name_sort_key(item.category_name),
             AMOUNT: _amount_key,
@@ -301,7 +302,7 @@ def _amount_key(item: TransactionListItem) -> int:
 
 
 def paint_movement_cell(
-    painter: QPainter, option: QStyleOptionViewItem, content: QRect, index: QModelIndex
+    painter: QPainter, option: QStyleOptionViewItem, content: QRect, index: _ModelIndex
 ) -> None:
     """What goes in a cell of a movement's row, within ``content``: the date and the
     initial centered in the row; the other columns in two lines at the same height on
@@ -361,7 +362,7 @@ def _beside_payee_icon(painter: QPainter, first_line: QRect, color: QColor) -> Q
 
 
 def _beside_marker(
-    painter: QPainter, index: QModelIndex, first_line: QRect, second_line: QRect
+    painter: QPainter, index: _ModelIndex, first_line: QRect, second_line: QRect
 ) -> tuple[QRect, QRect]:
     """Draws the category's dot (or a transfer's «⇄») in a column of its own and gives
     back the lines beside it, so the tags start under the category's first letter."""
@@ -412,7 +413,7 @@ class MovementRowDelegate(RowControlsDelegate):
         painter: QPainter,
         item: QStyleOptionViewItem,
         content: QRect,
-        index: QModelIndex,
+        index: _ModelIndex,
     ) -> None:
         draw_cell_background(painter, item, item.widget)
         paint_movement_cell(painter, item, content, index)
@@ -421,7 +422,12 @@ class MovementRowDelegate(RowControlsDelegate):
 class _MovementDelegate(QStyledItemDelegate):
     """Draws the movements of a plain table, such as the refund picker's, in two lines."""
 
-    def paint(self, painter: QPainter, option: QStyleOptionViewItem, index: QModelIndex) -> None:
+    def paint(
+        self,
+        painter: QPainter,
+        option: QStyleOptionViewItem,
+        index: QModelIndex | QPersistentModelIndex,
+    ) -> None:
         item = QStyleOptionViewItem(option)
         self.initStyleOption(item, index)
         draw_cell_background(painter, item, item.widget)

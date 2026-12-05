@@ -8,6 +8,7 @@ asks for a decision and never takes the focus.
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import Protocol, runtime_checkable
 
 from PySide6.QtCore import QEvent, QObject, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QEnterEvent
@@ -177,9 +178,21 @@ def show_toast(
         host.toast(text, action_text, on_action)
 
 
-def toast_host(widget: QWidget) -> QWidget | None:
+@runtime_checkable
+class ToastHost(Protocol):
+    """A window that shows toasts: the main window."""
+
+    def toast(
+        self,
+        text: str,
+        action_text: str | None = None,
+        on_action: Callable[[], object] | None = None,
+    ) -> None: ...
+
+
+def toast_host(widget: QWidget) -> ToastHost | None:
     """The window whose toasts ``widget`` uses: its own, or the one a dialog opened over."""
     for candidate in (widget.window(), widget.window().parentWidget()):
-        if candidate is not None and callable(getattr(candidate, "toast", None)):
+        if isinstance(candidate, ToastHost):
             return candidate
     return None

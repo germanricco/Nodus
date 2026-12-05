@@ -15,6 +15,7 @@ from PySide6.QtCore import (
     QAbstractItemModel,
     QEvent,
     QModelIndex,
+    QPersistentModelIndex,
     QPoint,
     QPointF,
     QRect,
@@ -106,7 +107,12 @@ class RowControlsDelegate(QStyledItemDelegate):
         super().__init__(table)
         self._table = table
 
-    def paint(self, painter: QPainter, option: QStyleOptionViewItem, index: QModelIndex) -> None:
+    def paint(
+        self,
+        painter: QPainter,
+        option: QStyleOptionViewItem,
+        index: QModelIndex | QPersistentModelIndex,
+    ) -> None:
         # The row under the mouse lights up whole, as the sidebar's items; a chosen row
         # keeps the selection color.
         if index.row() == self._table.hovered_row and not (
@@ -141,7 +147,7 @@ class RowControlsDelegate(QStyledItemDelegate):
         painter: QPainter,
         item: QStyleOptionViewItem,
         content: QRect,
-        index: QModelIndex,
+        index: QModelIndex | QPersistentModelIndex,
     ) -> None:
         """The cell's background over all of ``item.rect`` and its text and icon within
         ``content``, the room the controls leave."""
@@ -151,7 +157,9 @@ class RowControlsDelegate(QStyledItemDelegate):
             item.rect = content
         style.drawControl(QStyle.ControlElement.CE_ItemViewItem, item, painter, self._table)
 
-    def sizeHint(self, option: QStyleOptionViewItem, index: QModelIndex) -> QSize:  # noqa: N802
+    def sizeHint(  # noqa: N802
+        self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
+    ) -> QSize:
         size = super().sizeHint(option, index)
         first, last = self._table.edge_columns()
         if index.column() == first:

@@ -52,7 +52,10 @@ class MoneyLabel(QLabel):
     """
 
     def __init__(
-        self, money: Money | None = None, highlight_positive: bool = False, parent: QWidget = None
+        self,
+        money: Money | None = None,
+        highlight_positive: bool = False,
+        parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
         self._highlight_positive = highlight_positive
@@ -121,7 +124,7 @@ class AnimatedMoneyLabel(MoneyLabel):
         self,
         money: Money | None = None,
         highlight_positive: bool = False,
-        parent: QWidget = None,
+        parent: QWidget | None = None,
         compact_when_narrow: bool = False,
     ) -> None:
         self._money: Money | None = None

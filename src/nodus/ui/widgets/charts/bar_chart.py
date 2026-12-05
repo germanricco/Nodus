@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Hashable
+from collections.abc import Callable, Hashable, Sequence
 from dataclasses import dataclass
 
 from PySide6.QtCore import QRectF, QSize, Qt, Signal, SignalInstance
@@ -90,7 +90,7 @@ class BarChart(BarColumnsChart):
     def groups(self) -> list[BarGroup]:
         return self._groups
 
-    def columns(self) -> list[BarGroup]:
+    def columns(self) -> Sequence[BarGroup]:
         return self._groups
 
     def _values_at(self, progress: float) -> list[tuple[float, float]]:

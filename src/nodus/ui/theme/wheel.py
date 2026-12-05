@@ -51,7 +51,7 @@ class WheelGuard(QObject):
             widget.viewport().installEventFilter(self)
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802
-        if event.type() != QEvent.Type.Wheel or not isinstance(watched, QWidget):
+        if not isinstance(event, QWheelEvent) or not isinstance(watched, QWidget):
             return False
         if is_value_control(watched):
             area = enclosing_area(watched)
