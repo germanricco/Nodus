@@ -148,7 +148,7 @@ class UnbudgetedRow(CategoryRow):
 class BudgetsPage(Page):
     """A month at a time. On top, the answer to «how much can I still spend?»: what is
     left of all the budgets, how much a day, the month's bar and, only when there are,
-    the budgets passed and the spending no budget sees (plan 029a, 5.3). Under it, the
+    the budgets passed and the spending no budget sees. Under it, the
     budgets from the most to the least used, and the categories without one."""
 
     transactions_requested = Signal(object)  # TransactionFocus

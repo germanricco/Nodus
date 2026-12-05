@@ -51,7 +51,7 @@ class CategoriesCard(Card):
     under the title, with its change against the previous period, then the categories
     that took the most, each with a bar of its share on the same base, the share in
     percent (as in Categorías), its amount and its own change; the rest in one line. A
-    click on a category opens its page (plan 029a, 5.7)."""
+    click on a category opens its page."""
 
     record_requested = Signal(object)  # RecordLink
 

@@ -203,8 +203,8 @@ class DashboardPage(Page):
         The top row is what matters at a glance: net worth, with upcoming payments and the
         latest movements beside it. Then how the period goes, which answers «how much do I
         have left?» without scrolling: the month-by-month cash flow, with the budgets
-        beside it when there are any. Last, where the money went, category by category
-        (plan 029a, 5.7). In a narrow window everything goes one card per row, except the
+        beside it when there are any. Last, where the money went, category by category.
+        In a narrow window everything goes one card per row, except the
         top's side cards, and in a narrower one those too. The widest shape where every
         card has room for its minimum is chosen, so no card is ever cut; the page scrolls
         instead.

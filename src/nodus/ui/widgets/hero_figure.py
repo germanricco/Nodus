@@ -13,7 +13,7 @@ class HeroFigure(QWidget):
     caption, the value in ``DISPLAY`` and an optional ``note`` under it.
 
     It stands alone, like the net worth, so the boxes of the other figures stay all the
-    same size (plan 029a, 5.2). A page has at most one.
+    same size. A page has at most one.
     """
 
     def __init__(self, caption: str, value: QLabel, note: QWidget | None = None) -> None:

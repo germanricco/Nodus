@@ -2,7 +2,7 @@
 refund picker.
 
 Each row reads in the order a movement is thought of: what it was, of what kind, and how
-much (plan 029a, 5.5). Four fixed columns (date, movement, category and amount) hold two
+much. Four fixed columns (date, movement, category and amount) hold two
 lines each, so nothing gets cut and dates, categories and amounts line up on every row;
 the initial between the date and the movement is found without reading.
 """

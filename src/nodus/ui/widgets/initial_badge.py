@@ -1,7 +1,7 @@
 """The initial of a name in a soft circle of its color, as the currency of an account.
 
 A list of payees (and, later, of movements) is read by its names, and a letter in a
-color finds a row faster than the text alone (plan 029a, 5.6). It needs no logos and no
+color finds a row faster than the text alone. It needs no logos and no
 data of its own: the initial comes from the name and the color from the category.
 """
 

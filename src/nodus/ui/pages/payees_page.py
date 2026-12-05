@@ -40,7 +40,7 @@ KINDS = (TransactionType.EXPENSE, TransactionType.INCOME)
 
 class PayeeTableModel(SummaryTableModel[PayeeSummary]):
     """Payee summaries, with the category used most with each. Each name has its
-    initial in the color of that category, gray without one (plan 029a, 5.6)."""
+    initial in the color of that category, gray without one."""
 
     TITLES = [*SummaryTableModel.TITLES, N_("Categoría habitual")]
 

@@ -18,7 +18,7 @@ class FigureTile(QFrame):
     so a ``FigureRow`` wraps it instead of cutting either.
 
     Every tile has the same size of figure, so a row of tiles reads as peers; the figure a
-    page is about goes above them, in a ``HeroFigure`` (plan 029a, 5.2).
+    page is about goes above them, in a ``HeroFigure``.
     """
 
     def __init__(

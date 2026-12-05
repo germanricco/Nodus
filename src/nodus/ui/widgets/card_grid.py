@@ -2,7 +2,7 @@
 
 The columns come from the width alone, never from the page or from how many cards
 there are, so every card of every grid is as wide at the same window width: a lone card
-takes one column, not the whole row (plan 029a, 5.1). Lists of many items stay lists.
+takes one column, not the whole row. Lists of many items stay lists.
 A grid of a fixed set of cards that read together (Análisis's breakdowns) caps its
 columns at their number instead, so they share the whole width.
 """

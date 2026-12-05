@@ -1,5 +1,5 @@
 """A page shows at most one hero figure, the answer to its question, and the boxes under
-it are all alike (plan 029a, 5.2)."""
+it are all alike."""
 
 from datetime import date
 

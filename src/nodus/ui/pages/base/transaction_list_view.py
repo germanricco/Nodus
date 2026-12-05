@@ -137,7 +137,7 @@ class TransactionListView(Card):
         bind_delete_key(self.table, self.delete_selected)
         self.table.selection_changed.connect(self._update_actions)
         self.empty_state = EmptyState()
-        # Over the list, where it is read before scrolling (plan 029a, 5.5).
+        # Over the list, where it is read before scrolling.
         self.summary_label = QLabel()
         self.summary_label.setObjectName("ListSummary")
         self.summary_label.setTextFormat(Qt.TextFormat.RichText)

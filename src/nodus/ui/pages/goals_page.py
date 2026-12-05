@@ -71,7 +71,7 @@ def context_text(services: Services, goal: Goal) -> str:
 
 
 class GoalCard(Card):
-    """One goal as a card of the grid, in the order every card follows (plan 029a, 5.1):
+    """One goal as a card of the grid, in the order every card follows:
     its name, state and menu; its accounts and date; how much it has against its target;
     its bar; and the sentence that says how it goes. A click anywhere opens its page."""
 
@@ -173,8 +173,8 @@ class GoalCard(Card):
 
 
 class GoalsPage(Page):
-    """The goals as cards, which suit few, different items looked at one by one (plan
-    029a, 2). The ones followed share one grid, so they fill the width, in the order of
+    """The goals as cards, which suit few, different items looked at one by one.
+    The ones followed share one grid, so they fill the width, in the order of
     the attention they ask for (``attention_key``): overdue and behind first, reached
     last, each with its pill. The archived go apart, in an ``ArchivedSection``. Nothing
     here moves money: a goal only looks at the balances of its accounts."""

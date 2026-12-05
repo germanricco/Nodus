@@ -1,4 +1,4 @@
-"""An account kept out of every total, such as one shared with a band (plan 029, Fase D):
+"""An account kept out of every total, such as one shared with a band:
 its movements count nowhere but in its own view, and money put into it leaves the net
 worth without being spent."""
 
