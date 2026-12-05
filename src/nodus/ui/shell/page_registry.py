@@ -7,6 +7,10 @@ a detail, go to Transacciones, start the tour) is wired by the name of its signa
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
+from nodus.services.container import Services
+from nodus.ui.event_bus import EventBus
 from nodus.ui.navigation import DetailId, PageId
 from nodus.ui.pages.account_detail_page import AccountDetailPage
 from nodus.ui.pages.accounts_page import AccountsPage
@@ -26,8 +30,13 @@ from nodus.ui.pages.settings.settings_page import SettingsPage
 from nodus.ui.pages.tag_detail_page import TagDetailPage
 from nodus.ui.pages.tags_page import TagsPage
 from nodus.ui.pages.transactions_page import TransactionsPage
+from nodus.ui.theme.theme_manager import ThemeManager
 
-PAGE_TYPES: dict[PageId, type[Page]] = {
+# How a page is made: every one takes the services, the event bus and the theme.
+PageType = Callable[[Services, EventBus, ThemeManager], Page]
+DetailType = Callable[[Services, EventBus, ThemeManager], DetailPage]
+
+PAGE_TYPES: dict[PageId, PageType] = {
     PageId.DASHBOARD: DashboardPage,
     PageId.ACCOUNTS: AccountsPage,
     PageId.TRANSACTIONS: TransactionsPage,
@@ -41,7 +50,7 @@ PAGE_TYPES: dict[PageId, type[Page]] = {
     PageId.SETTINGS: SettingsPage,
 }
 
-DETAIL_TYPES: dict[DetailId, type[DetailPage]] = {
+DETAIL_TYPES: dict[DetailId, DetailType] = {
     DetailId.ACCOUNT: AccountDetailPage,
     DetailId.CATEGORY: CategoryDetailPage,
     DetailId.PAYEE: PayeeDetailPage,

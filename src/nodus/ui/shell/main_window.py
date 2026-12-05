@@ -41,6 +41,8 @@ from nodus.ui.event_bus import EventBus
 from nodus.ui.navigation import DetailId, PageId, RecordLink, TransactionFocus
 from nodus.ui.pages.base.detail_page import DetailPage
 from nodus.ui.pages.base.page import Page
+from nodus.ui.pages.budgets_page import BudgetsPage
+from nodus.ui.pages.transactions_page import TransactionsPage
 from nodus.ui.rate_updater import shared_rate_updater, updated_text
 from nodus.ui.refresh import refresh_on_changes
 from nodus.ui.restart import restart
@@ -142,7 +144,7 @@ class MainWindow(QMainWindow):
             (HELP, self.toggle_help),
             (UNDO, self.undo_last),
             (NEW_TRANSACTION, self.open_new_transaction),
-            (SEARCH, self.find),
+            (SEARCH, self.focus_search),
             (HIDE_AMOUNTS, self.toggle_amounts_hidden),
             (BACK, self.go_back),
             (FORWARD, self.go_forward),
@@ -283,11 +285,11 @@ class MainWindow(QMainWindow):
             self._folded_for_help = True
 
     def _page_is_cut(self) -> bool:
-        page = self._stack.currentWidget()
+        page = self.current_page
         return any(
-            area.widget() is not None
+            (content := area.widget()) is not None
             and area.horizontalScrollBarPolicy() == Qt.ScrollBarPolicy.ScrollBarAlwaysOff
-            and area.widget().minimumSizeHint().width() > area.viewport().width()
+            and content.minimumSizeHint().width() > area.viewport().width()
             for area in page.findChildren(QScrollArea)
         )
 
@@ -454,7 +456,9 @@ class MainWindow(QMainWindow):
 
     @property
     def current_page(self) -> Page:
-        return self._stack.currentWidget()
+        page = self._stack.currentWidget()
+        assert isinstance(page, Page)  # the stack holds only pages
+        return page
 
     def page(self, page_id: PageId) -> Page:
         """The page ``page_id``, built, wired and filled the first time it is asked for."""
@@ -473,8 +477,9 @@ class MainWindow(QMainWindow):
             what = search.toolTip() or search.placeholderText().rstrip("…")
             search.setToolTip(with_keys(what, SEARCH.label))
         detail = DETAIL_OF_LIST.get(page_id)
-        if detail is not None:
-            page.detail_requested.connect(partial(self.show_detail, detail))
+        requested = getattr(page, "detail_requested", None)  # a list page's
+        if detail is not None and requested is not None:
+            requested.connect(partial(self.show_detail, detail))
         self._connect_requests(page)
         return page
 
@@ -568,7 +573,8 @@ class MainWindow(QMainWindow):
         return [
             Command("action:new", _("Agregar transacción"), action, self.open_new_transaction,
                     NEW_TRANSACTION.label),
-            Command("action:find", _("Buscar en Transacciones"), action, self.find, SEARCH.label),
+            Command("action:find", _("Buscar en Transacciones"), action, self.focus_search,
+                    SEARCH.label),
             Command("action:amounts", _("Ocultar o mostrar los montos"), action,
                     self.toggle_amounts_hidden, HIDE_AMOUNTS.label),
             Command("action:help", _("Abrir la Ayuda"), action, self.show_help, HELP.label),
@@ -595,7 +601,7 @@ class MainWindow(QMainWindow):
         self._services.settings.add_recent_command(command.key)
         command.run()
 
-    def find(self) -> None:
+    def focus_search(self) -> None:
         """Ctrl+F: the search of the page, or of Transacciones where the page has none,
         ready to type in."""
         search = self.current_page.search_input
@@ -608,12 +614,16 @@ class MainWindow(QMainWindow):
 
     def show_transactions(self, focus: TransactionFocus) -> None:
         """Opens the transactions page on what ``focus`` asks for."""
-        self.page(PageId.TRANSACTIONS).focus(focus)
+        page = self.page(PageId.TRANSACTIONS)
+        assert isinstance(page, TransactionsPage)
+        page.focus(focus)
         self.show_page(PageId.TRANSACTIONS)
 
     def show_budgets(self, month: Month) -> None:
         """Opens the budgets page on ``month``."""
-        self.page(PageId.BUDGETS).show_month(month)
+        page = self.page(PageId.BUDGETS)
+        assert isinstance(page, BudgetsPage)
+        page.show_month(month)
         self.show_page(PageId.BUDGETS)
 
     def open_new_transaction(self, start: TransactionStart | None = None) -> None:

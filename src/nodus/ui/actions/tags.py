@@ -5,6 +5,7 @@ from __future__ import annotations
 from PySide6.QtWidgets import QWidget
 
 from nodus.i18n import _, ngettext
+from nodus.models.identity import saved_id
 from nodus.services.classification.tag_service import TagSummary
 from nodus.services.container import Services
 from nodus.ui.dialogs.confirm import delete_with_confirm
@@ -19,7 +20,7 @@ def tag_delete_warning(services: Services, summaries: list[TagSummary]) -> str:
         count = summaries[0].count
     else:
         text = _("Se van a eliminar {count} etiquetas.").format(count=len(summaries))
-        count = services.tags.tagged_count([summary.tag.id for summary in summaries])
+        count = services.tags.tagged_count([saved_id(summary.tag) for summary in summaries])
     if count:
         if len(summaries) == 1:
             lose = ngettext(
@@ -47,6 +48,6 @@ def delete_tags(
             count=len(summaries)
         ),
         tag_delete_warning(services, summaries),
-        lambda: services.tags.delete_many([summary.tag.id for summary in summaries]),
+        lambda: services.tags.delete_many([saved_id(summary.tag) for summary in summaries]),
         *tag_changes(event_bus),
     )

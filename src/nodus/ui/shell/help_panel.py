@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from html import escape
 
-from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtCore import QSize, Qt, Signal, SignalInstance
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import (
     QFrame,
@@ -122,7 +122,7 @@ class HelpPanel(QFrame):
         for button in self._related_buttons:
             button.setParent(None)  # gone now, not when the event loop deletes it
             button.deleteLater()
-        self._related_buttons = []
+        self._related_buttons: list[QPushButton] = []  # the new topic's, added below
         for key in topic.related:
             button = self._link(_(TOPICS_BY_KEY[key].title))
             button.clicked.connect(lambda _c=False, k=key: self.show_topic(TOPICS_BY_KEY[k]))
@@ -224,7 +224,7 @@ class HelpPanel(QFrame):
         self._icon_buttons.append((button, icon_name))
         return button
 
-    def _foot_button(self, text: str, signal: Signal) -> QPushButton:
+    def _foot_button(self, text: str, signal: SignalInstance) -> QPushButton:
         button = secondary_button(text, signal)
         return button
 
@@ -273,7 +273,7 @@ class HelpPanel(QFrame):
         column.addWidget(self.related_label)
         self._related_layout = QVBoxLayout()
         self._related_layout.setSpacing(Space.XS)
-        self._related_buttons: list[QPushButton] = []
+        self._related_buttons = []
         column.addLayout(self._related_layout)
         column.addStretch()
         layout.addWidget(scrolling(body, horizontal=False), stretch=1)

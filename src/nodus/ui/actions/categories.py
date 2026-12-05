@@ -6,6 +6,7 @@ from PySide6.QtWidgets import QWidget
 
 from nodus.i18n import _, ngettext
 from nodus.models.category import Category
+from nodus.models.identity import saved_id
 from nodus.services.container import Services
 from nodus.ui.dialogs.confirm import delete_with_confirm
 from nodus.ui.event_bus import EventBus
@@ -20,7 +21,7 @@ def category_delete_warning(services: Services, categories: list[Category]) -> s
         for node in services.categories.category_tree(kind)
         if node.children
     }
-    has_children = any(c.id in with_children for c in categories)
+    has_children = any(saved_id(c) in with_children for c in categories)
     if len(categories) == 1:
         if has_children:
             deletion = _("Se va a eliminar «{name}» y sus subcategorías.")
@@ -30,7 +31,7 @@ def category_delete_warning(services: Services, categories: list[Category]) -> s
         deletion = _("Se van a eliminar {count} categorías y sus subcategorías.")
     else:
         deletion = _("Se van a eliminar {count} categorías.")
-    count = services.categories.transactions_in([c.id for c in categories])
+    count = services.categories.transactions_in([saved_id(c) for c in categories])
     if len(categories) == 1:
         consequence = (
             ngettext(
@@ -68,7 +69,7 @@ def delete_categories(
         parent,
         title,
         category_delete_warning(services, categories),
-        lambda: services.categories.delete_many([c.id for c in categories]),
+        lambda: services.categories.delete_many([saved_id(c) for c in categories]),
         event_bus.categories_changed,
         event_bus.transactions_changed,
     )

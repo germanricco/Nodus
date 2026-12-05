@@ -8,6 +8,7 @@ from datetime import date
 from PySide6.QtWidgets import QWidget
 
 from nodus.i18n import _, ngettext
+from nodus.models.identity import saved_id
 from nodus.services.container import Services
 from nodus.ui.dialogs.confirm import delete_with_confirm
 from nodus.ui.dialogs.transaction_dialog import TransactionDialog, TransactionStart
@@ -58,7 +59,7 @@ def delete_transactions(
             count=len(items)
         ),
         transaction_delete_warning(services, items),
-        lambda: services.transactions.delete_many([item.transaction.id for item in items]),
+        lambda: services.transactions.delete_many([saved_id(item.transaction) for item in items]),
         event_bus.transactions_changed,
     )
 
@@ -87,7 +88,7 @@ def transaction_delete_warning(services: Services, items: list[TransactionListIt
         if any(item.transaction.installment for item in items):
             text += " " + _("Las cuotas se eliminan con toda su compra.")
     refunds = sum(
-        len(services.refunds.summary(item.transaction.id).refunds)
+        len(services.refunds.summary(saved_id(item.transaction)).refunds)
         for item in items
         if not item.is_transfer
     )
@@ -128,7 +129,7 @@ def pay_off_actions(
         return [
             RowAction(
                 _("Deshacer adelanto"),
-                lambda: run(lambda: installments.unsettle(plan.id)),
+                lambda: run(lambda: installments.unsettle(saved_id(plan))),
                 "repeat",
                 effect=Effect.TOGGLE,
             )
@@ -137,7 +138,7 @@ def pay_off_actions(
     return [
         RowAction(
             _("Adelantar las cuotas que faltan"),
-            lambda: run(lambda: installments.settle(plan.id, day), undoable=True),
+            lambda: run(lambda: installments.settle(saved_id(plan), day), undoable=True),
             "skip",
             enabled=not plan.remaining(day).is_zero,
             effect=Effect.UNDOABLE,

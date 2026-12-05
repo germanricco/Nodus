@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
 from nodus import APP_NAME, __version__
 from nodus.i18n import _
 from nodus.models.account import Account
+from nodus.models.identity import saved_id
 from nodus.models.money import Money
 from nodus.services.container import Services
 from nodus.ui.event_bus import EventBus
@@ -248,13 +249,14 @@ class Sidebar(QFrame):
             if not section.accounts:  # nothing to see in the sidebar
                 continue
             group = section.group
+            group_id = saved_id(group)
             total = groups.total(section.accounts, balances, date.today())
             text, tooltip = total_text(total, self._services.settings.amounts_hidden())
-            row = SidebarGroupRow(group.name, group.id in folded, text, tooltip)
-            row.clicked.connect(lambda g=group.id: self.toggle_group(g))
-            self.group_rows[group.id] = row
+            row = SidebarGroupRow(group.name, group_id in folded, text, tooltip)
+            row.clicked.connect(lambda g=group_id: self.toggle_group(g))
+            self.group_rows[group_id] = row
             self._accounts_layout.addWidget(row)
-            if group.id not in folded:
+            if group_id not in folded:
                 self._add_account_rows(section.accounts, balances, indent=Space.M)
         self._accounts_layout.addStretch()
         self._balances_tip = self._balances_text(accounts, balances)
@@ -268,7 +270,7 @@ class Sidebar(QFrame):
         total = self._services.account_groups.total(accounts, balances, date.today())
         text, _tooltip = total_text(total, hidden)
         lines = [_("Total: {amount}").format(amount=text)]
-        lines += [f"{a.name}: {amount_text(balances[a.id], hidden)}" for a in accounts]
+        lines += [f"{a.name}: {amount_text(balances[saved_id(a)], hidden)}" for a in accounts]
         return "\n".join(lines)
 
     def toggle_group(self, group_id: int) -> None:
@@ -283,11 +285,12 @@ class Sidebar(QFrame):
     ) -> None:
         hidden = self._services.settings.amounts_hidden()
         for account in accounts:
+            account_id = saved_id(account)
             row = SidebarAccountRow(
-                account.name, balances[account.id], hidden, indent, account.excluded
+                account.name, balances[account_id], hidden, indent, account.excluded
             )
             row.clicked.connect(
-                lambda a=account.id: self.record_requested.emit(RecordLink.account(a))
+                lambda a=account_id: self.record_requested.emit(RecordLink.account(a))
             )
             self._accounts_layout.addWidget(row)
 

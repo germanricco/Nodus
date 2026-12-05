@@ -2,7 +2,15 @@
 
 from collections.abc import Callable
 
-from PySide6.QtCore import QEasingCurve, QObject, QPoint, Qt, QTimer, QVariantAnimation
+from PySide6.QtCore import (
+    QEasingCurve,
+    QObject,
+    QPoint,
+    Qt,
+    QTimer,
+    QVariantAnimation,
+    SignalInstance,
+)
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QFrame,
@@ -160,7 +168,7 @@ def scrolling(widget: QWidget, horizontal: bool = True) -> QScrollArea:
     return scroll
 
 
-def secondary_button(text: str, on_click: Callable[[], object]) -> QPushButton:
+def secondary_button(text: str, on_click: Callable[[], object] | SignalInstance) -> QPushButton:
     """A button for an action beside the main one, outlined rather than filled."""
     button = QPushButton(text)
     button.setObjectName("SecondaryButton")

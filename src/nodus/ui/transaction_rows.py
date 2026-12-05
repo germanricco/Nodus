@@ -10,10 +10,11 @@ from dataclasses import dataclass
 from datetime import date
 
 from nodus.i18n import N_, _
+from nodus.models.identity import saved_id
 from nodus.models.money import Money
 from nodus.models.period import format_date
 from nodus.models.tag import Tag
-from nodus.models.transaction import Transaction, TransactionType
+from nodus.models.transaction import Transaction, TransactionType, transfer_id_of
 from nodus.services.container import Services
 
 TRANSFER_LABEL = N_("Transferencia")
@@ -103,13 +104,16 @@ class TransactionListBuilder:
         other leg is fetched so the row can still show both accounts.
         """
         self._account_names = {
-            account.id: account.name
+            saved_id(account): account.name
             for account in self._services.accounts.list_accounts(include_archived=True)
         }
         self._categories = {c.id: c for c in self._services.categories.list_categories()}
-        self._payee_names = {p.id: p.name for p in self._services.payees.list_payees()}
+        # Keyed by id or None, so a movement without a payee reads as no name.
+        self._payee_names: dict[int | None, str] = {
+            saved_id(p): p.name for p in self._services.payees.list_payees()
+        }
         self._refunded = self._services.refunds.totals()
-        self._tags = self._services.transactions.tags_for([t.id for t in transactions])
+        self._tags = self._services.transactions.tags_for([saved_id(t) for t in transactions])
         # What the rows point to, read in two queries instead of one per row.
         self._refunded_expenses = self._services.transactions.get_many(
             list({t.refund_of_id for t in transactions if t.refund_of_id is not None})
@@ -123,9 +127,9 @@ class TransactionListBuilder:
         for transaction in transactions:
             if not transaction.is_transfer:
                 items.append(self._regular_item(transaction))
-            elif transaction.transfer_id not in seen_transfers:
-                seen_transfers.add(transaction.transfer_id)
-                items.append(self._transfer_item(transaction.transfer_id))
+            elif (transfer_id := transfer_id_of(transaction)) not in seen_transfers:
+                seen_transfers.add(transfer_id)
+                items.append(self._transfer_item(transfer_id))
         return items
 
     def describe(self, transaction: Transaction) -> str:
@@ -136,8 +140,8 @@ class TransactionListBuilder:
         if transaction.refund_of_id is not None:
             expense = self._refunded_expenses[transaction.refund_of_id]
             return refund_of_text(expense, self.describe(expense))
-        if transaction.id in self._refunded:
-            return refunded_text(self._refunded[transaction.id])
+        if saved_id(transaction) in self._refunded:
+            return refunded_text(self._refunded[saved_id(transaction)])
         return ""
 
     def _regular_item(self, transaction: Transaction) -> TransactionListItem:
@@ -157,7 +161,7 @@ class TransactionListBuilder:
             amount_text=transaction.signed_amount.format(),
             tone="positive" if transaction.type is TransactionType.INCOME else "negative",
             refund_text=self._refund_text(transaction),
-            tags=tuple(self._tags.get(transaction.id, [])),
+            tags=tuple(self._tags.get(saved_id(transaction), [])),
             note=note,
             upcoming=transaction.occurred_on > self._today,
         )

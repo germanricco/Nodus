@@ -174,7 +174,7 @@ def show_toast(
     """Shows ``text`` in the toasts of ``widget``'s window. A widget outside the main
     window, such as a dialog opened alone in a test, has none, and nothing shows."""
     host = toast_host(widget)
-    if host is not None:
+    if isinstance(host, ToastHost):
         host.toast(text, action_text, on_action)
 
 
@@ -190,7 +190,7 @@ class ToastHost(Protocol):
     ) -> None: ...
 
 
-def toast_host(widget: QWidget) -> ToastHost | None:
+def toast_host(widget: QWidget) -> QWidget | None:
     """The window whose toasts ``widget`` uses: its own, or the one a dialog opened over."""
     for candidate in (widget.window(), widget.window().parentWidget()):
         if isinstance(candidate, ToastHost):

@@ -7,6 +7,7 @@ from datetime import date
 from PySide6.QtWidgets import QWidget
 
 from nodus.i18n import _
+from nodus.models.identity import saved_id
 from nodus.models.recurring_charge import RecurringCharge
 from nodus.services.container import Services
 from nodus.ui.dialogs.recurring_charge_dialog import PayChargeDialog
@@ -23,10 +24,10 @@ def toggle_seen(
     toast with the day its warning comes back."""
     today = date.today()
     if services.recurring.is_quiet(charge, today):
-        services.recurring.remind_again(charge.id, today)
+        services.recurring.remind_again(saved_id(charge), today)
         text = _("Te volvemos a avisar de {name}.").format(name=charge.name)
     else:
-        day = services.recurring.mark_seen(charge.id, today)
+        day = services.recurring.mark_seen(saved_id(charge), today)
         text = reminder_text(
             day,
             today,
@@ -45,7 +46,7 @@ def skip_charge(
 ) -> None:
     """Moves ``charge`` to its next due date without recording a payment, with
     «Deshacer» in a toast."""
-    services.recurring.skip(charge.id)
+    services.recurring.skip(saved_id(charge))
     event_bus.recurring_changed.emit()
     offer_undo(widget, services, event_bus.recurring_changed)
 

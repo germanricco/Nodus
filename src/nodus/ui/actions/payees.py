@@ -5,6 +5,7 @@ from __future__ import annotations
 from PySide6.QtWidgets import QWidget
 
 from nodus.i18n import _, ngettext
+from nodus.models.identity import saved_id
 from nodus.services.classification.payee_service import PayeeSummary
 from nodus.services.container import Services
 from nodus.ui.dialogs.confirm import delete_with_confirm
@@ -37,7 +38,7 @@ def delete_payees(
             count=len(summaries)
         ),
         payee_delete_warning(summaries),
-        lambda: services.payees.delete_many([summary.payee.id for summary in summaries]),
+        lambda: services.payees.delete_many([saved_id(summary.payee) for summary in summaries]),
         event_bus.payees_changed,
         event_bus.transactions_changed,
     )

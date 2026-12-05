@@ -60,7 +60,7 @@ class PeriodSelector(QWidget):
 
         self.previous_button.clicked.connect(lambda: self.set_period(self._period.shifted(-1)))
         self.next_button.clicked.connect(lambda: self.set_period(self._period.shifted(1)))
-        self._period = period or QuickPeriod.CURRENT_MONTH.period(date.today())
+        self._period: Period = period or QuickPeriod.CURRENT_MONTH.period(date.today())
         self.period_button.setText(self._period.label())
 
     def period(self) -> Period:

@@ -42,7 +42,7 @@ class Command:
     key: str
     title: str
     kind: str  # translated
-    run: Callable[[], None]
+    run: Callable[[], object]
     keys: str = ""
 
 
@@ -53,7 +53,7 @@ def page_commands(open_page: Callable[[PageId], None]) -> list[Command]:
             f"page:{page_id.name}",
             page_id.label,
             _(PAGE),
-            lambda p=page_id: open_page(p),
+            partial(open_page, page_id),
             keys.get(page_id, ""),
         )
         for page_id in PageId

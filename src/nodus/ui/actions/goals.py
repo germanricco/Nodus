@@ -6,6 +6,7 @@ from PySide6.QtWidgets import QWidget
 
 from nodus.i18n import N_, _
 from nodus.models.goal import Goal
+from nodus.models.identity import saved_id
 from nodus.services.container import Services
 from nodus.ui.dialogs.confirm import delete_with_confirm
 from nodus.ui.event_bus import EventBus
@@ -19,12 +20,12 @@ def delete_goal(parent: QWidget, services: Services, event_bus: EventBus, goal: 
         parent,
         _("Eliminar meta"),
         _(DELETE_TEXT).format(name=goal.name),
-        lambda: services.goals.delete(goal.id),
+        lambda: services.goals.delete(saved_id(goal)),
         event_bus.goals_changed,
     )
 
 
 def toggle_goal_archived(services: Services, event_bus: EventBus, goal: Goal) -> None:
     """Archives ``goal``, or brings it back if it was archived."""
-    services.goals.set_archived(goal.id, not goal.is_archived)
+    services.goals.set_archived(saved_id(goal), not goal.is_archived)
     event_bus.goals_changed.emit()
