@@ -230,15 +230,15 @@ class ReorderableList(QWidget):
             return False
         if MOVE_ROW_UP.matches(event):
             if index > 0:
-                self.move(index, index - 1)
+                self.move_row(index, index - 1)
             return True
         if MOVE_ROW_DOWN.matches(event):
             if index < len(self._rows) - 1:
-                self.move(index, index + 2)
+                self.move_row(index, index + 2)
             return True
         return False
 
-    def move(self, source: int, target: int) -> None:
+    def move_row(self, source: int, target: int) -> None:
         """Moves row ``source`` to the gap ``target`` (0 is before the first row, the row
         count after the last) and emits the new order, unless nothing changes."""
         if target in (source, source + 1):
@@ -278,7 +278,7 @@ class ReorderableList(QWidget):
         owner, index = source
         gap = self.insertion_index(event.position().toPoint().y())
         if owner is self:
-            self.move(index, gap)
+            self.move_row(index, gap)
         else:
             self.row_received.emit(owner.keys()[index], gap)
 

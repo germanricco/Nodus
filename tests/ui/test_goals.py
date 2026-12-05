@@ -318,7 +318,7 @@ class TestFromAnAccount:
         page.refresh()
 
         offers = {
-            row.account.name: "Usar en una meta…" in [a.text for a in row.actions()]
+            row.account.name: "Usar en una meta…" in [a.text for a in row.row_actions()]
             for row in page.findChildren(accounts_page.AccountRow)
         }
 
@@ -334,7 +334,7 @@ class TestFromAnAccount:
         page.refresh()
         [row] = page.findChildren(accounts_page.AccountRow)
 
-        next(a for a in row.actions() if a.text == "Usar en una meta…").callback()
+        next(a for a in row.row_actions() if a.text == "Usar en una meta…").callback()
 
         assert opened[0].shares_input.shares() == (GoalShare(savings.id, 100),)
 
@@ -453,9 +453,9 @@ class TestReachedNotice:
         [row] = [
             r for r in window.notification_panel.rows if r.notice.kind is NoticeKind.GOAL_REACHED
         ]
-        assert texts(row.actions()) == ["Ver meta", "Quitar el aviso"]
+        assert texts(row.row_actions()) == ["Ver meta", "Quitar el aviso"]
 
-        run_action(row.actions(), "Ver meta")
+        run_action(row.row_actions(), "Ver meta")
 
         assert window.current_page is window.detail(DetailId.GOAL)
         assert services.goals.get(goal.id).reached_seen

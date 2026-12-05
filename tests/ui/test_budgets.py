@@ -221,7 +221,7 @@ class TestPage:
         with qtbot.waitSignal(page.record_requested) as opened:
             qtbot.mouseClick(page.rows[0].line, Qt.MouseButton.LeftButton)
         with qtbot.waitSignal(page.transactions_requested) as movements:
-            run_action(page.rows[0].actions(), "Ver movimientos")
+            run_action(page.rows[0].row_actions(), "Ver movimientos")
 
         assert opened.args == [RecordLink.category(food)]
         assert movements.args == [TransactionFocus(Period.of_months(NOVEMBER), food)]
@@ -245,7 +245,7 @@ class TestPage:
         with qtbot.waitSignal(page.record_requested) as opened:
             qtbot.mouseClick(unbudgeted.line, Qt.MouseButton.LeftButton)
         qtbot.mouseClick(unbudgeted.limit_button, Qt.MouseButton.LeftButton)
-        run_action(unbudgeted.actions(), "Poner límite")
+        run_action(unbudgeted.row_actions(), "Poner límite")
 
         assert opened.args == [RecordLink.category(rent)]
         assert asked == [rent, rent]

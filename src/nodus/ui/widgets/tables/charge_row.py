@@ -83,7 +83,7 @@ class UpcomingPaymentRow(QWidget):
         self.charge = charge
         self._today = today
         self._quiet = quiet
-        install_row_actions(self, self.actions)
+        install_row_actions(self, self.row_actions)
         layout = row_layout(self, RowRole.DOUBLE)
         texts = row_lines()
         name = row_title(charge.name)
@@ -105,7 +105,7 @@ class UpcomingPaymentRow(QWidget):
         self.pay_button.clicked.connect(lambda: self.pay_requested.emit(charge))
         layout.addWidget(self.pay_button)
 
-    def actions(self) -> list[RowAction]:
+    def row_actions(self) -> list[RowAction]:
         """Paying and skipping, as in Recurrentes; the rest is in that page."""
         charge = self.charge
         return [

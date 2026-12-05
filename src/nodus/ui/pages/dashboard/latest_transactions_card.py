@@ -67,7 +67,7 @@ class LatestTransactionsCard(Card):
         for row in range(self.model.rowCount()):
             item = self.model.item(row)
             self._rows.addWidget(
-                CompactMovementRow(self.model, row, lambda item=item: self.actions(item))
+                CompactMovementRow(self.model, row, lambda item=item: self.row_actions(item))
             )
 
     def rows(self) -> list[CompactMovementRow]:
@@ -77,7 +77,7 @@ class LatestTransactionsCard(Card):
             if isinstance(widget := self._rows.itemAt(index).widget(), CompactMovementRow)
         ]
 
-    def actions(self, item: TransactionListItem) -> list[RowAction]:
+    def row_actions(self, item: TransactionListItem) -> list[RowAction]:
         """The same menu as its row in Transacciones."""
         return [
             RowAction(

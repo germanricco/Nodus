@@ -35,7 +35,7 @@ def click_undo(window) -> None:
 
 def skip_on_recurrentes(window) -> None:
     window.show_page(PageId.RECURRING)
-    run_action(window.page(PageId.RECURRING).rows[0].actions(), "Omitir")
+    run_action(window.page(PageId.RECURRING).rows[0].row_actions(), "Omitir")
 
 
 def test_a_skip_offers_to_undo_it(services, window, internet):

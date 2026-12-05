@@ -267,7 +267,7 @@ class TestCategoryDetail:
         categories = window.page(PageId.CATEGORIES)
         row = next(r for r in categories.findChildren(CategoryRow) if r.category == vivienda)
 
-        run_action(row.actions(), "Abrir")
+        run_action(row.row_actions(), "Abrir")
 
         detail = window.detail(DetailId.CATEGORY)
         assert window.current_page is detail

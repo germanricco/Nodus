@@ -163,10 +163,10 @@ class CategoryRow(QWidget):
         self.fold_button.setHidden(not subcategories)
         self.subcategories_label.setHidden(not (subcategories and folded))
 
-        self.more_button = MoreButton(self.actions)
+        self.more_button = MoreButton(self.row_actions)
         layout.addWidget(self.more_button)
         # Its box chooses it, so it opens with a double click, as the lists that are tables.
-        install_row_actions(self, self.actions, fold=self._fold if subcategories else None)
+        install_row_actions(self, self.row_actions, fold=self._fold if subcategories else None)
 
     def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802
         """A narrow row leaves its name the room of its bar, its percent and its
@@ -200,7 +200,7 @@ class CategoryRow(QWidget):
         label.setAlignment(RIGHT_ALIGNED)
         return label
 
-    def actions(self) -> list[RowAction]:
+    def row_actions(self) -> list[RowAction]:
         """Its page (what a double click opens), its movements, and editing, merging and
         deleting it; a system category («Otros», «Reembolsos») cannot change, so it only
         opens."""

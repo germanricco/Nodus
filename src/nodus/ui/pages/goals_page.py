@@ -100,7 +100,7 @@ class GoalCard(Card):
         top.addWidget(name, stretch=1)
         self.pill = goal_pill(progress)
         top.addWidget(self.pill)
-        self.more_button = MoreButton(self.actions)
+        self.more_button = MoreButton(self.row_actions)
         top.addWidget(self.more_button)
         top.addWidget(open_cue())
         self.body.addLayout(top)
@@ -142,9 +142,9 @@ class GoalCard(Card):
             bottom.addWidget(self.rate_button)
         self.body.addLayout(bottom)
 
-        install_row_actions(self, self.actions, open_on_click=DetailId.GOAL.open_text)
+        install_row_actions(self, self.row_actions, open_on_click=DetailId.GOAL.open_text)
 
-    def actions(self) -> list[RowAction]:
+    def row_actions(self) -> list[RowAction]:
         goal = self.goal
         return [
             RowAction(

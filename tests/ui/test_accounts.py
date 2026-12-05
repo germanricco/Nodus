@@ -182,12 +182,12 @@ class TestAccountsPage:
         page.refresh()
         row = next(r for r in rows(page) if r.account.id == dollars.id)
 
-        run_action(row.actions(), "Archivar")
+        run_action(row.row_actions(), "Archivar")
 
         assert services.accounts.get(dollars.id).is_archived
         assert page.archived.toggle.text() == "ARCHIVADAS (1)  ▾"
         archived_row = next(r for r in rows(page) if r.account.id == dollars.id)
-        assert [a.text for a in archived_row.actions()] == [
+        assert [a.text for a in archived_row.row_actions()] == [
             "Abrir",
             "Ver movimientos",
             "Editar",
@@ -213,10 +213,10 @@ class TestAccountsPage:
         services.transactions.create(expense_draft(services, pesos.id, ars("10")))
         page.refresh()
         by_name = {row.account.name: row for row in rows(page)}
-        assert not by_name["Ahorro"].actions()[1].enabled  # no movements
+        assert not by_name["Ahorro"].row_actions()[1].enabled  # no movements
 
         with qtbot.waitSignal(page.transactions_requested) as signal:
-            run_action(by_name["Banco"].actions(), "Ver movimientos")
+            run_action(by_name["Banco"].row_actions(), "Ver movimientos")
 
         assert signal.args[0].account_id == pesos.id
 
@@ -238,7 +238,7 @@ class TestAccountsPage:
         )
 
         with qtbot.waitSignal(event_bus.accounts_changed):
-            run_action(rows(page)[0].actions(), "Eliminar")
+            run_action(rows(page)[0].row_actions(), "Eliminar")
 
         assert warnings == [
             "Se va a eliminar la cuenta «Banco». Su única transacción también se elimina."
@@ -252,7 +252,7 @@ class TestAccountsPage:
         page.refresh()
         monkeypatch.setattr(confirm_dialog, "confirm", lambda *_args: False)
 
-        run_action(rows(page)[0].actions(), "Eliminar")
+        run_action(rows(page)[0].row_actions(), "Eliminar")
 
         assert services.accounts.list_accounts() == [pesos]
 
@@ -267,7 +267,7 @@ class TestValueAdjustment:
         event_bus.accounts_changed.emit()
 
         offered = {
-            row.account.name: "Actualizar valor" in [a.text for a in row.actions()]
+            row.account.name: "Actualizar valor" in [a.text for a in row.row_actions()]
             for row in rows(page)
         }
 
@@ -327,7 +327,7 @@ class TestOrder:
         assert [row.account.name for row in rows(page)] == ["Banco", "Ahorro", "Efectivo"]
 
         with qtbot.waitSignal(event_bus.accounts_changed):
-            page.account_list.move(2, 0)  # «Efectivo» to the top
+            page.account_list.move_row(2, 0)  # «Efectivo» to the top
 
         new_order = ["Efectivo", "Banco", "Ahorro"]
         # Rows added to a page in view show on the next pass of the event loop.
@@ -455,7 +455,7 @@ class TestGroups:
             accounts_page.MoveToGroupDialog, "exec", lambda dialog: opened.append(dialog)
         )
 
-        run_action(rows(page)[0].actions(), "Mover a grupo…")
+        run_action(rows(page)[0].row_actions(), "Mover a grupo…")
         [dialog] = opened
         self.choose(dialog.group_picker, "Bancos")
         with qtbot.waitSignal(event_bus.accounts_changed):
@@ -545,7 +545,7 @@ class TestGroups:
         page.refresh()
 
         with qtbot.waitSignal(event_bus.accounts_changed):
-            page.account_lists[bancos.id].move(1, 0)
+            page.account_lists[bancos.id].move_row(1, 0)
 
         sections = services.account_groups.sections(services.accounts.list_accounts())
         assert [[a.name for a in s.accounts] for s in sections] == [
@@ -557,4 +557,4 @@ class TestGroups:
         services.accounts.set_archived(pesos.id, True)
         page.refresh()
 
-        assert "Mover a grupo…" not in [a.text for a in rows(page)[0].actions()]
+        assert "Mover a grupo…" not in [a.text for a in rows(page)[0].row_actions()]

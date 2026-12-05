@@ -65,10 +65,10 @@ def test_more_button_opens_the_menu_built_at_that_moment(qtbot):
     state["paused"] = True
     qtbot.mouseClick(button, Qt.MouseButton.LeftButton)
 
-    assert button.menu is not None and button.menu.isVisible()
-    assert [a.text() for a in button.menu.actions()] == ["Reanudar"]
+    assert button.opened_menu is not None and button.opened_menu.isVisible()
+    assert [a.text() for a in button.opened_menu.actions()] == ["Reanudar"]
     assert button.toolTip() == "Más acciones"
-    button.menu.close()
+    button.opened_menu.close()
 
 
 def test_right_click_opens_the_same_menu(qtbot):

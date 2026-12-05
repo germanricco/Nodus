@@ -71,7 +71,7 @@ def test_newer_release_is_counted_and_listed(qtbot, offline_window):
     assert panel.isVisible()
     assert [n.kind for n in offline_window.notices()] == [NoticeKind.UPDATE]
     assert "9.0.0" in offline_window.notices()[0].title
-    assert main_action(panel.rows[0].actions()) == "Actualizar"
+    assert main_action(panel.rows[0].row_actions()) == "Actualizar"
     assert panel.rows[0].toolTip() == "Actualizar"
 
 
@@ -93,7 +93,7 @@ def test_dismissed_release_is_not_announced_again(qtbot, services, offline_windo
     found_release(qtbot, offline_window)
     offline_window.open_notifications()
 
-    run_action(offline_window.notification_panel.rows[0].actions(), "Descartar esta versión")
+    run_action(offline_window.notification_panel.rows[0].row_actions(), "Descartar esta versión")
 
     assert count(offline_window) == ""
     assert services.settings.dismissed_version() == "9.0.0"
@@ -237,13 +237,13 @@ class TestBackupReminder:
         assert count(offline_window) == "1"
         offline_window.open_notifications()
         row = offline_window.notification_panel.rows[0]
-        assert main_action(row.actions()) == "Guardar copia…"
+        assert main_action(row.row_actions()) == "Guardar copia…"
         return offline_window
 
     def test_put_off_with_ahora_no(self, reminded_window):
         row = reminded_window.notification_panel.rows[0]
 
-        run_action(row.actions(), "Ahora no: avisar a fin del mes que viene")
+        run_action(row.row_actions(), "Ahora no: avisar a fin del mes que viene")
 
         assert count(reminded_window) == ""
 
@@ -318,7 +318,9 @@ class TestSeen:
     def test_a_menu_without_ways_to_put_it_away(self, offline_window, over_budget):
         offline_window.open_notifications()
 
-        assert texts(offline_window.notification_panel.rows[0].actions()) == ["Ver presupuestos"]
+        assert texts(offline_window.notification_panel.rows[0].row_actions()) == [
+            "Ver presupuestos"
+        ]
 
 
 @pytest.mark.parametrize("kind", list(NoticeKind))

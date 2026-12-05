@@ -41,7 +41,7 @@ def test_insertion_index_follows_the_middle_of_each_row(rows):
 )
 def test_move_emits_the_new_order(qtbot, rows, source, target, order):
     with qtbot.waitSignal(rows.order_changed) as signal:
-        rows.move(source, target)
+        rows.move_row(source, target)
 
     assert signal.args == [order]
 
@@ -49,7 +49,7 @@ def test_move_emits_the_new_order(qtbot, rows, source, target, order):
 @pytest.mark.parametrize("target", [1, 2])
 def test_dropping_a_row_beside_itself_changes_nothing(qtbot, rows, target):
     with qtbot.assertNotEmitted(rows.order_changed):
-        rows.move(1, target)
+        rows.move_row(1, target)
 
 
 def test_dropping_the_first_row_at_the_end(qtbot, rows):

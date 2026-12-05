@@ -57,7 +57,7 @@ def test_a_double_click_on_a_category_opens_its_page_even_otros(qtbot, services,
         double_click(row)
 
         assert opened[-1] == row.category
-        assert main_action(row.actions()) == "Abrir"
+        assert main_action(row.row_actions()) == "Abrir"
         assert row.cursor().shape() != Qt.CursorShape.PointingHandCursor
 
 
@@ -75,12 +75,12 @@ def test_a_charge_is_paid_with_a_double_click_and_a_paused_one_edited(services, 
     assert paid == [charge]
     services.recurring.set_active(charge.id, False)
     paused = RecurringChargeRow(services.recurring.get(charge.id), category, "Banco", TODAY, False)
-    assert main_action(paused.actions()) == "Editar"
+    assert main_action(paused.row_actions()) == "Editar"
 
 
 def test_a_row_whose_only_action_deletes_has_no_main_action(qtbot):
     rate = ExchangeRate(1, date(2026, 11, 1), Currency.USD, Currency.ARS, Decimal("1000"))
-    assert main_action(RateRow(rate).actions()) is None
+    assert main_action(RateRow(rate).row_actions()) is None
 
 
 def test_a_double_click_on_a_transaction_edits_it(window, services, pesos, monkeypatch):

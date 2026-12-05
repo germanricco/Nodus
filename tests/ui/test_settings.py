@@ -99,7 +99,7 @@ def test_delete_rate_after_confirmation(monkeypatch, services, page):
     page.refresh()
     monkeypatch.setattr(confirm_dialog, "confirm", lambda *_args: True)
 
-    run_action(rate_rows(page)[0].actions(), "Eliminar")
+    run_action(rate_rows(page)[0].row_actions(), "Eliminar")
 
     assert services.exchange_rates.history() == []
 

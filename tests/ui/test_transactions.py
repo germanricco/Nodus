@@ -562,7 +562,7 @@ def test_account_movements_open_filtered_by_account(services, window, pesos, dol
     accounts = window.page(PageId.ACCOUNTS)
     banco = next(r for r in accounts.findChildren(AccountRow) if r.account.id == pesos.id)
 
-    run_action(banco.actions(), "Ver movimientos")
+    run_action(banco.row_actions(), "Ver movimientos")
 
     transactions = window.page(PageId.TRANSACTIONS)
     assert window.current_page is transactions

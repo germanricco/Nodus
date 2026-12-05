@@ -343,7 +343,7 @@ class MoreButton(QPushButton):
     def __init__(self, actions_for: ActionsFor, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._actions_for = actions_for
-        self.menu: QMenu | None = None
+        self.opened_menu: QMenu | None = None
         self.setObjectName("MoreButton")
         self.setToolTip(_(MORE_ACTIONS))
         self.setAccessibleName(_(MORE_ACTIONS))
@@ -357,12 +357,12 @@ class MoreButton(QPushButton):
         return self._actions_for()
 
     def open_menu(self) -> None:
-        self.menu = build_menu(self, self._actions_for())
+        self.opened_menu = build_menu(self, self._actions_for())
         corner = self.mapToGlobal(self.rect().bottomRight())
-        self.menu.popup(
-            QPoint(corner.x() - self.menu.sizeHint().width(), corner.y() + Popup.MENU_OFFSET)
+        self.opened_menu.popup(
+            QPoint(corner.x() - self.opened_menu.sizeHint().width(), corner.y() + Popup.MENU_OFFSET)
         )
-        self.menu.aboutToHide.connect(self._release_row)
+        self.opened_menu.aboutToHide.connect(self._release_row)
 
     def _release_row(self) -> None:
         """The row under the menu turns its light off if the mouse left it meanwhile."""

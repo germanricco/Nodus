@@ -169,7 +169,7 @@ class TestPage:
         qtbot.addWidget(page)
         page.refresh(TODAY)
 
-        run_action(page.rows[0].actions(), "Omitir")
+        run_action(page.rows[0].row_actions(), "Omitir")
         assert services.recurring.get(charge.id).next_due_on == date(2026, 12, 5)
 
         page.toggle_pause(services.recurring.get(charge.id))
@@ -187,7 +187,7 @@ class TestPage:
 
         row = RecurringChargeRow(charge, category, "Banco", TODAY, False)
 
-        assert [a.text for a in row.actions()] == ["Editar", "Reanudar", "Eliminar"]
+        assert [a.text for a in row.row_actions()] == ["Editar", "Reanudar", "Eliminar"]
 
     def test_row_menu_of_active_charges_also_pays_and_skips(self, services, pesos):
         charge = create(services, pesos.id)
@@ -195,7 +195,7 @@ class TestPage:
 
         row = RecurringChargeRow(charge, category, "Banco", TODAY, False)
 
-        assert [a.text for a in row.actions()] == [
+        assert [a.text for a in row.row_actions()] == [
             "Pagar",
             "Omitir",
             "Editar",

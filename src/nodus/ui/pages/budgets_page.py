@@ -96,13 +96,13 @@ class BudgetPageRow(BudgetRow):
         super().__init__(budget, theme, start)
         self.pill = self.line.add(budget_pill(budget))
         self.pill.setToolTip(usage_text(budget))
-        self.more_button = self.line.add(MoreButton(self.actions))
+        self.more_button = self.line.add(MoreButton(self.row_actions))
 
-    def actions(self) -> list[RowAction]:
+    def row_actions(self) -> list[RowAction]:
         """Its category's page first, as a click on the row; its movements of the month;
         then changing or removing it."""
         return [
-            *super().actions(),
+            *super().row_actions(),
             RowAction(
                 _("Ver movimientos"), self.transactions_requested.emit, "list", effect=Effect.OPEN
             ),
@@ -130,13 +130,13 @@ class UnbudgetedRow(CategoryRow):
         self.limit_button = self.line.add(QPushButton(_("Poner límite")))
         self.limit_button.setObjectName("SmallButton")
         self.limit_button.clicked.connect(self.limit_requested.emit)
-        self.more_button = self.line.add(MoreButton(self.actions))
+        self.more_button = self.line.add(MoreButton(self.row_actions))
 
-    def actions(self) -> list[RowAction]:
+    def row_actions(self) -> list[RowAction]:
         """Its category's page first, as a click on the row; its movements of the month;
         then giving it a limit, as the button."""
         return [
-            *super().actions(),
+            *super().row_actions(),
             RowAction(
                 _("Ver movimientos"), self.transactions_requested.emit, "list", effect=Effect.OPEN
             ),

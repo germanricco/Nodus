@@ -42,7 +42,7 @@ def row_named(page, name: str, kind: TransactionType = EXPENSE) -> CategoryRow:
 
 
 def action(row: CategoryRow, text: str):
-    return next(a for a in row.actions() if a.text == text)
+    return next(a for a in row.row_actions() if a.text == text)
 
 
 def make_dialog(qtbot, services, event_bus, **kwargs) -> CategoryDialog:
@@ -128,18 +128,18 @@ class TestCategoriesPage:
         page.refresh()
 
         otros = row_named(page, "Otros")
-        assert texts(otros.actions()) == ["Abrir", "Ver movimientos"]
+        assert texts(otros.row_actions()) == ["Abrir", "Ver movimientos"]
         tags = [label for label in otros.findChildren(QLabel) if label.objectName() == "Tag"]
         assert [tag.text() for tag in tags] == ["sistema"]
         assert tags[0].toolTip() == categories_page.SYSTEM_HINT
-        assert texts(row_named(page, "Alquiler").actions()) == [
+        assert texts(row_named(page, "Alquiler").row_actions()) == [
             "Abrir",
             "Ver movimientos",
             "Editar",
             "Unir con…",
             "Eliminar",
         ]
-        assert "Agregar subcategoría" in texts(row_named(page, "Vivienda").actions())
+        assert "Agregar subcategoría" in texts(row_named(page, "Vivienda").row_actions())
 
     def test_see_movements_spans_the_category_history(self, qtbot, services, page, pesos):
         ocio = category_id(services, "Ocio", EXPENSE)
@@ -150,7 +150,7 @@ class TestCategoriesPage:
         assert not action(row_named(page, "Ropa"), "Ver movimientos").enabled  # no movements
 
         with qtbot.waitSignal(page.transactions_requested) as signal:
-            run_action(row_named(page, "Ocio").actions(), "Ver movimientos")
+            run_action(row_named(page, "Ocio").row_actions(), "Ver movimientos")
 
         focus = signal.args[0]
         assert (focus.category_id, focus.period.start) == (ocio, date(2026, 3, 1))
@@ -166,7 +166,7 @@ class TestCategoriesPage:
         )
 
         with qtbot.waitSignal(event_bus.transactions_changed):
-            run_action(row_named(page, "Ocio").actions(), "Eliminar")
+            run_action(row_named(page, "Ocio").row_actions(), "Eliminar")
 
         assert warnings == ["Se va a eliminar «Ocio». Su única transacción pasa a «Otros»."]
         assert "Ocio" not in [r.category.name for r in rows(page)]
@@ -174,7 +174,7 @@ class TestCategoriesPage:
     def test_delete_is_cancelled_when_not_confirmed(self, qtbot, monkeypatch, services, page):
         monkeypatch.setattr(confirm_dialog, "confirm", lambda *_args: False)
 
-        run_action(row_named(page, "Ocio").actions(), "Eliminar")
+        run_action(row_named(page, "Ocio").row_actions(), "Eliminar")
 
         assert "Ocio" in [c.name for c in services.categories.list_categories(EXPENSE)]
 

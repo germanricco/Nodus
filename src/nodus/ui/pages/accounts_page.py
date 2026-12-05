@@ -114,17 +114,17 @@ class AccountRow(QWidget):
         balance_label.setObjectName("RowAmount")
         layout.addWidget(balance_label)
 
-        self.more_button = MoreButton(self.actions)
+        self.more_button = MoreButton(self.row_actions)
         layout.addWidget(self.more_button)
         layout.addWidget(open_cue())
-        install_row_actions(self, self.actions, open_on_click=DetailId.ACCOUNT.open_text)
+        install_row_actions(self, self.row_actions, open_on_click=DetailId.ACCOUNT.open_text)
 
     @property
     def can_update_value(self) -> bool:
         """Savings and investments change value by themselves, until they are archived."""
         return self.account.type.changes_value and not self.account.is_archived
 
-    def actions(self) -> list[RowAction]:
+    def row_actions(self) -> list[RowAction]:
         """Everything the account allows, for the «⋯» and the right click."""
         account = self.account
         result = [

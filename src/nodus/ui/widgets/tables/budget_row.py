@@ -21,7 +21,7 @@ class CategoryRow(QWidget):
     """A category's name in a row that opens its page (``opened``): a click anywhere on
     it, and the whole row lights up, as every row that opens something
     (``navigation.py``). Callers add details to the right of the name on ``line``, more
-    actions in ``actions`` and more lines under it in ``layout``."""
+    actions in ``row_actions`` and more lines under it in ``layout``."""
 
     opened = Signal(object)  # RecordLink
 
@@ -37,14 +37,14 @@ class CategoryRow(QWidget):
         # alone, so what is under the name opens too and a click on the name opens once.
         self.line = CategoryLine(category.color, category.name, link=self.link, inside=True)
         self.line.hovered.disconnect(self.line.set_highlighted)
-        install_row_actions(self, self.actions, open_on_click=self.link.detail.open_text)
+        install_row_actions(self, self.row_actions, open_on_click=self.link.detail.open_text)
         self.layout_.addWidget(self.line)
 
     @property
     def name(self) -> str:
         return self.line.name
 
-    def actions(self) -> list[RowAction]:
+    def row_actions(self) -> list[RowAction]:
         """Its category's page, as a click on the row."""
         return [
             RowAction(

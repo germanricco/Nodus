@@ -56,9 +56,11 @@ class NoticeRow(QWidget):
         self.setAccessibleName(
             notice.title if notice.seen else _("Sin revisar: {title}").format(title=notice.title)
         )
-        install_row_actions(self, self.actions, open_on_click=_(NOTICES[notice.kind].action_text))
+        install_row_actions(
+            self, self.row_actions, open_on_click=_(NOTICES[notice.kind].action_text)
+        )
 
-    def actions(self) -> list[RowAction]:
+    def row_actions(self) -> list[RowAction]:
         notice = self.notice
         behavior = NOTICES[notice.kind]
         result = [

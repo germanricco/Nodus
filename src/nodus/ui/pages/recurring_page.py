@@ -97,7 +97,7 @@ class RecurringChargeRow(ScheduleRow):
             f"{_(FREQUENCY_LABELS[charge.frequency])} · {account_name} · {category.name}",
             amount_text or charge.amount.format(),
             status,
-            self.actions,
+            self.row_actions,
             pay_button,
         )
         self.charge = charge
@@ -106,7 +106,7 @@ class RecurringChargeRow(ScheduleRow):
         if not charge.is_active:  # a paused charge is not paid; its room stays
             self.pay_button.hide()
 
-    def actions(self) -> list[RowAction]:
+    def row_actions(self) -> list[RowAction]:
         """Everything the charge allows, for the «⋯» and the right click."""
         charge = self.charge
         result = []
