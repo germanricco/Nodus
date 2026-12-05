@@ -11,7 +11,7 @@ from PySide6.QtWidgets import QHBoxLayout, QLineEdit, QWidget
 from nodus.i18n import N_, _, ngettext
 from nodus.models.installment_plan import MAX_INSTALLMENTS, MIN_INSTALLMENTS, InstallmentPlan
 from nodus.models.money import Money
-from nodus.services.errors import ValidationError
+from nodus.services.errors import Field, ValidationError
 from nodus.ui.text.formatting import format_date
 from nodus.ui.theme.design import Space
 from nodus.ui.widgets.inputs.combo_box import ComboBox
@@ -118,7 +118,7 @@ class InstallmentFields(QWidget):
                     "El monto no alcanza para {count} cuotas.",
                     count,
                 ).format(count=count),
-                field="amount",
+                field=Field.AMOUNT,
             ) from error
 
     def hint_text(self, amount: Money | None, first_due_on: date) -> str | None:

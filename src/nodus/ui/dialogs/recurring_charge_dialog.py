@@ -13,6 +13,7 @@ from nodus.models.period import format_date
 from nodus.models.recurring_charge import Frequency, RecurringCharge
 from nodus.models.transaction import TransactionType
 from nodus.services.container import Services
+from nodus.services.errors import Field
 from nodus.services.transactions.recurring_charge_service import RecurringChargeDraft
 from nodus.ui.dialogs.account_fields import required_account, selectable_accounts
 from nodus.ui.dialogs.form_dialog import (
@@ -107,10 +108,10 @@ class RecurringChargeDialog(FormDialog):
         self.form.addRow(_("Frecuencia"), self.frequency_input)
         self.form.addRow(_("Próximo cobro"), self.due_input)
         self.form.addRow(_("Nota"), self.note_input)
-        self.bind_field(self.name_input, "name")
-        self.bind_field(self.amount_input, "amount")
-        self.bind_field(self.account_input, "account_id")
-        self.bind_field(self.category_input, "category_id")
+        self.bind_field(self.name_input, Field.NAME)
+        self.bind_field(self.amount_input, Field.AMOUNT)
+        self.bind_field(self.account_input, Field.ACCOUNT_ID)
+        self.bind_field(self.category_input, Field.CATEGORY_ID)
 
         self.account_input.currentIndexChanged.connect(self._follow_currency)
         self.dollars_input.toggled.connect(self._follow_currency)
@@ -213,8 +214,8 @@ class PayChargeDialog(FormDialog):
         self.form.addRow(_("Cuenta"), self.account_input)
         self.form.addRow(_("Fecha"), self.date_input)
         self.form.addRow("", self.next_hint)
-        self.bind_field(self.amount_input, "amount")
-        self.bind_field(self.account_input, "account_id")
+        self.bind_field(self.amount_input, Field.AMOUNT)
+        self.bind_field(self.account_input, Field.ACCOUNT_ID)
 
         self.account_input.currentIndexChanged.connect(self._fill_amount)
         self._fill_amount()

@@ -25,7 +25,7 @@ from nodus.models.period import Month, Period
 from nodus.models.tag import Tag
 from nodus.models.transaction import Transaction, TransactionType
 from nodus.services.backups.backup_service import LARGE_DELETE, BackupService
-from nodus.services.errors import ValidationError, require_found, require_in_calendar
+from nodus.services.errors import Field, ValidationError, require_found, require_in_calendar
 from nodus.services.transactions.account_rules import active_account, require_amount_for
 from nodus.services.transactions.labels import MovementLabels
 from nodus.services.transactions.refund_service import RefundService
@@ -142,7 +142,7 @@ class TransactionService:
         excess = self._refunds.excess(draft, transaction_id)
         if excess is None:
             raise ValidationError(
-                _("Ese reembolso no supera lo que queda del gasto."), field="amount"
+                _("Ese reembolso no supera lo que queda del gasto."), field=Field.AMOUNT
             )
         refund_draft = dataclasses.replace(draft, amount=draft.amount - excess)
         extra_draft = dataclasses.replace(
@@ -265,9 +265,9 @@ class TransactionService:
     ) -> Transaction:
         current = self._transactions.get(transaction_id) if transaction_id is not None else None
         kept_id = current.account_id if current is not None else None
-        account = active_account(self._accounts, draft.account_id, "account_id", kept_id)
-        require_amount_for(draft.amount, account, "amount")
-        require_in_calendar(draft.occurred_on, "occurred_on")
+        account = active_account(self._accounts, draft.account_id, Field.ACCOUNT_ID, kept_id)
+        require_amount_for(draft.amount, account, Field.AMOUNT)
+        require_in_calendar(draft.occurred_on, Field.OCCURRED_ON)
         category = require_found(
             self._categories.get(draft.category_id), _("La categoría no existe.")
         )
@@ -276,7 +276,7 @@ class TransactionService:
                 _("La categoría «{category}» no corresponde a este tipo de transacción.").format(
                     category=category.name
                 ),
-                field="category_id",
+                field=Field.CATEGORY_ID,
             )
         income = draft.type is TransactionType.INCOME
         refund_of_id = draft.refund_of_id if income else None
@@ -307,7 +307,7 @@ class TransactionService:
                 _(
                     "El reembolso supera lo que queda por reembolsar de ese gasto: {remaining}."
                 ).format(remaining=summary.remaining.format()),
-                field="amount",
+                field=Field.AMOUNT,
             )
 
     def _require_covers_refunds(self, expense_id: int, amount: Money) -> None:
@@ -318,5 +318,5 @@ class TransactionService:
                 _(
                     "Ya se reembolsaron {refunded} de este gasto: el monto no puede ser menor."
                 ).format(refunded=refunded.format()),
-                field="amount",
+                field=Field.AMOUNT,
             )

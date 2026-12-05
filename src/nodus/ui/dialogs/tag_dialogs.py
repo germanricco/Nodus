@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QLineEdit, QWidget
 from nodus.i18n import _, ngettext
 from nodus.models.tag import Tag
 from nodus.services.container import Services
+from nodus.services.errors import Field
 from nodus.ui.dialogs.color_choice import color_picker, remember_color
 from nodus.ui.dialogs.form_dialog import SAVE_CHANGES, TYPE_NAME, FormDialog
 from nodus.ui.dialogs.merge_dialog import MergeDialog, MergeItem
@@ -50,7 +51,7 @@ class TagDialog(FormDialog):
         self.color_input = color_picker(services)
         self.form.addRow(_("Nombre"), self.name_input)
         self.form.addRow(_("Color"), self.color_input)
-        self.bind_field(self.name_input, "name")
+        self.bind_field(self.name_input, Field.NAME)
 
         if tag:
             self.name_input.setText(tag.name)

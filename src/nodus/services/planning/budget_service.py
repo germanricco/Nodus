@@ -16,7 +16,7 @@ from nodus.models.money import Money
 from nodus.models.period import Month, Period
 from nodus.models.transaction import TransactionType
 from nodus.services.classification.category_service import CategoryService
-from nodus.services.errors import ValidationError, require_storable
+from nodus.services.errors import Field, ValidationError, require_storable
 from nodus.services.reports.dashboard_service import CategoryTotal, DashboardService
 from nodus.services.transactions.transaction_service import TransactionService
 
@@ -115,10 +115,10 @@ class BudgetService:
         """Sets the limit from ``month`` on; earlier months keep the one they had."""
         self._require_budgetable(category_id)
         if amount.currency is not HOME_CURRENCY:
-            raise ValidationError(_("El límite del presupuesto va en pesos."), field="limit")
+            raise ValidationError(_("El límite del presupuesto va en pesos."), field=Field.LIMIT)
         if amount.cents <= 0:
-            raise ValidationError(_("El límite tiene que ser mayor que cero."), field="limit")
-        require_storable(amount, "limit")
+            raise ValidationError(_("El límite tiene que ser mayor que cero."), field=Field.LIMIT)
+        require_storable(amount, Field.LIMIT)
         with self._database.transaction():
             self._budgets.set(category_id, month, amount)
 

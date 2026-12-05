@@ -10,7 +10,7 @@ from nodus.i18n import _
 from nodus.models.account import Account
 from nodus.models.money import Money
 from nodus.services.container import Services
-from nodus.services.errors import ValidationError
+from nodus.services.errors import Field, ValidationError
 from nodus.ui.dialogs.form_dialog import TYPE_AMOUNT, FormDialog
 from nodus.ui.event_bus import EventBus
 from nodus.ui.text.formatting import format_date, signed
@@ -61,7 +61,8 @@ class ValueAdjustmentDialog(FormDialog):
         self.form.addRow(_("Valor actual"), self.value_input)
         self.form.addRow("", self.difference_label)
         self.form.addRow("", hint)
-        self.bind_field(self.value_input, "value")
+        self.bind_field(self.value_input, Field.VALUE)
+        self.bind_field(self.date_input, Field.DAY)
         self._add_undo_row()
 
         self.date_input.dateChanged.connect(self._show_balance)

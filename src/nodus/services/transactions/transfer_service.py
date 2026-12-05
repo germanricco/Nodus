@@ -14,7 +14,7 @@ from nodus.i18n import _
 from nodus.models.account import Account
 from nodus.models.money import Money
 from nodus.models.transaction import Transaction, TransactionType, Transfer
-from nodus.services.errors import ValidationError, require_in_calendar
+from nodus.services.errors import Field, ValidationError, require_in_calendar
 from nodus.services.transactions.account_rules import active_account, require_amount_for
 
 
@@ -84,26 +84,27 @@ class TransferService:
         whose legs keep their ids and may stay in an archived account."""
         if draft.from_account_id == draft.to_account_id:
             raise ValidationError(
-                _("La cuenta de origen y la de destino deben ser distintas."), field="to_account_id"
+                _("La cuenta de origen y la de destino deben ser distintas."),
+                field=Field.TO_ACCOUNT_ID,
             )
         out_leg = current.outgoing if current else None
         in_leg = current.incoming if current else None
         source = active_account(
             self._accounts,
             draft.from_account_id,
-            "from_account_id",
+            Field.FROM_ACCOUNT_ID,
             out_leg.account_id if out_leg else None,
         )
         destination = active_account(
             self._accounts,
             draft.to_account_id,
-            "to_account_id",
+            Field.TO_ACCOUNT_ID,
             in_leg.account_id if in_leg else None,
         )
         amount_in = _incoming_amount(draft, source, destination)
-        require_amount_for(draft.amount_out, source, "amount_out")
-        require_amount_for(amount_in, destination, "amount_in")
-        require_in_calendar(draft.occurred_on, "occurred_on")
+        require_amount_for(draft.amount_out, source, Field.AMOUNT_OUT)
+        require_amount_for(amount_in, destination, Field.AMOUNT_IN)
+        require_in_calendar(draft.occurred_on, Field.OCCURRED_ON)
         note = draft.note.strip()
         outgoing_id = out_leg.id if out_leg else None
         incoming_id = in_leg.id if in_leg else None
@@ -127,12 +128,12 @@ def _incoming_amount(draft: TransferDraft, source: Account, destination: Account
                     "Entre cuentas de la misma moneda, el monto que sale y el que entra "
                     "deben ser iguales."
                 ),
-                field="amount_in",
+                field=Field.AMOUNT_IN,
             )
         return draft.amount_out
     if draft.amount_in is None:
         raise ValidationError(
-            _("Indica el monto que entra en la cuenta de destino."), field="amount_in"
+            _("Indica el monto que entra en la cuenta de destino."), field=Field.AMOUNT_IN
         )
     return draft.amount_in
 

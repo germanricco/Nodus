@@ -9,6 +9,7 @@ from nodus.i18n import _
 from nodus.models.money import Money
 from nodus.models.transaction import TransactionType
 from nodus.services.container import Services
+from nodus.services.errors import Field
 from nodus.services.transactions.transaction_service import TransactionDraft
 from nodus.ui.dialogs.form_dialog import CHOOSE_CATEGORY, FormDialog
 from nodus.ui.widgets.inputs.selectors import CategoryComboBox
@@ -48,7 +49,7 @@ class RefundExtraDialog(FormDialog):
         others = next(c for c in services.categories.list_categories(income) if c.is_system)
         self.category_input.select(others.id)
         self.form.addRow(_("Categoría de lo que sobra"), self.category_input)
-        self.bind_field(self.category_input, "category_id")
+        self.bind_field(self.category_input, Field.CATEGORY_ID)
 
     def missing(self) -> dict[QWidget, str]:
         return self.required((self.category_input, _(CHOOSE_CATEGORY)))

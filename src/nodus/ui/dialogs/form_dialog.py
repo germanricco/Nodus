@@ -25,7 +25,7 @@ from PySide6.QtWidgets import (
 )
 
 from nodus.i18n import N_, _
-from nodus.services.errors import ValidationError
+from nodus.services.errors import Field, ValidationError
 from nodus.ui.dialogs.confirm import confirm
 from nodus.ui.theme.design import Layout, Space
 from nodus.ui.widgets.inputs.input_error import InputError
@@ -173,7 +173,7 @@ class FormDialog(QDialog):
         """Counts what the fields hold now as unchanged: closing then asks nothing."""
         self._shown_state = self._form_state()
 
-    def bind_field(self, widget: QWidget, *names: str) -> None:
+    def bind_field(self, widget: QWidget, *names: Field) -> None:
         """Shows the errors about ``names`` (as ``ValidationError.field`` says them) under
         ``widget``, a field of the form or an input inside one."""
         for name in names:

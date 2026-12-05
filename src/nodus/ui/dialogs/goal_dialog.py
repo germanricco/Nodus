@@ -24,6 +24,7 @@ from nodus.models.language_format import format_percent
 from nodus.models.money import Money
 from nodus.models.period import Month, format_month_in_sentence
 from nodus.services.container import Services
+from nodus.services.errors import Field
 from nodus.services.planning.goal_service import GoalDraft
 from nodus.ui.dialogs.form_dialog import SAVE_CHANGES, TYPE_AMOUNT, TYPE_NAME, FormDialog
 from nodus.ui.event_bus import EventBus
@@ -210,10 +211,10 @@ class GoalDialog(FormDialog):
         self.form.addRow(_("Fecha"), date_row)
         self.form.addRow(_("Cuentas"), self.shares_input)
         self.form.addRow("", self.summary_label)
-        self.bind_field(self.name_input, "name")
-        self.bind_field(self.target_input, "target")
-        self.bind_field(self.date_input, "target_date")
-        self.bind_field(self.shares_input, "shares")
+        self.bind_field(self.name_input, Field.NAME)
+        self.bind_field(self.target_input, Field.TARGET)
+        self.bind_field(self.date_input, Field.TARGET_DATE)
+        self.bind_field(self.shares_input, Field.SHARES)
 
         if goal:
             self._load(goal)

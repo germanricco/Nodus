@@ -8,6 +8,7 @@ from nodus.i18n import N_, _
 from nodus.models.category import Category
 from nodus.models.transaction import TransactionType
 from nodus.services.container import Services
+from nodus.services.errors import Field
 from nodus.ui.dialogs.color_choice import color_picker, remember_color
 from nodus.ui.dialogs.form_dialog import SAVE_CHANGES, TYPE_NAME, FormDialog
 from nodus.ui.dialogs.merge_dialog import MergeDialog, MergeItem
@@ -58,8 +59,8 @@ class CategoryDialog(FormDialog):
         self.form.addRow(_("Tipo"), self.kind_input)
         self.form.addRow(_("Dentro de"), self.parent_input)
         self.form.addRow(_("Color"), self.color_input)
-        self.bind_field(self.name_input, "name")
-        self.bind_field(self.parent_input, "parent_id")
+        self.bind_field(self.name_input, Field.NAME)
+        self.bind_field(self.parent_input, Field.PARENT_ID)
 
         self.kind_input.currentIndexChanged.connect(self._fill_parents)
         if category:

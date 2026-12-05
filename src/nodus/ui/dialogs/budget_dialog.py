@@ -11,6 +11,7 @@ from nodus.models.money import Money
 from nodus.models.period import Month, format_month_in_sentence
 from nodus.services.classification.category_service import CategoryNode
 from nodus.services.container import Services
+from nodus.services.errors import Field
 from nodus.services.planning.budget_service import BudgetSuggestion
 from nodus.ui.dialogs.form_dialog import (
     CATEGORY_PLACEHOLDER,
@@ -68,8 +69,8 @@ class BudgetDialog(FormDialog):
         )
 
         self.form.addRow(_("Categoría"), self.category_input)
-        self.bind_field(self.category_input, "category_id")
-        self.bind_field(self.amount_input, "limit")
+        self.bind_field(self.category_input, Field.CATEGORY_ID)
+        self.bind_field(self.amount_input, Field.LIMIT)
         self.form.addRow(_("Límite mensual"), self.amount_input)
         self.form.addRow("", self.suggestion_hint)
         self.form.addRow("", scope_hint)

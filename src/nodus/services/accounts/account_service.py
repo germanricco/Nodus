@@ -20,6 +20,7 @@ from nodus.models.transaction import Transaction
 from nodus.models.value_adjustment import ValueAdjustment
 from nodus.services.backups.backup_service import BackupService
 from nodus.services.errors import (
+    Field,
     ValidationError,
     clean_name,
     require_found,
@@ -74,7 +75,7 @@ class AccountService:
     ) -> Account:
         """Adds the account last in the user's order; its name must be free. An
         ``excluded`` one is kept out of every total (``Account.excluded``)."""
-        require_storable(initial_balance, "initial_balance")
+        require_storable(initial_balance, Field.INITIAL_BALANCE)
         account = Account(
             None, clean_name(name), account_type, currency, initial_balance, excluded=excluded
         )
@@ -95,7 +96,7 @@ class AccountService:
         at creation: changing it would silently reinterpret every amount already recorded
         in the account."""
         existing = self.get(account_id)
-        require_storable(initial_balance, "initial_balance")
+        require_storable(initial_balance, Field.INITIAL_BALANCE)
         if initial_balance.currency is not existing.currency:
             raise ValidationError(_("No se puede cambiar la moneda de una cuenta."))
         updated = dataclasses.replace(
@@ -237,10 +238,10 @@ class AccountService:
                 _("El valor va en la moneda de la cuenta ({currency_value}).").format(
                     currency_value=account.currency.value
                 ),
-                field="value",
+                field=Field.VALUE,
             )
-        require_storable(value, "value")
-        require_in_calendar(day, "day")
+        require_storable(value, Field.VALUE)
+        require_in_calendar(day, Field.DAY)
         difference = value - self.balance(account.id, day)
         if difference.is_zero:
             return None

@@ -8,7 +8,7 @@ from nodus.i18n import N_, _
 from nodus.models.account import Account
 from nodus.models.account_group import AccountGroup
 from nodus.services.container import Services
-from nodus.services.errors import ValidationError
+from nodus.services.errors import Field, ValidationError
 from nodus.ui.dialogs.form_dialog import SAVE_CHANGES, TYPE_NAME, FormDialog
 from nodus.ui.event_bus import EventBus
 from nodus.ui.widgets.inputs.combo_box import ComboBox
@@ -36,7 +36,7 @@ class GroupPicker:
         self.name_input.setPlaceholderText(_(GROUP_PLACEHOLDER))
         dialog.form.addRow(_("Grupo"), self.input)
         dialog.form.addRow(_("Nombre del grupo"), self.name_input)
-        dialog.bind_field(self.name_input, "group_name")
+        dialog.bind_field(self.name_input, Field.GROUP_NAME)
         self.input.currentIndexChanged.connect(self._show_name)
         self._show_name()
 
@@ -55,7 +55,7 @@ class GroupPicker:
         try:
             return self._services.account_groups.create(self.name_input.text()).id
         except ValidationError as error:
-            raise ValidationError(str(error), field="group_name") from error
+            raise ValidationError(str(error), field=Field.GROUP_NAME) from error
 
     def _show_name(self) -> None:
         self._dialog.form.setRowVisible(self.name_input, self.is_new)
@@ -84,7 +84,7 @@ class GroupDialog(FormDialog):
         self.name_input = QLineEdit(group.name if group else "")
         self.name_input.setPlaceholderText(_(GROUP_PLACEHOLDER))
         self.form.addRow(_("Nombre"), self.name_input)
-        self.bind_field(self.name_input, "name")
+        self.bind_field(self.name_input, Field.NAME)
 
     def missing(self) -> dict[QWidget, str]:
         return self.required((self.name_input, _(TYPE_NAME)))

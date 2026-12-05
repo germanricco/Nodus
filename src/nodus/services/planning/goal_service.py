@@ -19,6 +19,7 @@ from nodus.models.period import Month
 from nodus.services.accounts.account_service import AccountService
 from nodus.services.accounts.exchange_rate_service import ExchangeRateService
 from nodus.services.errors import (
+    Field,
     ValidationError,
     clean_name,
     require_found,
@@ -273,10 +274,10 @@ class GoalService:
         account = self._accounts.get(share.account_id)
         if account.type is AccountType.CREDIT_CARD:
             raise ValidationError(
-                _("Una tarjeta de crédito no junta dinero para una meta."), "shares"
+                _("Una tarjeta de crédito no junta dinero para una meta."), field=Field.SHARES
             )
         if not 1 <= share.percent <= 100:
-            raise ValidationError(_("El porcentaje va de 1 a 100."), field="shares")
+            raise ValidationError(_("El porcentaje va de 1 a 100."), field=Field.SHARES)
         free = self.free_percent(account.id, goal_id)
         if share.percent > free:
             holders = [g for g in self._others(goal_id) if g.share_of(account.id)]
@@ -288,7 +289,7 @@ class GoalService:
                     goals=names,
                     free=format_percent(free),
                 ),
-                field="shares",
+                field=Field.SHARES,
             )
 
     def _checked(
@@ -298,17 +299,19 @@ class GoalService:
         already has: a goal that ran late keeps it, and only a new date must be ahead."""
         name = clean_name(draft.name)
         if draft.target.cents <= 0:
-            raise ValidationError(_("El objetivo tiene que ser mayor que cero."), field="target")
-        require_storable(draft.target, "target")
+            raise ValidationError(
+                _("El objetivo tiene que ser mayor que cero."), field=Field.TARGET
+            )
+        require_storable(draft.target, Field.TARGET)
         if draft.target_date not in (None, kept_date) and draft.target_date <= today:
-            raise ValidationError(_("Elige una fecha posterior a hoy."), field="target_date")
+            raise ValidationError(_("Elige una fecha posterior a hoy."), field=Field.TARGET_DATE)
         if draft.target_date is not None:
-            require_in_calendar(draft.target_date, "target_date")
+            require_in_calendar(draft.target_date, Field.TARGET_DATE)
         if not draft.shares:
-            raise ValidationError(_("Elige al menos una cuenta."), field="shares")
+            raise ValidationError(_("Elige al menos una cuenta."), field=Field.SHARES)
         ids = [share.account_id for share in draft.shares]
         if len(set(ids)) != len(ids):
-            raise ValidationError(_("Cada cuenta va una sola vez."), field="shares")
+            raise ValidationError(_("Cada cuenta va una sola vez."), field=Field.SHARES)
         for share in draft.shares:
             self._check_share(share, goal_id)
         return Goal(None, name, draft.target, draft.target_date, tuple(draft.shares))

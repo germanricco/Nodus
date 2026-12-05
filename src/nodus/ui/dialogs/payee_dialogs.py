@@ -8,6 +8,7 @@ from nodus.i18n import N_, _, ngettext
 from nodus.models.payee import Payee
 from nodus.models.transaction import TransactionType
 from nodus.services.container import Services
+from nodus.services.errors import Field
 from nodus.ui.dialogs.form_dialog import SAVE_CHANGES, TYPE_NAME, FormDialog
 from nodus.ui.dialogs.merge_dialog import MergeDialog, MergeItem
 from nodus.ui.event_bus import EventBus
@@ -55,7 +56,7 @@ class PayeeDialog(FormDialog):
         hint = hint_label(_("Se completa sola al elegir este beneficiario en un movimiento."))
 
         self.form.addRow(_("Nombre"), self.name_input)
-        self.bind_field(self.name_input, "name")
+        self.bind_field(self.name_input, Field.NAME)
         self.form.addRow(_("Categoría"), self.category_input)
         self.form.addRow("", hint)
 

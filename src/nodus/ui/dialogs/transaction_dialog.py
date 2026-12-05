@@ -17,7 +17,7 @@ from nodus.models.payee import Payee
 from nodus.models.transaction import Transaction, TransactionType
 from nodus.models.transaction_filter import TransactionFilter
 from nodus.services.container import Services
-from nodus.services.errors import ValidationError
+from nodus.services.errors import Field, ValidationError
 from nodus.services.transactions.transaction_service import TransactionDraft
 from nodus.services.transactions.transfer_service import TransferDraft
 from nodus.ui.dialogs.account_fields import required_account, selectable_accounts
@@ -220,11 +220,12 @@ class TransactionDialog(FormDialog):
         self.form.addRow(_("Etiquetas"), self.tag_input)
 
         # The names the services give these fields in their errors.
-        self.bind_field(self.account_input, "account_id", "from_account_id")
-        self.bind_field(self.to_account_input, "to_account_id")
-        self.bind_field(self.amount_input, "amount", "amount_out")
-        self.bind_field(self.amount_in_input, "amount_in")
-        self.bind_field(self.category_input, "category_id")
+        self.bind_field(self.account_input, Field.ACCOUNT_ID, Field.FROM_ACCOUNT_ID)
+        self.bind_field(self.to_account_input, Field.TO_ACCOUNT_ID)
+        self.bind_field(self.amount_input, Field.AMOUNT, Field.AMOUNT_OUT)
+        self.bind_field(self.amount_in_input, Field.AMOUNT_IN)
+        self.bind_field(self.category_input, Field.CATEGORY_ID)
+        self.bind_field(self.date_input, Field.OCCURRED_ON)
 
     def _connect(self) -> None:
         self.mode_input.changed.connect(self._update_mode)

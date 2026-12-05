@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable
 from datetime import date
+from enum import StrEnum
 from typing import Protocol, TypeVar
 
 from nodus.i18n import N_, _
@@ -33,6 +34,31 @@ class Named(Protocol):
     name: str
 
 
+class Field(StrEnum):
+    """The piece of data a ``ValidationError`` is about, as the drafts call it. Services
+    raise with these and forms bind their widgets to them (``FormDialog.bind_field``), so
+    a message always lands under its field: one name, written once."""
+
+    ACCOUNT_ID = "account_id"
+    AMOUNT = "amount"
+    AMOUNT_IN = "amount_in"
+    AMOUNT_OUT = "amount_out"
+    CATEGORY_ID = "category_id"
+    DAY = "day"
+    FROM_ACCOUNT_ID = "from_account_id"
+    GROUP_NAME = "group_name"
+    INITIAL_BALANCE = "initial_balance"
+    LIMIT = "limit"
+    NAME = "name"
+    OCCURRED_ON = "occurred_on"
+    PARENT_ID = "parent_id"
+    SHARES = "shares"
+    TARGET = "target"
+    TARGET_DATE = "target_date"
+    TO_ACCOUNT_ID = "to_account_id"
+    VALUE = "value"
+
+
 class ValidationError(Exception):
     """The requested operation breaks a business rule. The message explains which.
 
@@ -41,7 +67,7 @@ class ValidationError(Exception):
     None when the rule involves no single one.
     """
 
-    def __init__(self, message: str, field: str | None = None) -> None:
+    def __init__(self, message: str, field: Field | None = None) -> None:
         super().__init__(message)
         self.field = field
 
@@ -81,11 +107,11 @@ def clean_name(name: str) -> str:
     """Trims a user-typed name and rejects it if nothing is left."""
     cleaned = name.strip()
     if not cleaned:
-        raise ValidationError(_("El nombre no puede estar vacío."), field="name")
+        raise ValidationError(_("El nombre no puede estar vacío."), field=Field.NAME)
     return cleaned
 
 
-def require_storable(amount: Money, field: str | None = None) -> None:
+def require_storable(amount: Money, field: Field | None = None) -> None:
     """Rejects an amount beyond ``MAX_UNITS``, which saved would break the balances, and
     one with cents in a currency without them, which no screen could show as it is."""
     if not amount.is_storable:
@@ -94,7 +120,7 @@ def require_storable(amount: Money, field: str | None = None) -> None:
         raise ValidationError(without_cents_text(amount.currency), field=field)
 
 
-def require_in_calendar(day: date, field: str | None = None) -> None:
+def require_in_calendar(day: date, field: Field | None = None) -> None:
     """Rejects a day outside ``FIRST_DAY``–``LAST_DAY``, from which later dates (the next
     charge, the last installment) could not be computed."""
     if not FIRST_DAY <= day <= LAST_DAY:
@@ -107,7 +133,7 @@ def require_unique_name(name: str, others: Iterable[str], message: str) -> None:
     would be two records nobody could tell apart. The name is kept as typed."""
     normalized = normalize_name(name)
     if any(normalize_name(other) == normalized for other in others):
-        raise ValidationError(message, field="name")
+        raise ValidationError(message, field=Field.NAME)
 
 
 def require_free_name(
@@ -120,7 +146,7 @@ def require_free_name(
     ``find`` looks it up by its ``normalize_name`` form, and ``message`` says so with the
     other record's name. The record called ``own_id`` may keep its own name."""
     if not normalized:
-        raise ValidationError(_(NO_LETTERS_TEXT), field="name")
+        raise ValidationError(_(NO_LETTERS_TEXT), field=Field.NAME)
     existing = find(normalized)
     if existing is not None and existing.id != own_id:
-        raise ValidationError(message(existing.name), field="name")
+        raise ValidationError(message(existing.name), field=Field.NAME)

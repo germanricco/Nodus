@@ -6,11 +6,11 @@ from nodus.database.repositories.account_repository import AccountRepository
 from nodus.i18n import _
 from nodus.models.account import Account
 from nodus.models.money import Money
-from nodus.services.errors import ValidationError, require_found, require_storable
+from nodus.services.errors import Field, ValidationError, require_found, require_storable
 
 
 def active_account(
-    accounts: AccountRepository, account_id: int, field: str, kept_id: int | None = None
+    accounts: AccountRepository, account_id: int, field: Field, kept_id: int | None = None
 ) -> Account:
     """The account, if it exists and is not archived; ``field`` names it in the draft.
 
@@ -25,7 +25,7 @@ def active_account(
     return account
 
 
-def require_amount_for(amount: Money, account: Account, field: str) -> None:
+def require_amount_for(amount: Money, account: Account, field: Field) -> None:
     """``amount`` is positive and in the account's currency; ``field`` names it."""
     if amount.currency is not account.currency:
         raise ValidationError(

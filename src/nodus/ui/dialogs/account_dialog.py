@@ -8,6 +8,7 @@ from nodus.i18n import _
 from nodus.models.account import Account, AccountType
 from nodus.models.currency import HOME_CURRENCY, Currency
 from nodus.services.container import Services
+from nodus.services.errors import Field
 from nodus.ui.dialogs.account_group_dialogs import GroupPicker
 from nodus.ui.dialogs.form_dialog import SAVE_CHANGES, TYPE_NAME, FormDialog
 from nodus.ui.event_bus import EventBus
@@ -57,8 +58,8 @@ class AccountDialog(FormDialog):
         self.form.addRow(_("Tipo"), self.type_input)
         self.form.addRow(_("Moneda"), self.currency_input)
         self.form.addRow(_("Saldo inicial"), self.balance_input)
-        self.bind_field(self.name_input, "name")
-        self.bind_field(self.balance_input, "initial_balance")
+        self.bind_field(self.name_input, Field.NAME)
+        self.bind_field(self.balance_input, Field.INITIAL_BALANCE)
         self.group_picker = GroupPicker(self, services, account.group_id if account else None)
         self.excluded_input = QCheckBox(_("No sumar a mi patrimonio"))
         self.form.addRow("", self.excluded_input)

@@ -20,6 +20,7 @@ from nodus.models.transaction import TransactionType
 from nodus.services.app.undo_service import UndoError, UndoService, changed_since
 from nodus.services.backups.backup_service import BackupService
 from nodus.services.errors import (
+    Field,
     ValidationError,
     clean_name,
     require_found,
@@ -282,16 +283,17 @@ class CategoryService:
     def _require_valid_parent(parent: Category, kind: TransactionType) -> None:
         if parent.is_subcategory:
             raise ValidationError(
-                _("Una subcategoría no puede tener subcategorías."), field="parent_id"
+                _("Una subcategoría no puede tener subcategorías."), field=Field.PARENT_ID
             )
         if parent.is_fixed:
             raise ValidationError(
                 _("No se pueden agregar subcategorías a «{parent}».").format(parent=parent.name),
-                field="parent_id",
+                field=Field.PARENT_ID,
             )
         if parent.kind is not kind:
             raise ValidationError(
-                _("Una subcategoría debe ser del mismo tipo que su categoría."), field="parent_id"
+                _("Una subcategoría debe ser del mismo tipo que su categoría."),
+                field=Field.PARENT_ID,
             )
 
     @staticmethod
@@ -301,4 +303,4 @@ class CategoryService:
         try:
             yield
         except sqlite3.IntegrityError as error:
-            raise ValidationError(_(DUPLICATE_TEXT), field="name") from error
+            raise ValidationError(_(DUPLICATE_TEXT), field=Field.NAME) from error
