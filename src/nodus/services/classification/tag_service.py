@@ -12,6 +12,7 @@ from typing import Any
 from nodus.database.database import Database
 from nodus.database.repositories.tag_repository import TagRepository
 from nodus.i18n import N_, _
+from nodus.models.identity import saved_id
 from nodus.models.period import Period, latest_until
 from nodus.models.tag import Tag
 from nodus.models.transaction import Transaction
@@ -107,13 +108,14 @@ class TagService(NamedRecordService[Tag]):
         """Gives ``target_id`` to the transactions tagged with any of ``source_ids`` and
         deletes the sources, all together. It can be undone."""
         sources, target = self._merge_parties(source_ids, target_id)
-        rows = [self._tags.row(source.id) for source in sources]
-        tagged = [self._tags.tagged(source.id) for source in sources]
+        source_ids = [saved_id(source) for source in sources]
+        rows = [self._tags.row(source_id) for source_id in source_ids]
+        tagged = [self._tags.tagged(source_id) for source_id in source_ids]
         target_had = self._tags.tagged(target_id)
         with self._database.transaction():
-            for source in sources:
-                self._tags.reassign(source.id, target_id)
-                self._tags.delete(source.id)
+            for source_id in source_ids:
+                self._tags.reassign(source_id, target_id)
+                self._tags.delete(source_id)
         merged = self._tags.get(target_id)
         self._undo.offer(
             _("Se unieron {count} etiquetas en {target}.").format(
@@ -132,21 +134,22 @@ class TagService(NamedRecordService[Tag]):
     ) -> None:
         """Undoes ``merge_many``: the merged tags back, with their own id and their
         transactions, and the target only where it was before."""
-        self._require_restorable(target, merged, rows, tagged, self._tags.tagged(target.id))
+        target_id = saved_id(target)
+        self._require_restorable(target, merged, rows, tagged, self._tags.tagged(target_id))
         for row, transaction_ids in zip(rows, tagged, strict=True):
             self._tags.put_back(row)
             self._tags.link(transaction_ids, row["id"])
-        self._tags.unlink(set().union(*tagged) - target_had, target.id)
+        self._tags.unlink(set().union(*tagged) - target_had, target_id)
 
     def summaries(self, period: Period) -> list[TagSummary]:
         """Every tag with its totals in ``period``, the most used there first."""
         transactions = self._transactions.list_transactions(TransactionFilter(is_transfer=False))
-        tags_by_transaction = self._tags.tags_for(t.id for t in transactions)
+        tags_by_transaction = self._tags.tags_for(saved_id(t) for t in transactions)
         by_tag: dict[int, list[Transaction]] = defaultdict(list)
         for transaction in transactions:
-            for tag in tags_by_transaction.get(transaction.id, []):
-                by_tag[tag.id].append(transaction)
-        summaries = [self._summary(tag, by_tag[tag.id], period) for tag in self._tags.list()]
+            for tag in tags_by_transaction.get(saved_id(transaction), []):
+                by_tag[saved_id(tag)].append(transaction)
+        summaries = [self._summary(tag, by_tag[saved_id(tag)], period) for tag in self._tags.list()]
         return sorted(summaries, key=lambda s: (-s.totals.count, name_sort_key(s.tag.name)))
 
     def summary(self, tag_id: int, period: Period) -> TagSummary:

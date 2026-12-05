@@ -19,7 +19,8 @@ def name_sort_key(name: str) -> str:
 class Named(Protocol):
     """Anything sorted and searched by its name, such as an account or a payee."""
 
-    name: str
+    @property
+    def name(self) -> str: ...
 
     @property
     def normalized_name(self) -> str: ...

@@ -30,8 +30,11 @@ def out_of_calendar_text() -> str:
 class Named(Protocol):
     """A record with an id and a name: a payee, a tag, a group."""
 
-    id: int | None
-    name: str
+    @property
+    def id(self) -> int | None: ...
+
+    @property
+    def name(self) -> str: ...
 
 
 class Field(StrEnum):

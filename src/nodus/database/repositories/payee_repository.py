@@ -6,6 +6,7 @@ import builtins
 import dataclasses
 import sqlite3
 from datetime import date
+from typing import Any
 
 from nodus.database.repositories.base import Repository
 from nodus.models.payee import Payee, PayeeUsage
@@ -79,7 +80,7 @@ class PayeeRepository(Repository):
     def delete(self, payee_id: int) -> None:
         self._delete_id(payee_id)
 
-    def row(self, payee_id: int) -> dict | None:
+    def row(self, payee_id: int) -> dict[str, Any]:
         """The payee as stored, for ``put_back`` (undoing a merge)."""
         return self._row("payees", payee_id)
 

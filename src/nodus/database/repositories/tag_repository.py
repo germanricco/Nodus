@@ -7,6 +7,7 @@ import dataclasses
 import sqlite3
 from collections import defaultdict
 from collections.abc import Iterable
+from typing import Any
 
 from nodus.database.repositories.base import Repository
 from nodus.models.palette import palette_color
@@ -48,7 +49,7 @@ class TagRepository(Repository):
     def delete(self, tag_id: int) -> None:
         self._delete_id(tag_id)
 
-    def row(self, tag_id: int) -> dict | None:
+    def row(self, tag_id: int) -> dict[str, Any]:
         """The tag as stored, for ``put_back`` (undoing a merge)."""
         return self._row("tags", tag_id)
 

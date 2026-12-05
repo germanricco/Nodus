@@ -15,6 +15,7 @@ from nodus.database.database import Database
 from nodus.database.repositories.category_repository import CategoryRepository
 from nodus.i18n import N_, _, quoted
 from nodus.models.category import DEFAULT_NAMES, Category
+from nodus.models.identity import saved_id
 from nodus.models.names import normalize_name
 from nodus.models.transaction import TransactionType
 from nodus.services.app.undo_service import UndoError, UndoService, changed_since
@@ -84,10 +85,10 @@ class CategoryService:
         categories = self.list_categories(kind)
         children: dict[int, list[Category]] = defaultdict(list)
         for category in categories:
-            if category.is_subcategory:
+            if category.parent_id is not None:
                 children[category.parent_id].append(category)
         return [
-            CategoryNode(category, children[category.id])
+            CategoryNode(category, children[saved_id(category)])
             for category in categories
             if not category.is_subcategory
         ]
@@ -153,8 +154,9 @@ class CategoryService:
                 if category.parent_id in chosen:
                     continue  # deleted with its parent
                 fallback = self._categories.get_system(category.kind)
-                for doomed_id in [*self._categories.subcategory_ids(category.id), category.id]:
-                    self._categories.reassign_transactions(doomed_id, fallback.id)
+                category_id = saved_id(category)
+                for doomed_id in [*self._categories.subcategory_ids(category_id), category_id]:
+                    self._categories.reassign_transactions(doomed_id, saved_id(fallback))
                     self._categories.delete(doomed_id)
 
     def merge_targets(self, category_id: int) -> list[Category]:
@@ -231,9 +233,10 @@ class CategoryService:
         """Undoes ``merge_many``: each merged category back with its own id, and its
         movements, recurring charges, payee defaults and budget with it. Not if the
         target is gone, a category took its name since, or a movement moved on."""
-        if self._categories.get(target.id) is None:
+        target_id = saved_id(target)
+        if self._categories.get(target_id) is None:
             raise changed_since(quoted(target.name))
-        held = self._categories.references(target.id)
+        held = self._categories.references(target_id)
         for category in merged:
             name, parent_id = category.row["name"], category.row["parent_id"]
             if parent_id is not None and self._categories.get(parent_id) is None:
@@ -258,7 +261,9 @@ class CategoryService:
         return (
             len(categories) > 1
             and len({c.kind for c in categories}) == 1
-            and not any(c.is_fixed or self._categories.subcategory_ids(c.id) for c in categories)
+            and not any(
+                c.is_fixed or self._categories.subcategory_ids(saved_id(c)) for c in categories
+            )
         )
 
     def _require_editable(self, category_id: int) -> Category:

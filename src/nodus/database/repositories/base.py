@@ -102,10 +102,9 @@ class Repository:
         assert row_id is not None  # an INSERT always sets it
         return row_id
 
-    def _row(self, table: str, row_id: int) -> dict[str, Any] | None:
-        """Every column of one row, as it is stored, so it can be put back whole."""
-        row = self._fetch_one(f"SELECT * FROM {table} WHERE id = ?", (row_id,))
-        return dict(row) if row else None
+    def _row(self, table: str, row_id: int) -> dict[str, Any]:
+        """Every column of a stored row, as it is stored, so it can be put back whole."""
+        return dict(self._fetch_row(f"SELECT * FROM {table} WHERE id = ?", (row_id,)))
 
     def _put_back(self, table: str, row: dict[str, Any]) -> None:
         """Inserts ``row`` again with its own id and creation time: undoing a delete."""

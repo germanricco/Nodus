@@ -5,6 +5,7 @@ from __future__ import annotations
 import builtins
 import dataclasses
 import sqlite3
+from typing import Any
 
 from nodus.database.repositories.base import Repository
 from nodus.models.category import Category, fixed_name
@@ -95,7 +96,7 @@ class CategoryRepository(Repository):
     def delete(self, category_id: int) -> None:
         self._delete_id(category_id)
 
-    def row(self, category_id: int) -> dict | None:
+    def row(self, category_id: int) -> dict[str, Any]:
         """The category as stored, for ``put_back`` (undoing a merge)."""
         return self._row(self.TABLE, category_id)
 

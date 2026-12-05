@@ -12,6 +12,7 @@ from nodus.database.database import Database
 from nodus.database.repositories.payee_repository import PayeeRepository
 from nodus.i18n import N_, _
 from nodus.models.category import Category
+from nodus.models.identity import saved_id
 from nodus.models.payee import Payee, PayeeUsage
 from nodus.models.period import Period, latest_until
 from nodus.models.transaction import Transaction, TransactionType
@@ -106,7 +107,7 @@ class PayeeService(NamedRecordService[Payee]):
             return rank_matches(self._payees.list(), text)
         usage = self._usage(kind, self.MATCHES_DAYS, today)
         return rank_matches(
-            self._payees.list(), text, then=lambda p: _by_use(usage.get(p.id), category_id)
+            self._payees.list(), text, then=lambda p: _by_use(usage.get(saved_id(p)), category_id)
         )
 
     def frequent(
@@ -116,7 +117,7 @@ class PayeeService(NamedRecordService[Payee]):
         transactions lately, those used with ``category_id`` first. None if nothing was."""
         usage = self._usage(kind, self.FREQUENT_DAYS, today)
         used = [payee for payee in self._payees.list() if payee.id in usage]
-        used.sort(key=lambda p: (_by_use(usage[p.id], category_id), name_sort_key(p.name)))
+        used.sort(key=lambda p: (_by_use(usage[saved_id(p)], category_id), name_sort_key(p.name)))
         return used[: self.FREQUENT_COUNT]
 
     def _usage(self, kind: TransactionType, days: int, today: date | None) -> dict[int, PayeeUsage]:
@@ -156,12 +157,13 @@ class PayeeService(NamedRecordService[Payee]):
         inherited = next(
             (s.default_category_id for s in sources if s.default_category_id is not None), None
         )
-        rows = [self._payees.row(source.id) for source in sources]
-        moved = [self._payees.transaction_ids(source.id) for source in sources]
+        source_ids = [saved_id(source) for source in sources]
+        rows = [self._payees.row(source_id) for source_id in source_ids]
+        moved = [self._payees.transaction_ids(source_id) for source_id in source_ids]
         with self._database.transaction():
-            for source in sources:
-                self._payees.reassign(source.id, target_id)
-                self._payees.delete(source.id)
+            for source_id in source_ids:
+                self._payees.reassign(source_id, target_id)
+                self._payees.delete(source_id)
             if target.default_category_id is None and inherited is not None:
                 self._payees.update(dataclasses.replace(target, default_category_id=inherited))
             merged = self._payees.get(target_id)
@@ -181,7 +183,7 @@ class PayeeService(NamedRecordService[Payee]):
     ) -> None:
         """Undoes ``merge_many``: the merged payees back, with their own id and their
         transactions, and the target's default category as it was."""
-        held = set(self._payees.transaction_ids(target.id))
+        held = set(self._payees.transaction_ids(saved_id(target)))
         self._require_restorable(target, merged, rows, [set(m) for m in moved], held)
         for row, transaction_ids in zip(rows, moved, strict=True):
             self._payees.put_back(row)
@@ -208,9 +210,9 @@ class PayeeService(NamedRecordService[Payee]):
         ):
             if transaction.payee_id is not None:
                 by_payee[transaction.payee_id].append(transaction)
-        categories = {c.id: c for c in self._categories.list_categories()}
+        categories = {saved_id(c): c for c in self._categories.list_categories()}
         summaries = [
-            self._summary(p, by_payee[p.id], categories, period) for p in self._payees.list()
+            self._summary(p, by_payee[saved_id(p)], categories, period) for p in self._payees.list()
         ]
         return sorted(summaries, key=lambda s: (-s.totals.count, name_sort_key(s.payee.name)))
 
@@ -220,7 +222,7 @@ class PayeeService(NamedRecordService[Payee]):
         transactions = self._transactions.list_transactions(
             TransactionFilter(payee_id=payee_id, is_transfer=False)
         )
-        categories = {c.id: c for c in self._categories.list_categories()}
+        categories = {saved_id(c): c for c in self._categories.list_categories()}
         return self._summary(payee, transactions, categories, period)
 
     def _summary(
@@ -231,12 +233,13 @@ class PayeeService(NamedRecordService[Payee]):
         period: Period,
     ) -> PayeeSummary:
         transactions = counted(self._transactions, transactions)
-        usage = Counter(t.category_id for t in transactions).most_common(1)
+        usage = Counter(t.category_id for t in transactions if t.category_id is not None)
+        top = usage.most_common(1)
         return PayeeSummary(
             payee=payee,
             count=len(transactions),
             totals=period_totals(transactions, period, self._exchange_rates),
-            top_category=categories[usage[0][0]] if usage else None,
+            top_category=categories[top[0][0]] if top else None,
             first_on=min((t.occurred_on for t in transactions), default=None),
             last_on=max((t.occurred_on for t in transactions), default=None),
             latest_on=latest_until((t.occurred_on for t in transactions), date.today()),

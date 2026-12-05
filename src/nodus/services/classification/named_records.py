@@ -16,8 +16,11 @@ from nodus.services.sorting import name_sort_key
 class NamedRecord(Protocol):
     """What a payee and a tag have in common for ``NamedRecordService``."""
 
-    id: int | None
-    name: str
+    @property
+    def id(self) -> int | None: ...
+
+    @property
+    def name(self) -> str: ...
 
 
 R = TypeVar("R", bound=NamedRecord)
