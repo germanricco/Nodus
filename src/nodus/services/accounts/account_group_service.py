@@ -12,6 +12,7 @@ from nodus.database.repositories.account_group_repository import AccountGroupRep
 from nodus.i18n import _
 from nodus.models.account import Account
 from nodus.models.account_group import AccountGroup
+from nodus.models.identity import saved_id
 from nodus.models.money import Money
 from nodus.services.accounts.account_service import AccountService
 from nodus.services.accounts.exchange_rate_service import ExchangeRateService
@@ -127,7 +128,7 @@ class AccountGroupService:
         at = members[index] if index < len(members) else after_last
         order.insert(at, dataclasses.replace(account, group_id=group_id))
         with self._database.transaction():
-            self._accounts.stage_positions({a.id: i for i, a in enumerate(order)})
+            self._accounts.stage_positions({saved_id(a): i for i, a in enumerate(order)})
             self._accounts.stage_group(account, group_id, at)
         where = (
             _("ahora está en {group_name}").format(group_name=group_name)
@@ -136,7 +137,7 @@ class AccountGroupService:
         )
         self._undo.offer(
             f"{account.name} {where}.",
-            lambda: self._put_back(before, [a.id for a in order], account_id, group_id),
+            lambda: self._put_back(before, [saved_id(a) for a in order], account_id, group_id),
         )
 
     def _put_back(
@@ -149,17 +150,18 @@ class AccountGroupService:
         if [a.id for a in now] != after or moved.group_id != group_id:
             raise changed_since(_("El orden de «{moved}»").format(moved=moved.name))
         original = next(a for a in before if a.id == account_id)
-        self._accounts.stage_positions({a.id: a.position for a in before})
+        self._accounts.stage_positions({saved_id(a): a.position for a in before})
         self._accounts.stage_group(moved, original.group_id, original.position)
 
     def sections(self, accounts: list[Account]) -> list[AccountSection]:
         """``accounts`` by group: every group in order, even an empty one, then the
         accounts in no group if there are any. Keeps the order of ``accounts``."""
+        groups = self.list_groups()
         sections = [
             AccountSection(group, [a for a in accounts if a.group_id == group.id])
-            for group in self.list_groups()
+            for group in groups
         ]
-        known = {section.group.id for section in sections}
+        known = {saved_id(group) for group in groups}
         loose = [a for a in accounts if a.group_id not in known]
         if loose:
             sections.append(AccountSection(None, loose))
@@ -175,12 +177,12 @@ class AccountGroupService:
             currency = currencies.pop() if currencies else self._settings.net_worth_currency()
             total = Money.zero(currency)
             for account in accounts:
-                total += balances[account.id]
+                total += balances[saved_id(account)]
             return GroupTotal(total)
         target = self._settings.net_worth_currency()
         total = Money.zero(target)
         for account in accounts:
-            converted = self._exchange_rates.convert(balances[account.id], target, day)
+            converted = self._exchange_rates.convert(balances[saved_id(account)], target, day)
             if converted is None:
                 return GroupTotal(None, approximate=True)
             total += converted

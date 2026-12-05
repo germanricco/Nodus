@@ -13,6 +13,7 @@ from nodus.database.repositories.goal_repository import GoalRepository
 from nodus.i18n import _, quoted
 from nodus.models.account import Account, AccountType
 from nodus.models.goal import PACE_CHANGES, Goal, GoalProgress, GoalShare, goal_progress
+from nodus.models.identity import saved_id
 from nodus.models.language_format import format_percent
 from nodus.models.money import Money
 from nodus.models.period import Month
@@ -159,7 +160,7 @@ class GoalService:
         since = self._data_since(goal)
         if since is None:
             return []
-        ends = []
+        ends: list[date] = []
         month = Month.of(today).previous()
         while len(ends) < count and month.end >= since:
             ends.append(month.end)
@@ -278,9 +279,10 @@ class GoalService:
             )
         if not 1 <= share.percent <= 100:
             raise ValidationError(_("El porcentaje va de 1 a 100."), field=Field.SHARES)
-        free = self.free_percent(account.id, goal_id)
+        account_id = saved_id(account)
+        free = self.free_percent(account_id, goal_id)
         if share.percent > free:
-            holders = [g for g in self._others(goal_id) if g.share_of(account.id)]
+            holders = [g for g in self._others(goal_id) if g.share_of(account_id)]
             names = ", ".join(quoted(g.name) for g in holders)
             raise ValidationError(
                 _("«{account}» ya tiene {used} en {goals}: quedan {free}.").format(

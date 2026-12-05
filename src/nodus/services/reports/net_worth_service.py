@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 
 from nodus.models.currency import TOTAL_CURRENCIES, Currency
+from nodus.models.identity import saved_id
 from nodus.models.money import Money
 from nodus.models.period import Period
 from nodus.models.transaction_filter import TransactionFilter
@@ -241,7 +242,7 @@ class NetWorthService:
 
     def _counted_currencies(self) -> dict[int, Currency]:
         """The currency of each account the net worth adds up: active and not excluded."""
-        return {a.id: a.currency for a in self._accounts.list_accounts() if not a.excluded}
+        return {saved_id(a): a.currency for a in self._accounts.list_accounts() if not a.excluded}
 
     def rate_effect(self, end: NetWorthPoint, start_day: date, target: Currency) -> Money | None:
         """How much of the change in ``target`` since ``start_day`` comes from the rates

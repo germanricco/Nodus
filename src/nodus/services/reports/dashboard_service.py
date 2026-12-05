@@ -11,6 +11,7 @@ from dataclasses import dataclass
 
 from nodus.models.category import Category
 from nodus.models.currency import HOME_CURRENCY
+from nodus.models.identity import saved_id
 from nodus.models.money import Money
 from nodus.models.period import RECENT_MONTHS, Month, Period
 from nodus.models.transaction import Transaction, TransactionType
@@ -140,7 +141,7 @@ class DashboardService:
         for movement in converted.movements:
             if movement.kind is TransactionType.EXPENSE:
                 category = categories[movement.category_id]
-                by_category[category.parent_id or category.id] += movement.amount
+                by_category[category.parent_id or saved_id(category)] += movement.amount
         ranked = positive_totals(by_category)
         totals = flow_totals(converted.movements)
         return PeriodSummary(

@@ -9,7 +9,12 @@ from nodus.models.currency import Currency
 from nodus.models.exchange_rate import ExchangeRate, implied_rate
 from nodus.models.money import Money
 from nodus.models.period import Month
-from nodus.models.transaction import Transaction, TransactionType, transfer_id_of
+from nodus.models.transaction import (
+    Transaction,
+    TransactionType,
+    category_of,
+    transfer_id_of,
+)
 
 DAY = date(2026, 11, 5)
 
@@ -51,6 +56,13 @@ class TestTransaction:
     def test_needs_exactly_category_or_transfer(self, category_id, transfer_id):
         with pytest.raises(ValueError):
             self.make(category_id=category_id, transfer_id=transfer_id)
+
+    def test_a_movement_gives_its_category(self):
+        assert category_of(self.make(category_id=4)) == 4
+
+    def test_a_leg_of_a_transfer_has_no_category_to_give(self):
+        with pytest.raises(ValueError):
+            category_of(self.make(category_id=None, transfer_id="abc"))
 
     def test_a_leg_of_a_transfer_gives_the_id_both_legs_share(self):
         assert transfer_id_of(self.make(category_id=None, transfer_id="abc")) == "abc"

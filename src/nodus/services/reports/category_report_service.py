@@ -15,6 +15,7 @@ from datetime import date
 
 from nodus.models.category import Category
 from nodus.models.currency import HOME_CURRENCY
+from nodus.models.identity import saved_id
 from nodus.models.money import Money
 from nodus.models.period import Month, Period, latest_until
 from nodus.models.transaction import TransactionType
@@ -209,12 +210,12 @@ class CategoryReportService:
             CategoryPart(
                 piece,
                 piece.id == category.id,
-                _sum(amounts[piece.id][m] for m in months),
-                counts[piece.id],
-                tuple(amounts[piece.id][m] for m in months),
+                _sum(amounts[saved_id(piece)][m] for m in months),
+                counts[saved_id(piece)],
+                tuple(amounts[saved_id(piece)][m] for m in months),
             )
             for piece in (category, *children)
-            if counts[piece.id]
+            if counts[saved_id(piece)]
         ]
         return sorted(parts, key=lambda part: -part.total.cents)
 
@@ -245,13 +246,14 @@ class CategoryReportService:
         for node in nodes:
             children = tuple(
                 _largest_first(
-                    figures(child, totals[child.id], counts[child.id]) for child in node.children
+                    figures(child, totals[saved_id(child)], counts[saved_id(child)])
+                    for child in node.children
                 )
             )
-            total = totals[node.category.id] + sum(
+            total = totals[saved_id(node.category)] + sum(
                 (child.total for child in children), Money.zero(HOME_CURRENCY)
             )
-            count = counts[node.category.id] + sum(child.count for child in children)
+            count = counts[saved_id(node.category)] + sum(child.count for child in children)
             parents.append(figures(node.category, total, count, children))
         return CategorySection(kind, kind_total, _largest_first(parents))
 

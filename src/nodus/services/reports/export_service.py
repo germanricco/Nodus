@@ -6,9 +6,10 @@ import csv
 from pathlib import Path
 
 from nodus.i18n import N_, _
+from nodus.models.identity import saved_id
 from nodus.models.language_format import current_format
 from nodus.models.period import format_date
-from nodus.models.transaction import Transaction, TransactionType
+from nodus.models.transaction import Transaction, TransactionType, category_of
 from nodus.services.accounts.account_service import AccountService
 from nodus.services.classification.category_service import CategoryService
 from nodus.services.classification.payee_service import PayeeService
@@ -53,7 +54,7 @@ class ExportService:
     def rows(self, transactions: list[Transaction]) -> list[list[str]]:
         """One row per transaction, oldest first, without the header."""
         accounts = {a.id: a.name for a in self._accounts.list_accounts(include_archived=True)}
-        categories = {c.id: c.name for c in self._categories.list_categories()}
+        categories = {saved_id(c): c.name for c in self._categories.list_categories()}
         payees = {p.id: p.name for p in self._payees.list_payees()}
         ordered = sorted(transactions, key=lambda t: (t.occurred_on, t.id or 0))
         return [
@@ -61,7 +62,7 @@ class ExportService:
                 format_date(t.occurred_on),
                 _(TRANSFER_TYPE if t.is_transfer else _TYPE_NAMES[t.type]),
                 accounts[t.account_id],
-                "" if t.is_transfer else categories[t.category_id],
+                "" if t.is_transfer else categories[category_of(t)],
                 payees.get(t.payee_id, ""),
                 t.note,
                 t.signed_amount.format_plain(),
@@ -75,7 +76,7 @@ class ExportService:
         if expense_id is None:
             return ""
         expense = self._transactions.get(expense_id)
-        description = expense.note or categories[expense.category_id]
+        description = expense.note or categories[category_of(expense)]
         return f"{format_date(expense.occurred_on)} · {description}"
 
     def write_csv(self, transactions: list[Transaction], path: Path) -> None:

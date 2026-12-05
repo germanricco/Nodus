@@ -12,11 +12,12 @@ from __future__ import annotations
 import dataclasses
 from collections.abc import Iterable
 from dataclasses import dataclass
+from typing import TypeVar
 
 from nodus.models.currency import HOME_CURRENCY
 from nodus.models.money import Money
 from nodus.models.period import Period
-from nodus.models.transaction import Transaction, TransactionType
+from nodus.models.transaction import Transaction, TransactionType, category_of
 from nodus.models.transaction_filter import TransactionFilter
 from nodus.services.accounts.exchange_rate_service import ExchangeRateService
 from nodus.services.transactions.transaction_service import TransactionService
@@ -111,12 +112,12 @@ def convert_movements(
             unconverted += 1
         elif transaction.refund_of_id is None:
             movements.append(
-                ConvertedMovement(transaction, amount, transaction.type, transaction.category_id)
+                ConvertedMovement(transaction, amount, transaction.type, category_of(transaction))
             )
         else:
             expense_id = transaction.refund_of_id
             if expense_id not in refunded_categories:
-                refunded_categories[expense_id] = transactions.get(expense_id).category_id
+                refunded_categories[expense_id] = category_of(transactions.get(expense_id))
             movements.append(
                 ConvertedMovement(
                     transaction, -amount, TransactionType.EXPENSE, refunded_categories[expense_id]
@@ -164,7 +165,10 @@ def period_totals(
     return PeriodTotals(period, len(inside), net, unconverted)
 
 
-def positive_totals(totals: dict[int, Money]) -> list[tuple[int, Money]]:
+K = TypeVar("K")
+
+
+def positive_totals(totals: dict[K, Money]) -> list[tuple[K, Money]]:
     """The ``totals`` above zero, largest first. A category whose refunds outweigh its
     spending in a period has nothing to show for it."""
     kept = [(key, total) for key, total in totals.items() if total.cents > 0]

@@ -8,6 +8,7 @@ from enum import Enum
 
 from nodus.i18n import _, ngettext
 from nodus.models.currency import Currency
+from nodus.models.identity import saved_id
 from nodus.models.period import format_date
 from nodus.services.accounts.account_service import AccountService
 from nodus.services.accounts.exchange_rate_service import ExchangeRateService
@@ -188,7 +189,7 @@ class NotificationService:
                 _("Alcanzaste «{goal}»").format(goal=goal.name),
                 _("Archívala para usar sus cuentas en otra meta, o súbele el objetivo."),
                 item_id=goal.id,
-                items=(_goal_key(goal.id),),
+                items=(_goal_key(saved_id(goal)),),
             )
             for goal in self._goals.unseen_reached()
         ]
@@ -281,7 +282,7 @@ class NotificationService:
         over = self._budgets.over_limit(today)
         if not over:
             return None
-        items = tuple(_budget_key(today, b.category.id) for b in over)
+        items = tuple(_budget_key(today, saved_id(b.category)) for b in over)
         if len(over) == 1:
             budget = over[0]
             return Notice(

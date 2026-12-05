@@ -16,6 +16,7 @@ from enum import Enum
 from nodus.i18n import N_, _
 from nodus.models.category import Category
 from nodus.models.currency import HOME_CURRENCY
+from nodus.models.identity import saved_id
 from nodus.models.money import Money
 from nodus.models.payee import Payee
 from nodus.models.period import Month, Period
@@ -26,6 +27,7 @@ from nodus.services.classification.category_service import CategoryService
 from nodus.services.classification.payee_service import PayeeService
 from nodus.services.conversion import (
     ConvertedMovement,
+    ConvertedMovements,
     FlowTotals,
     converted_movements,
     flow_totals,
@@ -147,8 +149,10 @@ class CashFlowReport:
     def savings_rate_change(self) -> float | None:
         """How far the savings rate moved, in points (0.05 is five points); None when
         either period had no income."""
-        rates = (self.current.savings_rate, self.previous.savings_rate)
-        return None if None in rates else rates[0] - rates[1]
+        current, previous = self.current.savings_rate, self.previous.savings_rate
+        if current is None or previous is None:
+            return None
+        return current - previous
 
 
 def _sum(amounts: Iterable[Money]) -> Money:
@@ -187,7 +191,7 @@ class AnalysisService:
             )  # fmt: skip
         kind = metric.kind
         chosen = [m for m in movements if m.kind is kind]
-        categories = {c.id: c for c in self._categories.list_categories()}
+        categories = {saved_id(c): c for c in self._categories.list_categories()}
         return Trends(
             metric=metric,
             period=period,
@@ -215,7 +219,7 @@ class AnalysisService:
             history=self._transactions.history_months(period, today),
         )
 
-    def _converted(self, period: Period) -> list[ConvertedMovement]:
+    def _converted(self, period: Period) -> ConvertedMovements:
         return converted_movements(self._transactions, self._exchange_rates, period_filter(period))
 
     def _month_trend(
@@ -235,7 +239,7 @@ class AnalysisService:
         counts: dict[int, int] = defaultdict(int)
         for movement in movements:
             category = categories[movement.category_id]
-            top = category.parent_id or category.id
+            top = category.parent_id or saved_id(category)
             totals[top] += movement.amount
             counts[top] += 1
         return [
@@ -259,15 +263,18 @@ class AnalysisService:
         return ranked
 
     def _by_tag(self, movements: list[ConvertedMovement]) -> list[TagTotal]:
-        tags_by_transaction = self._transactions.tags_for([m.transaction.id for m in movements])
+        tags_by_transaction = self._transactions.tags_for(
+            [saved_id(m.transaction) for m in movements]
+        )
         tags: dict[int, Tag] = {}
         totals: dict[int, Money] = defaultdict(lambda: Money.zero(HOME_CURRENCY))
         counts: dict[int, int] = defaultdict(int)
         for movement in movements:
-            for tag in tags_by_transaction.get(movement.transaction.id, []):
-                tags[tag.id] = tag
-                totals[tag.id] += movement.amount
-                counts[tag.id] += 1
+            for tag in tags_by_transaction.get(saved_id(movement.transaction), []):
+                tag_id = saved_id(tag)
+                tags[tag_id] = tag
+                totals[tag_id] += movement.amount
+                counts[tag_id] += 1
         return [TagTotal(tags[i], total, counts[i]) for i, total in positive_totals(totals)]
 
 

@@ -13,6 +13,7 @@ from nodus.database.repositories.value_adjustment_repository import ValueAdjustm
 from nodus.i18n import _
 from nodus.models.account import Account, AccountType
 from nodus.models.currency import Currency
+from nodus.models.identity import saved_id
 from nodus.models.money import Money
 from nodus.models.names import normalize_name
 from nodus.models.period import Period
@@ -120,7 +121,7 @@ class AccountService:
 
     def transaction_count(self, account_id: int) -> tuple[int, int]:
         """(movements, transfers) that deleting the account would take with it."""
-        return self._accounts.count_transactions(self.get(account_id).id)
+        return self._accounts.count_transactions(saved_id(self.get(account_id)))
 
     def delete(self, account_id: int) -> None:
         """Deletes the account and its movements. Transfers are deleted whole, so the
@@ -129,7 +130,7 @@ class AccountService:
         account = self.get(account_id)
         self._backups.create_before_delete(datetime.now())
         with self._database.transaction():
-            self._accounts.delete(account.id)
+            self._accounts.delete(saved_id(account))
 
     def get(self, account_id: int) -> Account:
         return require_found(self._accounts.get(account_id), _("La cuenta no existe."))
@@ -164,7 +165,11 @@ class AccountService:
         known = {a.id for a in self._accounts.list(include_archived=True)}
         if len(set(account_ids)) != len(account_ids) or not set(account_ids) <= known:
             raise ValidationError(_("La lista de cuentas no es válida."))
-        rest = [a.id for a in self.list_accounts(include_archived=True) if a.id not in account_ids]
+        rest = [
+            saved_id(a)
+            for a in self.list_accounts(include_archived=True)
+            if a.id not in account_ids
+        ]
         order = [*account_ids, *rest]
         with self._database.transaction():
             self._accounts.set_positions({account_id: i for i, account_id in enumerate(order)})
@@ -199,7 +204,7 @@ class AccountService:
     def balance(self, account_id: int, on: date | None = None) -> Money:
         """The account's balance at the end of ``on``, today if None (see ``balances``)."""
         account = self.get(account_id)
-        return self.balances(on)[account.id]
+        return self.balances(on)[saved_id(account)]
 
     def balance_preview(
         self, account_id: int, change: Money, replaced: Iterable[Transaction] = ()
@@ -242,12 +247,12 @@ class AccountService:
             )
         require_storable(value, Field.VALUE)
         require_in_calendar(day, Field.DAY)
-        difference = value - self.balance(account.id, day)
+        difference = value - self.balance(saved_id(account), day)
         if difference.is_zero:
             return None
         with self._database.transaction():
             return self._adjustments.add(
-                ValueAdjustment(None, account.id, day, difference, note.strip())
+                ValueAdjustment(None, saved_id(account), day, difference, note.strip())
             )
 
     def value_adjustments(
@@ -269,7 +274,7 @@ class AccountService:
         account whose value does not change by itself."""
         if not account.type.changes_value:
             return None
-        gain = self.value_change(account.id)
+        gain = self.value_change(saved_id(account))
         invested = balance - gain
         share = gain.cents / invested.cents if invested.cents > 0 and not gain.is_zero else None
         return ValueGain(gain, share)

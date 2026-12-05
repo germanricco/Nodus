@@ -144,5 +144,9 @@ class StartupService:
     def repair(self) -> None:
         """Points an existing entry at this executable, in case Nodus was reinstalled in
         another folder; without an entry, nothing changes."""
-        if self.is_enabled() and self._registry.read() != self._command:
-            self._registry.write(self._command)
+        registry = self._registry
+        if registry is None:
+            return
+        current = registry.read()
+        if current is not None and current != self._command:
+            registry.write(self._command)

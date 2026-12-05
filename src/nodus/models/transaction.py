@@ -84,3 +84,11 @@ def transfer_id_of(leg: Transaction) -> str:
     if leg.transfer_id is None:
         raise ValueError("The transaction is not a leg of a transfer")
     return leg.transfer_id
+
+
+def category_of(movement: Transaction) -> int:
+    """The category of an income or an expense, which every one has; a leg of a
+    transfer has none."""
+    if movement.category_id is None:
+        raise ValueError("A leg of a transfer has no category")
+    return movement.category_id
