@@ -15,6 +15,9 @@ from nodus.ui.theme.design import design_tokens
 from nodus.ui.theme.focus import use_keyboard_focus_style
 from nodus.ui.theme.theme import DARK, LIGHT, Theme, ThemeMode
 
+# The theme ThemeManager last applied to the application: the one source of the theme in view.
+_applied: Theme = LIGHT
+
 
 @functools.cache
 def load_bundled_fonts() -> None:
@@ -81,6 +84,8 @@ class ThemeManager(QObject):
         return DARK if self._mode is ThemeMode.DARK else LIGHT
 
     def _apply(self) -> None:
+        global _applied
+        _applied = self._theme
         self._app.setPalette(self._palette(self._theme))
         self._app.setStyleSheet(
             self._template.substitute(
@@ -113,10 +118,9 @@ class ThemeManager(QObject):
 
 
 def active_theme() -> Theme:
-    """The theme the application shows now, read from the palette ``ThemeManager`` applied.
+    """The theme the application shows now, as ``ThemeManager`` last applied it.
 
     For widgets built on demand, like row menus, that would otherwise need a
     ``ThemeManager`` passed down through every row just to tint their icons.
     """
-    window = QApplication.palette().color(QPalette.ColorRole.Window)
-    return DARK if window == QColor(DARK.background) else LIGHT
+    return _applied

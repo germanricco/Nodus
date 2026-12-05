@@ -1,11 +1,12 @@
 import pytest
 from factories import ars
-from PySide6.QtGui import QFont, QFontDatabase, QFontInfo
+from PySide6.QtGui import QFont, QFontDatabase, QFontInfo, QPalette
 
 from nodus.ui.navigation import PageId
 from nodus.ui.theme.design import BOLD, FONT_FAMILY, REGULAR, SEMIBOLD
 from nodus.ui.theme.icons import APP_ICON_SIZES, _svg, app_icon, tinted_pixmap
 from nodus.ui.theme.theme import DARK, LIGHT, ThemeMode
+from nodus.ui.theme.theme_manager import active_theme
 from nodus.ui.widgets.money_label import MoneyLabel
 
 
@@ -24,6 +25,15 @@ def test_theme_change_is_announced(theme_manager, qtbot):
         theme_manager.set_mode(ThemeMode.DARK)
 
     assert signal.args == [DARK]
+
+
+def test_the_active_theme_is_the_one_applied_not_a_guess_from_the_palette(qapp, theme_manager):
+    theme_manager.set_mode(ThemeMode.DARK)
+
+    qapp.setPalette(QPalette())  # anything else that touches the palette
+
+    assert active_theme() is DARK
+    theme_manager.set_mode(ThemeMode.LIGHT)
 
 
 def test_stylesheet_has_no_unfilled_tokens(qapp, theme_manager):
