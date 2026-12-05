@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date
+from functools import partial
 
 from PySide6.QtCore import Signal
 
@@ -19,7 +20,7 @@ from nodus.ui.transaction_rows import (
 )
 from nodus.ui.widgets.card import Card, card_header, see_all_link
 from nodus.ui.widgets.empty_state import NO_MOVEMENTS_TEXT, EmptyState
-from nodus.ui.widgets.style import clear_layout
+from nodus.ui.widgets.style import clear_layout, layout_widgets
 from nodus.ui.widgets.tables.row_actions import Effect, RowAction
 from nodus.ui.widgets.tables.row_layout import row_list
 from nodus.ui.widgets.tables.transaction_table import CompactMovementRow, TransactionTableModel
@@ -67,14 +68,14 @@ class LatestTransactionsCard(Card):
         for row in range(self.model.rowCount()):
             item = self.model.item(row)
             self._rows.addWidget(
-                CompactMovementRow(self.model, row, lambda item=item: self.row_actions(item))
+                CompactMovementRow(self.model, row, partial(self.row_actions, item))
             )
 
     def rows(self) -> list[CompactMovementRow]:
         return [
             widget
-            for index in range(self._rows.count())
-            if isinstance(widget := self._rows.itemAt(index).widget(), CompactMovementRow)
+            for widget in layout_widgets(self._rows)
+            if isinstance(widget, CompactMovementRow)
         ]
 
     def row_actions(self, item: TransactionListItem) -> list[RowAction]:

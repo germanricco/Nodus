@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import sys
 import threading
+from collections.abc import Callable
 from pathlib import Path
 from types import TracebackType
 
@@ -41,7 +42,9 @@ class ErrorReporter(QObject):
         self._logs_dir = logs_dir
         self._shown: set[tuple[str, str, int]] = set()
         self._showing = False
-        self._previous: tuple[object, object] | None = None
+        self._previous: (
+            tuple[Callable[..., object], Callable[[threading.ExceptHookArgs], object]] | None
+        ) = None
         # Queued even from the window's thread: the dialog then never opens in the middle
         # of what failed, such as a paint.
         self._caught.connect(self.show, Qt.ConnectionType.QueuedConnection)
@@ -53,7 +56,7 @@ class ErrorReporter(QObject):
 
     def uninstall(self) -> None:
         if self._previous is not None:
-            sys.excepthook, threading.excepthook = self._previous  # type: ignore[assignment]
+            sys.excepthook, threading.excepthook = self._previous
             self._previous = None
 
     def report(self, error: BaseException) -> None:

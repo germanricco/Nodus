@@ -91,6 +91,7 @@ class PageHeader(QWidget):
         widths = []
         for index in range(self.top.count()):
             item = self.top.itemAt(index)
+            assert item is not None  # index is under count()
             widget = item.widget()
             if widget is self.filters or (widget is not None and widget.isHidden()):
                 continue

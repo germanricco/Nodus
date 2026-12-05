@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import TypeVar
+
 from PySide6.QtCore import QEvent, Qt, Signal
 from PySide6.QtGui import QEnterEvent, QMouseEvent
 from PySide6.QtWidgets import QFrame, QWidget
@@ -13,6 +15,9 @@ from nodus.ui.widgets.elided_label import ElidedLabel
 from nodus.ui.widgets.style import set_style_property
 from nodus.ui.widgets.tables.row_actions import open_cue
 from nodus.ui.widgets.tables.row_layout import row_detail, row_layout, row_lines
+
+# The control handed in comes back as itself, so a caller keeps its own type.
+W = TypeVar("W", bound=QWidget)
 
 
 class CategoryLine(QFrame):
@@ -59,7 +64,7 @@ class CategoryLine(QFrame):
             self.setToolTip(link.detail.open_text)
             self.hovered.connect(self.set_highlighted)
 
-    def add(self, widget: QWidget, stretch: int = 0) -> QWidget:
+    def add(self, widget: W, stretch: int = 0) -> W:
         """Adds ``widget`` on the right, before the «›». With ``stretch`` 1 it shares the
         room with the name in halves, so it starts at the same place on every row."""
         self._layout.insertWidget(self._layout.indexOf(self.cue), widget, stretch)

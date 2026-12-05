@@ -5,6 +5,7 @@ from __future__ import annotations
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout
 
 from nodus.i18n import N_, _
+from nodus.models.identity import saved_id
 from nodus.models.period import Period, format_month
 from nodus.services.container import Services
 from nodus.services.reports.analysis_service import Metric, MonthTrend, Trends
@@ -95,7 +96,7 @@ class TrendsView(AnalysisView):
         theme_manager.theme_changed.connect(self._set_theme)
 
     @property
-    def metric(self) -> Metric:
+    def chosen_metric(self) -> Metric:
         return METRICS[self.metric_input.index()]
 
     def show_period(self, period: Period) -> None:
@@ -103,7 +104,7 @@ class TrendsView(AnalysisView):
         self._reload()
 
     def _reload(self) -> None:
-        trends = self._trends = self._services.analysis.trends(self._period, self.metric)
+        trends = self._trends = self._services.analysis.trends(self._period, self.chosen_metric)
         expenses = trends.metric is Metric.EXPENSES
         self.total_label.set_money(trends.total)
         # More spending is bad news; more income or savings is good news.
@@ -138,15 +139,15 @@ class TrendsView(AnalysisView):
     # Bars
 
     def _stacked_categories(self, categories: list[CategoryTotal]) -> list[int]:
-        return [total.category.id for total in categories[:STACKED_CATEGORIES]]
+        return [saved_id(total.category) for total in categories[:STACKED_CATEGORIES]]
 
     def _bar(self, month: MonthTrend, stacked: list[int]) -> StackedBar:
         title = format_month(month.month)
-        if self.metric is Metric.SAVINGS:
+        if self.chosen_metric is Metric.SAVINGS:
             color = self._theme.income if not month.total.is_negative else self._theme.expense
-            segments = (StackSegment(None, color, month.total.cents),)
+            saving = (StackSegment(None, color, month.total.cents),)
             line = _("Ahorro {amount}").format(amount=month.total.format())
-            return StackedBar(month.month.short_name, segments, title, (line,), month.month)
+            return StackedBar(month.month.short_name, saving, title, (line,), month.month)
         by_id = {total.category.id: total for total in month.by_category}
         segments = [
             StackSegment(category_id, by_id[category_id].category.color,
@@ -164,6 +165,7 @@ class TrendsView(AnalysisView):
         return StackedBar(month.month.short_name, tuple(segments), title, tuple(lines), month.month)
 
     def _bar_clicked(self, index: int, category_id: int | None) -> None:
+        assert self._trends is not None  # the chart shows only loaded trends
         month = self._trends.months[index].month
         self.transactions_requested.emit(TransactionFocus(Period.of_months(month), category_id))
 
@@ -175,7 +177,7 @@ class TrendsView(AnalysisView):
             self._category_rows.addWidget(EmptyState(_(NO_MOVEMENTS_TEXT), compact=True))
         for total in trends.categories:
             category = total.category
-            link = RecordLink.category(category.id)
+            link = RecordLink.category(saved_id(category))
             # With its movements under it, as the payees beside it: the rows line up.
             row = CategoryLine(category.color, category.name, movements_text(total.count), link)
             row.add(muted_label(percent(total.total, trends.total)))
@@ -192,7 +194,7 @@ class TrendsView(AnalysisView):
         for total in named + without:
             name = total.payee.name if total.payee else _(NO_PAYEE_LABEL)
             color = self._theme.accent if total.payee else self._theme.border
-            link = RecordLink.payee(total.payee.id) if total.payee else None
+            link = RecordLink.payee(saved_id(total.payee)) if total.payee else None
             row = CategoryLine(color, name, movements_text(total.count), link)
             row.add(muted_label(percent(total.total, trends.total)))
             row.add(amount_label(total.total))
@@ -204,7 +206,7 @@ class TrendsView(AnalysisView):
         for total in trends.tags:
             tag = total.tag
             row = CategoryLine(
-                tag.color, tag.name, movements_text(total.count), RecordLink.tag(tag.id)
+                tag.color, tag.name, movements_text(total.count), RecordLink.tag(saved_id(tag))
             )
             row.add(muted_label(percent(total.total, trends.total)))
             row.add(amount_label(total.total))

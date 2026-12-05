@@ -12,6 +12,7 @@ from PySide6.QtWidgets import QCheckBox, QLabel, QLineEdit, QSizePolicy, QWidget
 
 from nodus.i18n import N_, _, ngettext
 from nodus.models.category import Category
+from nodus.models.identity import saved_id
 from nodus.models.names import normalize_name
 from nodus.models.period import Month, Period
 from nodus.models.transaction import TransactionType
@@ -285,7 +286,7 @@ class CategoriesPage(Page):
 
         self.period_selector = PeriodSelector(Period.of_months(Month.of(date.today())))
         self.add_header_filter(self.period_selector)
-        self.search_input = QLineEdit()
+        self.search_input: QLineEdit = QLineEdit()
         self.search_input.setPlaceholderText(_("Buscar categoría…"))
         self.search_input.setClearButtonEnabled(True)
         self.search_input.setMinimumWidth(Layout.SEARCH_WIDTH)
@@ -351,9 +352,9 @@ class CategoriesPage(Page):
 
     def _choose(self, category: Category, chosen: bool) -> None:
         if chosen:
-            self._chosen[category.id] = category
+            self._chosen[saved_id(category)] = category
         else:
-            self._chosen.pop(category.id, None)
+            self._chosen.pop(saved_id(category), None)
         self._update_selection()
 
     def _update_selection(self) -> None:
@@ -445,7 +446,7 @@ class CategoriesPage(Page):
             for child in children:
                 rows.addWidget(child)
                 child.setHidden(folded)
-            self._children[figures.category.id] = children
+            self._children[saved_id(figures.category)] = children
             column.addWidget(group)
         return card
 
@@ -453,12 +454,12 @@ class CategoriesPage(Page):
         """Folds or unfolds the subcategories of ``category``, and remembers it."""
         folded_ids = self._services.settings.folded_categories()
         if folded:
-            folded_ids.add(category.id)
+            folded_ids.add(saved_id(category))
         else:
             folded_ids.discard(category.id)
         self._services.settings.set_folded_categories(folded_ids)
-        self._rows[category.id].set_folded(folded)
-        for child in self._children.get(category.id, []):
+        self._rows[saved_id(category)].set_folded(folded)
+        for child in self._children.get(saved_id(category), []):
             child.setHidden(folded)
 
     def _row(
@@ -475,14 +476,14 @@ class CategoriesPage(Page):
             self._theme_manager.theme,
             hidden,
             has_movements=focus is not None,
-            start=starts.get(category.id),
-            can_merge=self._services.categories.can_merge(category.id),
+            start=starts.get(saved_id(category)),
+            can_merge=self._services.categories.can_merge(saved_id(category)),
             chosen=category.id in self._chosen,
             folded=folded,
         )
         row.chosen_changed.connect(self._choose)
         row.fold_toggled.connect(self._fold)
-        self._rows[category.id] = row
+        self._rows[saved_id(category)] = row
         row.transactions_requested.connect(
             lambda _category: self.transactions_requested.emit(focus)
         )

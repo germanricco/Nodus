@@ -143,7 +143,7 @@ class CashFlowView(AnalysisView):
 
         self.chart = BarChart(theme_manager.theme, compact_pesos)
         self.chart.setMinimumHeight(Chart.STACKED_MIN_HEIGHT)
-        self.chart.clicked.connect(lambda index: self._open_month(self._report.months[index]))
+        self.chart.clicked.connect(self._month_clicked)
         card, self.empty_label, self.unconverted_label = chart_card(
             _("Mes a mes"), self.chart, income_expense_legend(theme_manager)
         )
@@ -186,6 +186,10 @@ class CashFlowView(AnalysisView):
         self.unconverted_label.setVisible(bool(report.unconverted))
         self.model.set_months(months_to_list(report.months, report.history))
         fit_rows(self.table)
+
+    def _month_clicked(self, index: int) -> None:
+        assert self._report is not None  # the chart shows only a loaded report
+        self._open_month(self._report.months[index])
 
     def _open_month(self, flow: MonthFlow) -> None:
         self.transactions_requested.emit(TransactionFocus(Period.of_months(flow.month)))

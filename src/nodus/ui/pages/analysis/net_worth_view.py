@@ -153,6 +153,7 @@ class NetWorthView(AnalysisView):
         layout.setSpacing(Space.L)
 
         self.card = NetWorthCard(services, theme_manager)
+        assert self.card.chart is not None  # only a compact card leaves it out
         self.card.chart.setMinimumHeight(Chart.STACKED_MIN_HEIGHT)
         self.card.rate_requested.connect(self.rate_requested)
         self.card.currency_input.changed.connect(lambda _index: self._fill_table())

@@ -116,9 +116,12 @@ class RecordLink:
         return cls(DetailId.GOAL, goal_id)
 
 
-def history_period(first_on: date, last_on: date) -> Period:
+def history_period(first_on: date | None, last_on: date | None) -> Period:
     """The whole months from ``first_on`` to ``last_on`` or today, whichever is later, to
-    show everything a payee or tag has, scheduled movements included."""
+    show everything a payee or tag has, scheduled movements included. Only a record with
+    movements has them."""
+    if first_on is None or last_on is None:
+        raise ValueError("A record without movements has no history")
     return Period.of_months(Month.of(first_on), Month.of(max(last_on, date.today())))
 
 

@@ -84,7 +84,7 @@ class KeyboardFocusStyle(QProxyStyle):
         self.keyboard_only = KeyboardOnly(self)
         self._hover_lift = HoverLift(self)
 
-    def polish(self, widget: QWidget) -> None:  # type: ignore[override]
+    def polish(self, widget: QWidget) -> None:  # type: ignore[override]  # only the widget overload
         super().polish(widget)
         if isinstance(widget, QPushButton) and widget.focusPolicy() == Qt.FocusPolicy.StrongFocus:
             widget.setFocusPolicy(Qt.FocusPolicy.TabFocus)

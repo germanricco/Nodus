@@ -99,12 +99,14 @@ class SmokeTest:
 
     def __init__(self) -> None:
         override = os.environ.get(AppPaths.DATA_DIR_ENV_VAR)
-        self._temporary = (
-            None
-            if override
-            else tempfile.TemporaryDirectory(prefix="nodus-smoke-test-", ignore_cleanup_errors=True)
-        )
-        folder = override or self._temporary.name  # type: ignore[union-attr]
+        self._temporary: tempfile.TemporaryDirectory[str] | None = None
+        if override:
+            folder = override
+        else:
+            self._temporary = tempfile.TemporaryDirectory(
+                prefix="nodus-smoke-test-", ignore_cleanup_errors=True
+            )
+            folder = self._temporary.name
         self.paths = AppPaths(Path(folder))
         self.problems: list[str] = []
         self._previous: tuple | None = None

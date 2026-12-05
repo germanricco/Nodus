@@ -80,7 +80,7 @@ class TransactionsPage(Page):
             combo.manage_requested.connect(partial(self.navigate_requested.emit, page_id))
         self.type_filter = ComboBox()
         self.type_filter.addItems([_(label) for label in TYPE_FILTERS])
-        self.search_input = QLineEdit()
+        self.search_input: QLineEdit = QLineEdit()
         self.search_input.setPlaceholderText(_("Buscar…"))
         self.search_input.setToolTip(
             _("Busca en la nota y en los nombres del beneficiario y las etiquetas")
@@ -91,9 +91,9 @@ class TransactionsPage(Page):
         # In lines, so a narrow window wraps them instead of squeezing every list.
         filters_row = QWidget()
         filters = FlowLayout(filters_row, h_spacing=Space.S, v_spacing=Space.S)
-        for combo in self._filter_combos():
-            combo.narrow_to_label()
-            filters.addWidget(combo)
+        for filter_combo in self._filter_combos():
+            filter_combo.narrow_to_label()
+            filters.addWidget(filter_combo)
         filters.add_growing(self.search_input)
         filters.addWidget(self.clear_filters_button)
         self.content_layout.addWidget(filters_row)

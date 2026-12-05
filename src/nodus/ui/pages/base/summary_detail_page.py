@@ -65,10 +65,10 @@ class SummaryDetailPage(DetailPage, Generic[S]):
         self.today: date | None = None  # fixed by tests; otherwise the real date
 
         self.edit_button = self.add_header_button(_("Editar"))
-        self.edit_button.clicked.connect(lambda: self.edit_item(self.summary))
+        self.edit_button.clicked.connect(lambda: self.edit_item(self.shown_summary))
         self.merge_button = self.add_header_button(_("Unir con…"))
         self.merge_button.setToolTip(_("Le pasa sus movimientos a otro y lo elimina"))
-        self.merge_button.clicked.connect(lambda: self.merge_item(self.summary))
+        self.merge_button.clicked.connect(lambda: self.merge_item(self.shown_summary))
         self.more_button = MoreButton(self.more_actions)
         self.add_header_widget(self.more_button)
 
@@ -136,6 +136,13 @@ class SummaryDetailPage(DetailPage, Generic[S]):
         """Whether there is another item to merge this one with."""
         raise NotImplementedError
 
+    @property
+    def shown_summary(self) -> S:
+        """The summary on the page, which its buttons act on: they show only once it loaded."""
+        if self.summary is None:
+            raise ValueError("The page has not loaded its item")
+        return self.summary
+
     def edit_item(self, summary: S) -> None:
         raise NotImplementedError
 
@@ -195,7 +202,7 @@ class SummaryDetailPage(DetailPage, Generic[S]):
         ]
 
     def delete(self) -> None:
-        if self.delete_item(self.summary):
+        if self.delete_item(self.shown_summary):
             self.back_requested.emit()
 
     def _set_amounts_hidden(self, hidden: bool) -> None:

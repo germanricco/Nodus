@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
 from nodus.i18n import _, ngettext
 from nodus.models.account import Account
 from nodus.models.account_group import AccountGroup
+from nodus.models.identity import saved_id
 from nodus.models.money import Money
 from nodus.services.accounts.account_group_service import AccountSection
 from nodus.services.container import Services
@@ -263,7 +264,7 @@ class AccountsPage(Page):
         self.net_worth_card.show_day(date.today())
         if self._services.account_groups.list_groups():
             sections = self._services.account_groups.sections(active)
-            self._group_ids = [s.group.id for s in sections if s.group is not None]
+            self._group_ids = [saved_id(s.group) for s in sections if s.group is not None]
             for section in sections:
                 self._sections.addWidget(self._group_card(section, balances))
         else:
@@ -345,6 +346,7 @@ class AccountsPage(Page):
         rows = self._add_rows(
             card, section.accounts, balances, reorderable=True, key=group_id, family=ACCOUNTS_FAMILY
         )
+        assert rows is not None  # a group's card always has its list
         rows.set_placeholder(_("Sin cuentas. Arrastra una aquí o usa «Mover a grupo…»."))
         rows.row_received.connect(
             lambda account_id, gap: self._place_account(account_id, group_id, gap)
@@ -354,7 +356,7 @@ class AccountsPage(Page):
     def group_actions(self, group: AccountGroup) -> list[RowAction]:
         """Everything a group allows, for the «⋯» of its card."""
         group_ids = self._group_ids
-        index = group_ids.index(group.id)
+        index = group_ids.index(saved_id(group))
         return [
             RowAction(
                 _("Renombrar"), lambda: self.open_group_dialog(group), "pencil", effect=Effect.OPEN
@@ -387,12 +389,12 @@ class AccountsPage(Page):
         self._event_bus.accounts_changed.emit()
 
     def delete_group(self, group: AccountGroup) -> None:
-        count = self._services.account_groups.account_count(group.id)
+        count = self._services.account_groups.account_count(saved_id(group))
         delete_with_confirm(
             self.window(),
             _("Eliminar grupo"),
             group_delete_warning(group, count),
-            lambda: self._services.account_groups.delete(group.id),
+            lambda: self._services.account_groups.delete(saved_id(group)),
             self._event_bus.accounts_changed,
         )
 
@@ -419,12 +421,12 @@ class AccountsPage(Page):
         else:
             card.body.addLayout(column)
         for account in accounts:
-            gain = self._services.accounts.value_gain(account, balances[account.id])
+            gain = self._services.accounts.value_gain(account, balances[saved_id(account)])
             value_change = gain.amount if gain else None
             focus = history_focus(self._services, account_id=account.id)
             row = AccountRow(
                 account,
-                balances[account.id],
+                balances[saved_id(account)],
                 self._services.settings.amounts_hidden(),
                 value_change,
                 has_movements=focus is not None,

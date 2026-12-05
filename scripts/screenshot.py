@@ -528,8 +528,8 @@ def capture_rows(shots: Shots) -> None:
     row = next(r for r in accounts.findChildren(AccountRow) if r.isVisible() and r.can_update_value)
     row.more_button.open_menu()
     shots.settle()
-    shots.save(row.more_button.menu, "row-menu")
-    row.more_button.menu.close()
+    shots.save(row.more_button.opened_menu, "row-menu")
+    row.more_button.opened_menu.close()
     # A row lights up under the mouse.
     # Offscreen there is no real pointer, so the row is told it is under the mouse.
     row.setAttribute(Qt.WidgetAttribute.WA_UnderMouse, True)
@@ -723,7 +723,7 @@ def capture_undo(app: QApplication, window: MainWindow, out: Path, mode: ThemeMo
     """A real «Omitir» on Recurrentes and the notice that offers to undo it; undone
     after, so the next captures show the demo data as it was."""
     page = window.page(PageId.RECURRING)
-    skip = next(action for action in page.rows[0].actions() if action.text == _("Omitir"))
+    skip = next(action for action in page.rows[0].row_actions() if action.text == _("Omitir"))
     skip.callback()
     app.processEvents()
     save(window, out / f"toast-undo-{mode.value}.png")
@@ -738,7 +738,7 @@ def capture_seen(app: QApplication, window: MainWindow, out: Path, mode: ThemeMo
     window.show_page(PageId.DASHBOARD)
     row = window.page(PageId.DASHBOARD).upcoming_card.rows[1]  # due in 2 days
     charge = row.charge
-    seen = next(action for action in row.actions() if action.text == _("Ya lo vi"))
+    seen = next(action for action in row.row_actions() if action.text == _("Ya lo vi"))
     seen.callback()
     app.processEvents()
     save(window, out / f"upcoming-seen-{mode.value}.png")

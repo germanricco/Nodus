@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from nodus.i18n import N_, _
+from nodus.models.identity import saved_id
 from nodus.models.period import Period
 from nodus.services.classification.tag_service import TagSummary
 from nodus.services.container import Services
@@ -51,7 +52,7 @@ class TagsPage(SummaryPage[TagSummary]):
         return self._services.tags.summaries(period)
 
     def item_id(self, summary: TagSummary) -> int:
-        return summary.tag.id
+        return saved_id(summary.tag)
 
     def focus_of(self, summary: TagSummary) -> TransactionFocus:
         period = history_period(summary.first_on, summary.last_on)

@@ -55,8 +55,12 @@ class Summary(Protocol):
     """What a row needs: its movements in the period, counted and added up in pesos, and
     how many it has over its whole history."""
 
-    count: int
-    totals: PeriodTotals
+    @property
+    def count(self) -> int: ...
+    @property
+    def totals(self) -> PeriodTotals: ...
+    @property
+    def latest_on(self) -> date | None: ...
 
 
 S = TypeVar("S", bound=Summary)
@@ -205,7 +209,7 @@ class SummaryPage(Page, Generic[S]):
 
         self.period_selector = PeriodSelector(Period.of_months(Month.of(date.today())))
         self.add_header_filter(self.period_selector)
-        self.search_input = QLineEdit()
+        self.search_input: QLineEdit = QLineEdit()
         self.search_input.setPlaceholderText(_("Buscar {noun}…").format(noun=_(noun)))
         self.search_input.setClearButtonEnabled(True)
         self.search_input.setMinimumWidth(Layout.SEARCH_WIDTH)
@@ -220,7 +224,6 @@ class SummaryPage(Page, Generic[S]):
             _("Eliminar"), self.delete_selected, destructive=True
         )
         self.delete_button.setToolTip(_(DELETE_KEY_HINT))
-        self.selection_bar.cleared.connect(lambda: self.table.clearSelection())
         self.set_selection_bar(self.selection_bar)
 
         self.model = model
@@ -228,6 +231,7 @@ class SummaryPage(Page, Generic[S]):
         self.proxy.setSourceModel(self.model)
         self.proxy.setSortRole(SORT_ROLE)
         self.table = self._build_table()
+        self.selection_bar.cleared.connect(self.table.clearSelection)
         self.empty_state = EmptyState()
         card = Card()
         card.body.setContentsMargins(Space.S, Space.S, Space.S, Space.S)

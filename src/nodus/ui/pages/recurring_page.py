@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
 
 from nodus.i18n import N_, _
 from nodus.models.category import Category
+from nodus.models.identity import saved_id
 from nodus.models.recurring_charge import SOON_DAYS, DueStatus, RecurringCharge
 from nodus.services.container import Services
 from nodus.services.transactions.installment_service import InstallmentSummary
@@ -267,7 +268,7 @@ class RecurringPage(Page):
         card = Card(f"{name} ({len(purchases)})")
         column = row_list()
         card.body.addLayout(column)
-        items = TransactionListBuilder(self._services).build([p.upcoming for p in purchases])
+        items = TransactionListBuilder(self._services).build([p.next_due for p in purchases])
         for summary, item in zip(purchases, items, strict=True):
             row = InstallmentPlanRow(
                 summary,
@@ -316,7 +317,7 @@ class RecurringPage(Page):
         skip_charge(self, self._services, self._event_bus, charge)
 
     def toggle_pause(self, charge: RecurringCharge) -> None:
-        self._services.recurring.set_active(charge.id, not charge.is_active)
+        self._services.recurring.set_active(saved_id(charge), not charge.is_active)
         self._event_bus.recurring_changed.emit()
 
     def delete_charge(self, charge: RecurringCharge) -> None:
@@ -327,7 +328,7 @@ class RecurringPage(Page):
             self.window(),
             _("Eliminar cargo"),
             text,
-            lambda: self._services.recurring.delete(charge.id),
+            lambda: self._services.recurring.delete(saved_id(charge)),
             self._event_bus.recurring_changed,
         )
 

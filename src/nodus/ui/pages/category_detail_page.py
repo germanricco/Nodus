@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+from functools import partial
+
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QWidget
 
 from nodus.i18n import N_, _
+from nodus.models.identity import saved_id
 from nodus.models.money import Money
 from nodus.models.period import Month, Period, format_month
 from nodus.models.transaction import TransactionType
@@ -106,7 +109,7 @@ class CategoryDetailPage(SummaryDetailPage[CategorySummary]):
 
     def has_others(self) -> bool:
         return self.summary is not None and self._services.categories.can_merge(
-            self.summary.category.id
+            saved_id(self.summary.category)
         )
 
     def edit_item(self, summary: CategorySummary) -> None:
@@ -173,7 +176,9 @@ class CategoryDetailPage(SummaryDetailPage[CategorySummary]):
         subcategories are in «Por subcategoría», with their amounts."""
         category = summary.category
         related = (
-            [self._services.categories.get(category.parent_id)] if category.is_subcategory else []
+            [self._services.categories.get(parent_id)]
+            if (parent_id := category.parent_id) is not None
+            else []
         )
         label = _("Dentro de:")
         self.related_line.set_links(
@@ -182,7 +187,7 @@ class CategoryDetailPage(SummaryDetailPage[CategorySummary]):
                 Link(
                     c.name,
                     DetailId.CATEGORY.open_text,
-                    lambda i=c.id: self.record_requested.emit(RecordLink.category(i)),
+                    partial(self.record_requested.emit, RecordLink.category(saved_id(c))),
                 )
                 for c in related
             ],
@@ -194,7 +199,11 @@ class CategoryDetailPage(SummaryDetailPage[CategorySummary]):
         category's."""
         pieces = [part.category for part in summary.parts]
         return dict(
-            zip((c.id for c in pieces), distinct_colors([c.color for c in pieces]), strict=True)
+            zip(
+                (saved_id(c) for c in pieces),
+                distinct_colors([c.color for c in pieces]),
+                strict=True,
+            )
         )
 
     def _show_months(self, summary: CategorySummary, colors: dict[int, str]) -> None:
@@ -224,7 +233,7 @@ class CategoryDetailPage(SummaryDetailPage[CategorySummary]):
             )
         pieces = [(part, part.months[index]) for part in summary.parts]
         segments = tuple(
-            StackSegment(part.category.id, colors[part.category.id], amount.cents)
+            StackSegment(saved_id(part.category), colors[saved_id(part.category)], amount.cents)
             for part, amount in pieces
             if not amount.is_zero
         )
@@ -252,9 +261,9 @@ class CategoryDetailPage(SummaryDetailPage[CategorySummary]):
         if not summary.parts:
             self._part_rows.addWidget(muted_label(_("Sin movimientos en estos meses.")))
         for part in summary.parts:
-            link = None if part.is_own else RecordLink.category(part.category.id)
+            link = None if part.is_own else RecordLink.category(saved_id(part.category))
             line = CategoryLine(
-                colors[part.category.id],
+                colors[saved_id(part.category)],
                 self._part_name(part),
                 movements_text(part.count),
                 link,

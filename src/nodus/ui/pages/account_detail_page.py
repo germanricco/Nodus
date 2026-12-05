@@ -4,6 +4,7 @@ over time and all its movements."""
 from __future__ import annotations
 
 from datetime import date
+from functools import partial
 
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
@@ -13,6 +14,7 @@ from PySide6.QtWidgets import (
 from nodus.i18n import N_, _, ngettext
 from nodus.models.account import Account
 from nodus.models.currency import HOME_CURRENCY, Currency
+from nodus.models.identity import saved_id
 from nodus.models.language_format import format_percent
 from nodus.models.money import Money
 from nodus.models.period import Month, format_month_in_sentence
@@ -227,19 +229,26 @@ class AccountDetailPage(DetailPage):
             ),
         ]
 
+    @property
+    def shown_account(self) -> Account:
+        """The account on the page, which its buttons act on: they show only once it loaded."""
+        if self.account is None:
+            raise ValueError("The page has not loaded its account")
+        return self.account
+
     def edit(self) -> None:
-        edit_account(self, self._services, self._event_bus, self.account)
+        edit_account(self, self._services, self._event_bus, self.shown_account)
 
     def update_value(self) -> None:
         ValueAdjustmentDialog(
-            self._services, self._event_bus, self.account, parent=self.window()
+            self._services, self._event_bus, self.shown_account, parent=self.window()
         ).exec()
 
     def toggle_archived(self) -> None:
-        toggle_account_archived(self._services, self._event_bus, self.account)
+        toggle_account_archived(self._services, self._event_bus, self.shown_account)
 
     def delete(self) -> None:
-        if delete_account(self.window(), self._services, self._event_bus, self.account):
+        if delete_account(self.window(), self._services, self._event_bus, self.shown_account):
             self.back_requested.emit()
 
     def pay(self, charge: RecurringCharge) -> None:
@@ -262,11 +271,11 @@ class AccountDetailPage(DetailPage):
     def _show_figures(self, account: Account, today: date) -> None:
         hidden = self._hidden
         accounts = self._services.accounts
-        balance = accounts.balance(account.id, today)
+        balance = accounts.balance(saved_id(account), today)
         self.balance_label.set_hidden(hidden)
         self.balance_label.set_money(balance)
         month = Month.of(today)
-        before = accounts.balance(account.id, month.previous().end)
+        before = accounts.balance(saved_id(account), month.previous().end)
         self.balance_note.setText(month_change_text(balance - before, hidden))
         self._show_converted(balance, today)
 
@@ -291,11 +300,13 @@ class AccountDetailPage(DetailPage):
             )
 
         installments = self._services.installments
-        pending = installments.pending_for_account(account.id, today)
+        pending = installments.pending_for_account(saved_id(account), today)
         self.pending_tile.setVisible(pending is not None)
         if pending is not None:
             self.pending_label.setText(amount_text(pending, hidden))
-            left, last = installments.installments_left(account.id, today)
+            span = installments.installments_left(saved_id(account), today)
+            assert span is not None  # something pending has installments left
+            left, last = span
             count = ngettext("{count} cuota", "{count} cuotas", left).format(count=left)
             self.pending_note.setText(
                 _("{installments} · hasta {month}").format(
@@ -330,14 +341,14 @@ class AccountDetailPage(DetailPage):
     def _show_goals(self, account: Account) -> None:
         """ "Aporta a: Vacaciones (100 %)", each goal a link to its page; nothing when
         the account fills no goal, so spending from it is not a surprise to the goal."""
-        goals = self._services.goals.goals_for_account(account.id)
+        goals = self._services.goals.goals_for_account(saved_id(account))
         self.goals_line.set_links(
             _("Aporta a:"),
             [
                 Link(
                     f"{goal.name} ({format_percent(percent)})",
                     DetailId.GOAL.open_text,
-                    lambda i=goal.id: self.record_requested.emit(RecordLink.goal(i)),
+                    partial(self.record_requested.emit, RecordLink.goal(saved_id(goal))),
                 )
                 for goal, percent in goals
             ],
@@ -347,7 +358,7 @@ class AccountDetailPage(DetailPage):
         """The account's active recurring charges, the soonest first; no card without."""
         clear_layout(self._payment_rows)
         recurring = self._services.recurring
-        charges = recurring.active_for_account(account.id)
+        charges = recurring.active_for_account(saved_id(account))
         self.payments_card.setVisible(bool(charges))
         self.payment_rows = []
         for charge in charges:
@@ -371,7 +382,7 @@ class AccountDetailPage(DetailPage):
     def _show_chart(self, account: Account, today: date) -> None:
         months = CHART_RANGES[self.range_input.index()][0]
         history = self._services.net_worth.account_history(
-            account.id, today, chart_since(months, today)
+            saved_id(account), today, chart_since(months, today)
         )
         self._daily = len(history) < 2 or (history[1][0] - history[0][0]).days == 1
         self.chart.set_points([LinePoint(day, money.cents) for day, money in history])

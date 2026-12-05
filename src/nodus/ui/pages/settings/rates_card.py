@@ -12,6 +12,7 @@ from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QWidget
 from nodus.i18n import _
 from nodus.models.currency import FOREIGN_CURRENCIES, HOME_CURRENCY, Currency
 from nodus.models.exchange_rate import ExchangeRate
+from nodus.models.identity import saved_id
 from nodus.models.language_format import with_symbol
 from nodus.services.container import Services
 from nodus.services.errors import ValidationError
@@ -304,6 +305,6 @@ class RatesCard(Card):
             self.window(),
             _("Eliminar cotización"),
             text,
-            lambda: self._services.exchange_rates.delete(rate.id),
+            lambda: self._services.exchange_rates.delete(saved_id(rate)),
             self._event_bus.exchange_rates_changed,
         )

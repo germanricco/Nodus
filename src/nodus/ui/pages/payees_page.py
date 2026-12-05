@@ -5,6 +5,7 @@ from __future__ import annotations
 from PySide6.QtWidgets import QHBoxLayout
 
 from nodus.i18n import N_, _
+from nodus.models.identity import saved_id
 from nodus.models.period import Period
 from nodus.models.transaction import TransactionType
 from nodus.services.classification.payee_service import PayeeSummary
@@ -101,7 +102,7 @@ class PayeesPage(SummaryPage[PayeeSummary]):
         return shown
 
     def item_id(self, summary: PayeeSummary) -> int:
-        return summary.payee.id
+        return saved_id(summary.payee)
 
     def focus_of(self, summary: PayeeSummary) -> TransactionFocus:
         period = history_period(summary.first_on, summary.last_on)

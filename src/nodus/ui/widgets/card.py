@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, SignalInstance
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from nodus.ui.theme.design import Space
@@ -64,7 +64,9 @@ def link_text(text: str) -> str:
     return f"{text} ›"
 
 
-def see_all_link(header: QHBoxLayout, text: str, slot: Callable[[], object]) -> QPushButton:
+def see_all_link(
+    header: QHBoxLayout, text: str, slot: Callable[[], object] | SignalInstance
+) -> QPushButton:
     """A small link at the right of a card's header to the page with the whole list, in
     the same place on every card and without taking a row of its own."""
     button = QPushButton(link_text(text))

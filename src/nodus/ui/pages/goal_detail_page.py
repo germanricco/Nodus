@@ -190,16 +190,23 @@ class GoalDetailPage(DetailPage):
             ),
         ]
 
+    @property
+    def shown_goal(self) -> Goal:
+        """The goal on the page, which its buttons act on: they show only once it loaded."""
+        if self.goal is None:
+            raise ValueError("The page has not loaded its goal")
+        return self.goal
+
     def edit(self) -> None:
         GoalDialog(
-            self._services, self._event_bus, self.goal, today=self.today, parent=self.window()
+            self._services, self._event_bus, self.shown_goal, today=self.today, parent=self.window()
         ).exec()
 
     def toggle_archived(self) -> None:
-        toggle_goal_archived(self._services, self._event_bus, self.goal)
+        toggle_goal_archived(self._services, self._event_bus, self.shown_goal)
 
     def delete(self) -> None:
-        if delete_goal(self.window(), self._services, self._event_bus, self.goal):
+        if delete_goal(self.window(), self._services, self._event_bus, self.shown_goal):
             self.back_requested.emit()
 
     # Building

@@ -9,6 +9,8 @@ columns at their number instead, so they share the whole width.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QResizeEvent
 from PySide6.QtWidgets import QGridLayout, QLayout, QWidget
@@ -49,7 +51,7 @@ class CardGrid(QWidget):
         # not, and counts a spacer as empty.
         self._fillers: list[QWidget] = []
 
-    def set_cards(self, cards: list[Card]) -> None:
+    def set_cards(self, cards: Sequence[Card]) -> None:
         """Shows ``cards`` in place of the ones before, which are deleted."""
         for card in self.cards:
             self._layout.removeWidget(card)

@@ -8,6 +8,7 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QLabel
 
 from nodus.i18n import N_, _
+from nodus.models.identity import saved_id
 from nodus.models.money import Money
 from nodus.services.conversion import relative_change
 from nodus.services.reports.dashboard_service import CategoryChange, Comparison
@@ -114,7 +115,7 @@ class CategoriesCard(Card):
                 c.category.color,
                 c.current,
                 c.previous,
-                RecordLink.category(c.category.id),
+                RecordLink.category(saved_id(c.category)),
             )
             for c in changes[:LISTED_CATEGORIES]
         ]

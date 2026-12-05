@@ -10,6 +10,7 @@ from PySide6.QtWidgets import QHBoxLayout, QPushButton, QScrollArea, QWidget
 from nodus.i18n import N_, _, ngettext
 from nodus.models.budget import Budget, BudgetState
 from nodus.models.category import Category
+from nodus.models.identity import saved_id
 from nodus.models.period import Month, Period, format_month, format_month_in_sentence
 from nodus.services.container import Services
 from nodus.services.planning.budget_service import MonthBudgets
@@ -227,7 +228,7 @@ class BudgetsPage(Page):
             self.window(),
             _("Quitar presupuesto"),
             text,
-            lambda: self._services.budgets.remove(category.id, self.month),
+            lambda: self._services.budgets.remove(saved_id(category), self.month),
             self._event_bus.budgets_changed,
         )
 

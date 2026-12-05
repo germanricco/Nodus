@@ -126,11 +126,11 @@ class TransactionListView(Card):
             _("Eliminar"), self.delete_selected, destructive=True
         )
         self.delete_button.setToolTip(_(DELETE_KEY_HINT))
-        self.selection_bar.cleared.connect(lambda: self.table.clearSelection())
         page.set_selection_bar(self.selection_bar)
 
         self.model = TransactionTableModel(theme_manager.theme, omit)
         self.table = SelectableTable(self.model, MOVEMENT, self.row_actions)
+        self.selection_bar.cleared.connect(self.table.clearSelection)
         show_movements(self.table)
         self.table.setSortingEnabled(True)
         self.table.sortByColumn(DATE, Qt.SortOrder.DescendingOrder)

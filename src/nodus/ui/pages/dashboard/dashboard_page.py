@@ -299,7 +299,9 @@ class DashboardPage(Page):
 
     def _apply_minimum_height(self) -> None:
         self._grid.activate()
-        self._scroll.widget().setMinimumHeight(self._grid.minimumSize().height())
+        content = self._scroll.widget()
+        assert content is not None  # set when the page is built
+        content.setMinimumHeight(self._grid.minimumSize().height())
         QCoreApplication.postEvent(self._scroll, QEvent(QEvent.Type.LayoutRequest))
 
     def _bring_data(self) -> None:

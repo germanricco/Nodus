@@ -3,6 +3,8 @@ under it when the card is too narrow for both."""
 
 from __future__ import annotations
 
+from typing import TypeVar
+
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QResizeEvent
 from PySide6.QtWidgets import QBoxLayout, QHBoxLayout, QLabel, QVBoxLayout, QWidget
@@ -10,6 +12,9 @@ from PySide6.QtWidgets import QBoxLayout, QHBoxLayout, QLabel, QVBoxLayout, QWid
 from nodus.ui.theme.design import Layout, Space
 from nodus.ui.widgets.flow_layout import FlowLayout
 from nodus.ui.widgets.style import hint_label, set_style_name
+
+# The control handed in comes back as itself, so a caller keeps its own type.
+W = TypeVar("W", bound=QWidget)
 
 
 class SettingRow(QWidget):
@@ -40,7 +45,7 @@ class SettingRow(QWidget):
         self._controls_box = controls
         self.set_detail(detail)
 
-    def add(self, widget: QWidget) -> QWidget:
+    def add(self, widget: W) -> W:
         """Appends a control on the right and returns it, so it can be kept in one line."""
         self._controls.addWidget(widget)
         # A control with no words of its own (a switch) is named by its row.
