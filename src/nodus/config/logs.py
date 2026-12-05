@@ -175,5 +175,7 @@ class RunLog:
 
 def _restore_faulthandler() -> None:
     """Back to the console, as before ``start``, where there is a real one to write to."""
-    with contextlib.suppress(AttributeError, ValueError, OSError):  # no console, or no file
+    if sys.__stderr__ is None:  # a windowed program has no console
+        return
+    with contextlib.suppress(AttributeError, ValueError, OSError):  # no file behind it
         faulthandler.enable(sys.__stderr__)

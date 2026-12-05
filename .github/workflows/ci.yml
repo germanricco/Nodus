@@ -44,6 +44,11 @@ jobs:
           python -m ruff check .
           python -m ruff format --check .
 
+      - name: Types
+        # Once is enough: the types are the same on both systems.
+        if: runner.os == 'Windows'
+        run: python -m mypy
+
       - name: Tests
         run: python -m pytest --cov=nodus --cov-report=term
 

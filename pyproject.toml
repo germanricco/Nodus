@@ -18,7 +18,7 @@ Releases = "https://github.com/germanricco/Nodus/releases"
 Issues = "https://github.com/germanricco/Nodus/issues"
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "pytest-qt>=4.4", "pytest-cov>=6", "ruff>=0.7", "Babel>=2.14", "time-machine>=2.16"]
+dev = ["pytest>=8", "pytest-qt>=4.4", "pytest-cov>=6", "ruff>=0.7", "Babel>=2.14", "time-machine>=2.16", "mypy>=2.4"]
 build = ["pyinstaller>=6.10", "pillow>=10", "Babel>=2.14"]
 
 [project.gui-scripts]
@@ -44,6 +44,17 @@ nodus = [
 testpaths = ["tests"]
 pythonpath = ["tests", "scripts"]
 qt_api = "pyside6"
+
+[tool.mypy]
+python_version = "3.11"
+files = ["src/nodus"]
+warn_unused_ignores = true
+
+# Layers with type errors left to fix, checked only once they reach zero: the list
+# shrinks to nothing as each one is cleaned.
+[[tool.mypy.overrides]]
+module = ["nodus.database.*", "nodus.services.*", "nodus.ui.*"]
+ignore_errors = true
 
 [tool.ruff]
 line-length = 100

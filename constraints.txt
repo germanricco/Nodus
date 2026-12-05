@@ -3,11 +3,16 @@
 # Qt or PyInstaller reaches the installer only when someone raises it here and the tests pass.
 # Regenerate: in a fresh venv, pip install -e ".[dev,build]" and pip freeze --exclude-editable.
 altgraph==0.17.5
+ast_serialize==0.13.1
 babel==2.18.0
 colorama==0.4.6
 coverage==7.17.3
 iniconfig==2.3.1
+librt==0.17.0
+mypy==2.4.1
+mypy_extensions==1.2.0
 packaging==26.3
+pathspec==1.1.1
 pefile==2024.8.26
 pillow==13.0.0
 pluggy==1.7.0

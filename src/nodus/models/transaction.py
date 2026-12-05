@@ -76,4 +76,5 @@ class Transfer:
     @property
     def id(self) -> str:
         """The id both legs share."""
+        assert self.outgoing.transfer_id is not None  # a leg of a transfer always has it
         return self.outgoing.transfer_id

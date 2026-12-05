@@ -73,7 +73,9 @@ def window_problems(window: MainWindow) -> list[str]:
         problems.append("Qt's SVG plugin is missing: the icons do not show")
     if QFontInfo(QFont(FONT_FAMILY)).family() != FONT_FAMILY:
         problems.append(f"the {FONT_FAMILY} font is missing: text takes another font's room")
-    problems.extend(stylesheet_problems(QApplication.instance().styleSheet()))
+    app = QApplication.instance()
+    assert isinstance(app, QApplication)  # the smoke test runs inside the GUI app
+    problems.extend(stylesheet_problems(app.styleSheet()))
     problems.extend(language_problems())
     if not any(entry.version == __version__ for entry in load_changelog(SOURCE_LANGUAGE)):
         problems.append(f"the changelog has no section for {__version__}")
@@ -117,9 +119,12 @@ class SmokeTest:
         )
 
     def _on_error(
-        self, kind: type[BaseException], error: BaseException, trace: TracebackType | None
+        self,
+        kind: type[BaseException],
+        error: BaseException | None,
+        trace: TracebackType | None,
     ) -> None:
-        logger.error("Unexpected error", exc_info=(kind, error, trace))
+        logger.error("Unexpected error", exc_info=error)  # its traceback is ``trace``
         self.problems.append(f"unexpected {kind.__name__}: {error}")
 
     def finish(self, app: QApplication, window: MainWindow) -> None:
@@ -133,7 +138,7 @@ class SmokeTest:
     def close(self) -> None:
         """Puts the error hooks back and removes the temporary data folder."""
         if self._previous is not None:
-            sys.excepthook, threading.excepthook = self._previous  # type: ignore[assignment]
+            sys.excepthook, threading.excepthook = self._previous
             self._previous = None
         if self._temporary is not None:
             self._temporary.cleanup()
