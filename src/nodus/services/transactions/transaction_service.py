@@ -113,6 +113,16 @@ class TransactionService:
         self._labels.set_tags(transaction.id, draft.tag_names)
         return transaction
 
+    def stage_delete(self, transaction_id: int) -> None:
+        """Deletes one transaction as it is, inside the database transaction the caller
+        opened: an installment a purchase no longer has, or a payment being undone."""
+        self._transactions.delete(transaction_id)
+
+    def stage_redate(self, transaction: Transaction, day: date) -> None:
+        """Moves ``transaction`` to ``day`` and changes nothing else, inside the database
+        transaction the caller opened, as when the installments of a purchase move."""
+        self._transactions.update(dataclasses.replace(transaction, occurred_on=day))
+
     def update(self, transaction_id: int, draft: TransactionDraft) -> None:
         transaction = self._edited(transaction_id, draft)
         with self._database.transaction():

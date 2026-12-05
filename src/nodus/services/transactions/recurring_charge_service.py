@@ -9,7 +9,6 @@ from decimal import Decimal
 
 from nodus.database.database import Database
 from nodus.database.repositories.recurring_charge_repository import RecurringChargeRepository
-from nodus.database.repositories.transaction_repository import TransactionRepository
 from nodus.i18n import _, quoted
 from nodus.models.account import Account
 from nodus.models.currency import HOME_CURRENCY, Currency
@@ -78,7 +77,6 @@ class RecurringChargeService:
         self,
         database: Database,
         charges: RecurringChargeRepository,
-        transaction_repository: TransactionRepository,
         transactions: TransactionService,
         accounts: AccountService,
         exchange_rates: ExchangeRateService,
@@ -89,7 +87,6 @@ class RecurringChargeService:
         self._seen = seen
         self._accounts = accounts
         self._charges = charges
-        self._transaction_repository = transaction_repository
         self._transactions = transactions
         self._exchange_rates = exchange_rates
         self._undo = undo
@@ -168,13 +165,12 @@ class RecurringChargeService:
             note = f"{charge.name} ({charge.amount.format()})"
             rate = (Decimal(amount.cents) / Decimal(charge.amount.cents)).quantize(RATE_PLACES)
             advanced = dataclasses.replace(advanced, last_paid_rate=rate)
-        transaction = self._transactions.validated(
-            TransactionDraft(
-                account_id, TransactionType.EXPENSE, amount, day, charge.category_id, note
-            )
+        draft = TransactionDraft(
+            account_id, TransactionType.EXPENSE, amount, day, charge.category_id, note
         )
+        transaction = self._transactions.validated(draft)
         with self._database.transaction():
-            saved = self._transaction_repository.add(transaction)
+            saved = self._transactions.stage(transaction, draft)
             self._charges.update(advanced)
         self._undo.offer(
             _("Se pagó {charge}.").format(charge=charge.name),
@@ -231,9 +227,9 @@ class RecurringChargeService:
         if self._charges.get(before.id) != after:
             raise changed_since(quoted(before.name))
         if payment is not None:
-            if self._transaction_repository.get(payment.id) != payment:
+            if self._transactions.get_many([payment.id]).get(payment.id) != payment:
                 raise changed_since(_("El pago de «{before}»").format(before=before.name))
-            self._transaction_repository.delete(payment.id)
+            self._transactions.stage_delete(payment.id)
         self._charges.update(before)
 
     def summary(self, today: date) -> RecurringSummary:

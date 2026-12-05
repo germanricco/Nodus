@@ -168,6 +168,20 @@ class AccountService:
         with self._database.transaction():
             self._accounts.set_positions({account_id: i for i, account_id in enumerate(order)})
 
+    def stage_positions(self, positions: dict[int, int]) -> None:
+        """Gives many accounts their place in the one order of accounts, by id, inside the
+        database transaction the caller opened."""
+        self._accounts.set_positions(positions)
+
+    def stage_group(
+        self, account: Account, group_id: int | None, position: int | None = None
+    ) -> None:
+        """Puts ``account`` in ``group_id`` (or in none) at ``position``, or after every
+        account when it is None, inside the database transaction the caller opened."""
+        if position is None:
+            position = self._accounts.next_position()
+        self._accounts.update(dataclasses.replace(account, group_id=group_id, position=position))
+
     def balances(self, on: date | None = None) -> dict[int, Money]:
         """Balance of every account (archived included) at the end of ``on``, today if None,
         keyed by account id.

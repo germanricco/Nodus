@@ -8,7 +8,6 @@ from datetime import date
 
 from nodus.database.database import Database
 from nodus.database.repositories.installment_plan_repository import InstallmentPlanRepository
-from nodus.database.repositories.transaction_repository import TransactionRepository
 from nodus.i18n import _
 from nodus.models.currency import Currency
 from nodus.models.installment_plan import Installment, InstallmentPlan
@@ -57,14 +56,12 @@ class InstallmentService:
         self,
         database: Database,
         plans: InstallmentPlanRepository,
-        transaction_repository: TransactionRepository,
         transactions: TransactionService,
         undo: UndoService,
     ) -> None:
         self._database = database
         self._plans = plans
         self._undo = undo
-        self._transaction_repository = transaction_repository
         self._transactions = transactions
 
     def create(self, draft: TransactionDraft, plan: InstallmentPlan) -> InstallmentPlan:
@@ -96,7 +93,7 @@ class InstallmentService:
                 first = self._transactions.validated(draft, installments[0].id)
                 self._transactions.stage(first, draft)
                 for extra in installments[1:]:
-                    self._transaction_repository.delete(extra.id)
+                    self._transactions.stage_delete(extra.id)
                 return
             if old_plan is not None:
                 plan = dataclasses.replace(plan, id=old_plan.id, settled_on=_kept(old_plan, plan))
@@ -196,7 +193,7 @@ class InstallmentService:
                 draft,
             )
         for extra in installments[plan.count :]:
-            self._transaction_repository.delete(extra.id)
+            self._transactions.stage_delete(extra.id)
 
     def _redate(self, plan: InstallmentPlan) -> None:
         """Saves ``plan`` and moves its installments to its days; nothing else changes."""
@@ -208,7 +205,7 @@ class InstallmentService:
         self._plans.update(plan)
         installments = self._installments(plan.id)
         for transaction, day in zip(installments, plan.due_dates(), strict=True):
-            self._transaction_repository.update(dataclasses.replace(transaction, occurred_on=day))
+            self._transactions.stage_redate(transaction, day)
 
     def _summary(self, plan: InstallmentPlan, today: date) -> InstallmentSummary:
         installments = self._installments(plan.id)

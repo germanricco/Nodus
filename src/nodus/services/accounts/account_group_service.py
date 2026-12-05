@@ -9,7 +9,6 @@ from datetime import date
 
 from nodus.database.database import Database
 from nodus.database.repositories.account_group_repository import AccountGroupRepository
-from nodus.database.repositories.account_repository import AccountRepository
 from nodus.i18n import _
 from nodus.models.account import Account
 from nodus.models.account_group import AccountGroup
@@ -49,7 +48,6 @@ class AccountGroupService:
         self,
         database: Database,
         groups: AccountGroupRepository,
-        account_repository: AccountRepository,
         accounts: AccountService,
         exchange_rates: ExchangeRateService,
         settings: SettingsService,
@@ -58,7 +56,6 @@ class AccountGroupService:
         self._database = database
         self._undo = undo
         self._groups = groups
-        self._account_repository = account_repository
         self._accounts = accounts
         self._exchange_rates = exchange_rates
         self._settings = settings
@@ -113,10 +110,7 @@ class AccountGroupService:
         if account.group_id == group_id:
             return
         with self._database.transaction():
-            position = self._account_repository.next_position()
-            self._account_repository.update(
-                dataclasses.replace(account, group_id=group_id, position=position)
-            )
+            self._accounts.stage_group(account, group_id)
 
     def place_account(self, account_id: int, group_id: int | None, index: int) -> None:
         """Puts the account in ``group_id`` (or in none) at gap ``index`` among the
@@ -133,10 +127,8 @@ class AccountGroupService:
         at = members[index] if index < len(members) else after_last
         order.insert(at, dataclasses.replace(account, group_id=group_id))
         with self._database.transaction():
-            self._account_repository.set_positions({a.id: i for i, a in enumerate(order)})
-            self._account_repository.update(
-                dataclasses.replace(account, group_id=group_id, position=at)
-            )
+            self._accounts.stage_positions({a.id: i for i, a in enumerate(order)})
+            self._accounts.stage_group(account, group_id, at)
         where = (
             _("ahora está en {group_name}").format(group_name=group_name)
             if group_name
@@ -157,10 +149,8 @@ class AccountGroupService:
         if [a.id for a in now] != after or moved.group_id != group_id:
             raise changed_since(_("El orden de «{moved}»").format(moved=moved.name))
         original = next(a for a in before if a.id == account_id)
-        self._account_repository.set_positions({a.id: a.position for a in before})
-        self._account_repository.update(
-            dataclasses.replace(moved, group_id=original.group_id, position=original.position)
-        )
+        self._accounts.stage_positions({a.id: a.position for a in before})
+        self._accounts.stage_group(moved, original.group_id, original.position)
 
     def sections(self, accounts: list[Account]) -> list[AccountSection]:
         """``accounts`` by group: every group in order, even an empty one, then the

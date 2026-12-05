@@ -126,7 +126,6 @@ class Services:
         recurring = RecurringChargeService(
             database,
             RecurringChargeRepository(database),
-            transaction_repository,
             transactions,
             accounts,
             exchange_rates,
@@ -144,7 +143,6 @@ class Services:
             account_groups=AccountGroupService(
                 database,
                 AccountGroupRepository(database),
-                account_repository,
                 accounts,
                 exchange_rates,
                 settings,
@@ -178,7 +176,6 @@ class Services:
             installments=InstallmentService(
                 database,
                 InstallmentPlanRepository(database),
-                transaction_repository,
                 transactions,
                 undo,
             ),
