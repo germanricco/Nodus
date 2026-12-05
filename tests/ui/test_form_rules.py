@@ -1,5 +1,5 @@
-"""The rules every form follows (principios-de-diseno: guía, realimentación, valores por
-defecto), checked on all of them so a new form cannot skip them:
+"""The rules every form follows (guide the user, give feedback, start on sensible
+defaults), checked on all of them so a new form cannot skip them:
 
 - each required field left empty says so in red under itself, all at once, with a red
   border and the focus on the first one; the foot of the dialog stays for the rest;
