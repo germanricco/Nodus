@@ -12,9 +12,10 @@ from nodus.i18n import N_, _
 from nodus.models.account import Account
 from nodus.models.currency import HOME_CURRENCY, Currency
 from nodus.models.exchange_rate import ImpliedRate, implied_rate
+from nodus.models.identity import saved_id
 from nodus.models.money import Money
 from nodus.models.payee import Payee
-from nodus.models.transaction import Transaction, TransactionType
+from nodus.models.transaction import Transaction, TransactionType, transfer_id_of
 from nodus.models.transaction_filter import TransactionFilter
 from nodus.services.container import Services
 from nodus.services.errors import Field, ValidationError
@@ -167,7 +168,7 @@ class TransactionDialog(FormDialog):
         self.tag_input = TagInput(services.tags)
         self.tag_input.line_edit.setPlaceholderText(_("Enter para agregar"))
         self.refund_input = RefundField(
-            services, theme_manager, transaction.id if transaction else None
+            services, theme_manager, saved_id(transaction) if transaction else None
         )
         self.refunded_hint = hint_label()
 
@@ -264,7 +265,7 @@ class TransactionDialog(FormDialog):
         switch.show()
         self.amount_row.setMinimumWidth(self.amount_row.sizeHint().width())
         switch.setHidden(hidden)
-        self.form.labelForField(self.date_input).setText(_(FIRST_INSTALLMENT_LABEL))
+        self.set_label(self.date_input, _(FIRST_INSTALLMENT_LABEL))
         if self._transaction is None:
             # The main button as wide as its longest text, so no mode widens the foot.
             shown = self.save_button.text()
@@ -329,7 +330,7 @@ class TransactionDialog(FormDialog):
 
     def _load(self, transaction: Transaction) -> None:
         if transaction.is_transfer:
-            transfer = self._services.transfers.get(transaction.transfer_id)
+            transfer = self._services.transfers.get(transfer_id_of(transaction))
             self.mode_input.set_index(TRANSFER_MODE)
             self.mode_input.set_segment_enabled(EXPENSE_MODE, False)
             self.mode_input.set_segment_enabled(INCOME_MODE, False)
@@ -348,8 +349,8 @@ class TransactionDialog(FormDialog):
                 return
             if transaction.payee_id is not None:
                 self.payee_input.set_text(self._services.payees.get(transaction.payee_id).name)
-            tags = self._services.transactions.tags_for([transaction.id])
-            self.tag_input.set_names([tag.name for tag in tags.get(transaction.id, [])])
+            tags = self._services.transactions.tags_for([saved_id(transaction)])
+            self.tag_input.set_names([tag.name for tag in tags.get(saved_id(transaction), [])])
             if transaction.refund_of_id is not None:
                 self.refund_input.set_expense(
                     self._services.transactions.get(transaction.refund_of_id)
@@ -361,7 +362,7 @@ class TransactionDialog(FormDialog):
     def _copy(self, original: Transaction) -> None:
         """Everything of ``original`` but its day: a copy is dated today."""
         if original.is_transfer:
-            transfer = self._services.transfers.get(original.transfer_id)
+            transfer = self._services.transfers.get(transfer_id_of(original))
             self.mode_input.set_index(TRANSFER_MODE)
             self.account_input.offer(transfer.outgoing.account_id)
             self.to_account_input.select(transfer.incoming.account_id)
@@ -377,27 +378,28 @@ class TransactionDialog(FormDialog):
             self.category_input.select(original.category_id)
             if original.payee_id is not None:
                 self.payee_input.set_text(self._services.payees.get(original.payee_id).name)
-            tags = self._services.transactions.tags_for([original.id])
-            self.tag_input.set_names([tag.name for tag in tags.get(original.id, [])])
+            tags = self._services.transactions.tags_for([saved_id(original)])
+            self.tag_input.set_names([tag.name for tag in tags.get(saved_id(original), [])])
         self.note_input.setText(original.note)
 
     def _load_purchase(self, installment: Transaction) -> None:
         """An installment opens its whole purchase: the total, the count and the first day.
         A purchase stays an expense."""
+        assert installment.installment is not None  # only an installment opens its purchase
         plan = self._services.installments.plan(installment.installment.plan_id)
         self.mode_input.set_segment_enabled(INCOME_MODE, False)
         self.amount_input.set_money(plan.total)
         self.installment_fields.set_plan(plan)
         if installment.payee_id is not None:
             self.payee_input.set_text(self._services.payees.get(installment.payee_id).name)
-        tags = self._services.transactions.tags_for([installment.id])
-        self.tag_input.set_names([tag.name for tag in tags.get(installment.id, [])])
+        tags = self._services.transactions.tags_for([saved_id(installment)])
+        self.tag_input.set_names([tag.name for tag in tags.get(saved_id(installment), [])])
         self.date_input.set_day(plan.first_due_on)
         self.note_input.setText(installment.note)
 
     def _show_refunded(self, transaction: Transaction) -> None:
         """ "Reembolsado $ 400,00 de $ 1.000,00", for an expense with refunds."""
-        summary = self._services.refunds.summary(transaction.id)
+        summary = self._services.refunds.summary(saved_id(transaction))
         if summary.refunds:
             self.refunded_hint.setText(
                 _("Reembolsado {refunded} de {amount}").format(
@@ -417,7 +419,7 @@ class TransactionDialog(FormDialog):
     def _legs(self, transaction: Transaction) -> list[Transaction]:
         if not transaction.is_transfer:
             return [transaction]
-        transfer = self._services.transfers.get(transaction.transfer_id)
+        transfer = self._services.transfers.get(transfer_id_of(transaction))
         return [transfer.outgoing, transfer.incoming]
 
     # Reacting to changes
@@ -426,7 +428,7 @@ class TransactionDialog(FormDialog):
         transfer = self.is_transfer_mode
         if self._transaction is None:
             self.save_button.setText(_(ADD_LABELS[self.mode_input.index()]))
-        self.form.labelForField(self.account_row).setText(_("Desde") if transfer else _("Cuenta"))
+        self.set_label(self.account_row, _("Desde") if transfer else _("Cuenta"))
         self.form.setRowVisible(self.to_account_row, transfer)
         self.form.setRowVisible(self.payee_input, not transfer)
         self.form.setRowVisible(self.category_input, not transfer)
@@ -469,7 +471,7 @@ class TransactionDialog(FormDialog):
         self._update_refund_row()
 
     def _refunds_category_id(self) -> int:
-        return self._services.categories.refunds_category().id
+        return saved_id(self._services.categories.refunds_category())
 
     def _update_installments(self) -> None:
         """Names «Monto» and «Fecha» for what they are in a purchase in installments, and
@@ -482,9 +484,9 @@ class TransactionDialog(FormDialog):
             amount_label = _("Cuota") if fields.is_per_installment else _("Total")
         elif self.is_transfer_mode:
             amount_label = _("Sale")
-        self.form.labelForField(self.amount_row).setText(amount_label)
-        self.form.labelForField(self.date_input).setText(
-            _(FIRST_INSTALLMENT_LABEL) if in_installments else _("Fecha")
+        self.set_label(self.amount_row, amount_label)
+        self.set_label(
+            self.date_input, _(FIRST_INSTALLMENT_LABEL) if in_installments else _("Fecha")
         )
         try:
             amount = self.amount_input.money()
@@ -511,7 +513,7 @@ class TransactionDialog(FormDialog):
             if account is None or label.isHidden():
                 continue
             preview = self._services.accounts.balance_preview(
-                account.id, change or Money.zero(account.currency), self._replaced
+                saved_id(account), change or Money.zero(account.currency), self._replaced
             )
             now = unbroken(amount_text(preview.now, hidden))
             after = unbroken(amount_text(preview.after, hidden))
@@ -578,7 +580,7 @@ class TransactionDialog(FormDialog):
         if self._category_picked or self.is_transfer_mode:
             return
         kind = _MODE_TYPES[self.mode_input.index()]
-        category_id = self._services.payees.suggested_category(payee.id, kind)
+        category_id = self._services.payees.suggested_category(saved_id(payee), kind)
         if category_id is not None:
             self.category_input.select(category_id)
 
@@ -633,7 +635,7 @@ class TransactionDialog(FormDialog):
         category_id = self.category_input.current_id()
         assert category_id is not None  # ``missing`` asks for it first
         draft = TransactionDraft(
-            account_id=required_account(self.account_input).id,
+            account_id=saved_id(required_account(self.account_input)),
             type=_MODE_TYPES[self.mode_input.index()],
             amount=self.amount_input.money(),
             occurred_on=self.date_input.day(),
@@ -667,8 +669,8 @@ class TransactionDialog(FormDialog):
         source = required_account(self.account_input)
         destination = required_account(self.to_account_input)
         draft = TransferDraft(
-            from_account_id=source.id,
-            to_account_id=destination.id,
+            from_account_id=saved_id(source),
+            to_account_id=saved_id(destination),
             amount_out=self.amount_input.money(),
             occurred_on=self.date_input.day(),
             amount_in=(
@@ -677,10 +679,10 @@ class TransactionDialog(FormDialog):
             note=self.note_input.text(),
         )
         if self._transaction:
-            self._services.transfers.update(self._transaction.transfer_id, draft)
+            self._services.transfers.update(transfer_id_of(self._transaction), draft)
         else:
             self._services.transfers.create(draft)
-            self._services.settings.set_last_account_id(source.id)
+            self._services.settings.set_last_account_id(saved_id(source))
 
 
 def _with_line_under(field: QWidget, line: QWidget) -> QWidget:

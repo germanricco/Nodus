@@ -7,6 +7,7 @@ from PySide6.QtWidgets import QWidget
 from nodus.i18n import _, ngettext
 from nodus.models.category import Category
 from nodus.models.currency import HOME_CURRENCY
+from nodus.models.identity import saved_id
 from nodus.models.money import Money
 from nodus.models.period import Month, format_month_in_sentence
 from nodus.services.classification.category_service import CategoryNode
@@ -77,10 +78,10 @@ class BudgetDialog(FormDialog):
 
         self.category_input.currentIndexChanged.connect(self._show_suggestion)
         if category:
-            self.category_input.select(category.id)
+            self.category_input.select(saved_id(category))
         self._show_suggestion()
-        if has_limit:
-            self.amount_input.set_money(limits[category.id])
+        if has_limit and category is not None:
+            self.amount_input.set_money(limits[saved_id(category)])
 
     def _free_categories(self, limits: dict[int, Money]) -> list[Category]:
         """Top-level expense categories without a budget in the month."""

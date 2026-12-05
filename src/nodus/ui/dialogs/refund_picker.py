@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
 )
 
 from nodus.i18n import _
+from nodus.models.identity import saved_id
 from nodus.models.period import Period, format_date
 from nodus.models.transaction import Transaction, TransactionType
 from nodus.models.transaction_filter import TransactionFilter
@@ -29,7 +30,7 @@ from nodus.ui.theme.theme_manager import ThemeManager
 from nodus.ui.transaction_rows import TransactionListBuilder
 from nodus.ui.widgets.empty_state import EmptyState
 from nodus.ui.widgets.inputs.input_error import InputError
-from nodus.ui.widgets.style import hint_label
+from nodus.ui.widgets.style import hint_label, layout_of
 from nodus.ui.widgets.tables.table import record_table
 from nodus.ui.widgets.tables.transaction_table import (
     MOVEMENT,
@@ -55,7 +56,7 @@ class RefundPickerDialog(FormDialog):
     ) -> None:
         super().__init__(_("Elegir el gasto que se reembolsa"), parent, _("Vincular"))
         # A list, not a form: it opens large and the user can resize it.
-        self.layout().setSizeConstraint(QLayout.SizeConstraint.SetDefaultConstraint)
+        layout_of(self).setSizeConstraint(QLayout.SizeConstraint.SetDefaultConstraint)
         self.setMinimumSize(*Layout.PICKER_MIN_SIZE)
         self._services = services
         self._linked_id = linked_id
@@ -167,7 +168,7 @@ class RefundField(QWidget):
         if expense is not None:
             (item,) = TransactionListBuilder(self._services).build([expense])
             remaining = self._services.refunds.summary(
-                expense.id, ignore_id=self._refund_id
+                saved_id(expense), ignore_id=self._refund_id
             ).remaining
             self.summary_label.setText(item.description)
             self.detail_label.setText(

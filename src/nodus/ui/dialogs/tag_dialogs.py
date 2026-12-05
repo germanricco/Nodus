@@ -6,6 +6,7 @@ from PySide6.QtCore import SignalInstance
 from PySide6.QtWidgets import QLineEdit, QWidget
 
 from nodus.i18n import _, ngettext
+from nodus.models.identity import saved_id
 from nodus.models.tag import Tag
 from nodus.services.container import Services
 from nodus.services.errors import Field
@@ -65,7 +66,7 @@ class TagDialog(FormDialog):
     def save(self) -> None:
         name, color = self.name_input.text(), self.color_input.color()
         if self._tag:
-            self._services.tags.update(self._tag.id, name, color)
+            self._services.tags.update(saved_id(self._tag), name, color)
         else:
             self._services.tags.create(name, color)
         remember_color(self._services, color)
@@ -86,10 +87,13 @@ class MergeTagDialog(MergeDialog):
         tags: list[Tag],
         parent: QWidget | None = None,
     ) -> None:
-        chosen = {tag.id for tag in tags}
-        others = [(t.name, t.id) for t in services.tags.list_tags() if t.id not in chosen]
+        chosen = {saved_id(tag) for tag in tags}
+        others = [
+            (t.name, saved_id(t)) for t in services.tags.list_tags() if saved_id(t) not in chosen
+        ]
         sources = [
-            MergeItem(tag.name, tag.id, services.tags.transaction_count(tag.id)) for tag in tags
+            MergeItem(tag.name, saved_id(tag), services.tags.transaction_count(saved_id(tag)))
+            for tag in tags
         ]
         several_title = ngettext(
             "Unir {count} etiqueta", "Unir {count} etiquetas", len(tags)

@@ -5,6 +5,7 @@ from __future__ import annotations
 from PySide6.QtWidgets import QLineEdit, QWidget
 
 from nodus.i18n import N_, _, ngettext
+from nodus.models.identity import saved_id
 from nodus.models.payee import Payee
 from nodus.models.transaction import TransactionType
 from nodus.services.container import Services
@@ -71,7 +72,7 @@ class PayeeDialog(FormDialog):
         name = self.name_input.text()
         category_id = self.category_input.current_id()
         if self._payee:
-            self._services.payees.update(self._payee.id, name, category_id)
+            self._services.payees.update(saved_id(self._payee), name, category_id)
         else:
             self._services.payees.create(name, category_id)
         self._event_bus.payees_changed.emit()
@@ -91,10 +92,16 @@ class MergePayeeDialog(MergeDialog):
         payees: list[Payee],
         parent: QWidget | None = None,
     ) -> None:
-        chosen = {payee.id for payee in payees}
-        others = [(p.name, p.id) for p in services.payees.list_payees() if p.id not in chosen]
+        chosen = {saved_id(payee) for payee in payees}
+        others = [
+            (p.name, saved_id(p))
+            for p in services.payees.list_payees()
+            if saved_id(p) not in chosen
+        ]
         sources = [
-            MergeItem(payee.name, payee.id, services.payees.transaction_count(payee.id))
+            MergeItem(
+                payee.name, saved_id(payee), services.payees.transaction_count(saved_id(payee))
+            )
             for payee in payees
         ]
         several_title = ngettext(

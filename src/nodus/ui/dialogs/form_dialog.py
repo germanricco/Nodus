@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Protocol, runtime_checkable
 
 from PySide6.QtCore import Qt, SignalInstance
 from PySide6.QtGui import QShowEvent
@@ -150,8 +151,8 @@ class FormDialog(QDialog):
         self.clear_errors()
         missing = self.missing()
         if missing:
-            for widget, message in missing.items():
-                self.show_field_error(widget, message)
+            for field, message in missing.items():
+                self.show_field_error(field, message)
             _input(next(iter(missing))).setFocus()
             return False
         try:
@@ -261,7 +262,7 @@ class FormDialog(QDialog):
         if not isinstance(self.focusWidget(), (QAbstractButton, type(None))):
             return
         widget = self.nextInFocusChain()
-        while widget is not self:
+        while widget is not None and widget is not self:
             if (
                 isinstance(widget, (QLineEdit, QComboBox, QDateEdit))
                 and widget.isVisibleTo(self)
@@ -298,10 +299,10 @@ class FormDialog(QDialog):
         fields sideways.
         """
         labels = [
-            item.widget()
+            label
             for row in range(self.form.rowCount())
             if (item := self.form.itemAt(row, QFormLayout.ItemRole.LabelRole))
-            and isinstance(item.widget(), QLabel)
+            and isinstance(label := item.widget(), QLabel)
         ]
         width = max((label.sizeHint().width() for label in labels), default=0)
         for label in labels:
@@ -311,11 +312,18 @@ class FormDialog(QDialog):
         if self.submit():
             self.accept()
 
+    def set_label(self, field: QWidget, text: str) -> None:
+        """Renames the label of ``field``'s row, which every field added with a label has."""
+        label = self.form.labelForField(field)
+        assert isinstance(label, QLabel)
+        label.setText(text)
+
     def _form_row(self, widget: QWidget) -> int:
         """The form row holding ``widget``, itself a field or inside one."""
         current: QWidget | None = widget
+        row: int
         while current is not None:
-            row, _role = self.form.getWidgetPosition(current)
+            row, _role = self.form.getWidgetPosition(current)  # type: ignore[misc]  # the stub says object; Qt returns (row, role)
             if row >= 0:
                 return row
             current = current.parentWidget()
@@ -375,7 +383,17 @@ def _changed_signal(widget: QWidget) -> SignalInstance:
         return field.textChanged
     if isinstance(field, QAbstractItemView):
         return field.selectionModel().selectionChanged
-    return widget.changed
+    if isinstance(widget, _AnnouncesChanges):
+        return widget.changed
+    raise TypeError(f"{type(widget).__name__} does not say when the user changes it")
+
+
+@runtime_checkable
+class _AnnouncesChanges(Protocol):
+    """A field of Nodus's own that says when the user changed it, as a toggle does."""
+
+    @property
+    def changed(self) -> SignalInstance: ...
 
 
 def _set_error(widget: QWidget, on: bool) -> None:

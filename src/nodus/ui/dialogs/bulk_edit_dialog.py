@@ -6,6 +6,7 @@ from PySide6.QtWidgets import QLineEdit, QWidget
 
 from nodus.i18n import N_, _
 from nodus.models.bulk_changes import BulkChanges
+from nodus.models.identity import saved_id
 from nodus.models.transaction import Transaction, TransactionType
 from nodus.services.container import Services
 from nodus.ui.dialogs.form_dialog import FormDialog
@@ -52,7 +53,7 @@ class BulkEditDialog(FormDialog):
         )
         self._services = services
         self._event_bus = event_bus
-        self._ids = [t.id for t in transactions]
+        self._ids = [saved_id(t) for t in transactions]
         movements = [t for t in transactions if not t.is_transfer]
 
         self.category_input = CategoryComboBox()

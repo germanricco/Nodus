@@ -6,6 +6,7 @@ from PySide6.QtWidgets import QLineEdit, QWidget
 
 from nodus.i18n import N_, _
 from nodus.models.category import Category
+from nodus.models.identity import saved_id
 from nodus.models.transaction import TransactionType
 from nodus.services.container import Services
 from nodus.services.errors import Field
@@ -94,7 +95,7 @@ class CategoryDialog(FormDialog):
         name = self.name_input.text()
         color = self.color_input.color()
         if self._category:
-            self._services.categories.update(self._category.id, name, color)
+            self._services.categories.update(saved_id(self._category), name, color)
         else:
             self._services.categories.create(
                 name, self.kind_input.currentData(), color, self.parent_input.currentData()
@@ -119,8 +120,11 @@ class MergeCategoryDialog(MergeDialog):
         parent: QWidget | None = None,
     ) -> None:
         service = services.categories
-        others = [(c.name, c.id) for c in service.merge_targets(categories[0].id)]
-        sources = [MergeItem(c.name, c.id, service.transaction_count(c.id)) for c in categories]
+        others = [(c.name, saved_id(c)) for c in service.merge_targets(saved_id(categories[0]))]
+        sources = [
+            MergeItem(c.name, saved_id(c), service.transaction_count(saved_id(c)))
+            for c in categories
+        ]
         several_title = _("Unir {count} categorías").format(count=len(categories))
         super().__init__(sources, _("Categoría"), several_title, others, parent)
         self._services = services

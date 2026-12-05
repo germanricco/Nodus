@@ -7,6 +7,7 @@ from PySide6.QtWidgets import QLineEdit, QWidget
 from nodus.i18n import N_, _
 from nodus.models.account import Account
 from nodus.models.account_group import AccountGroup
+from nodus.models.identity import saved_id
 from nodus.services.container import Services
 from nodus.services.errors import Field, ValidationError
 from nodus.ui.dialogs.form_dialog import SAVE_CHANGES, TYPE_NAME, FormDialog
@@ -91,7 +92,7 @@ class GroupDialog(FormDialog):
 
     def save(self) -> None:
         if self._group:
-            self._services.account_groups.rename(self._group.id, self.name_input.text())
+            self._services.account_groups.rename(saved_id(self._group), self.name_input.text())
         else:
             self._services.account_groups.create(self.name_input.text())
         self._event_bus.accounts_changed.emit()
@@ -118,5 +119,5 @@ class MoveToGroupDialog(FormDialog):
 
     def save(self) -> None:
         group_id = self.group_picker.group_id()
-        self._services.account_groups.move_account(self._account.id, group_id)
+        self._services.account_groups.move_account(saved_id(self._account), group_id)
         self._event_bus.accounts_changed.emit()

@@ -4,6 +4,7 @@ fill it, with what they add today and what reaching it takes, updated while typi
 from __future__ import annotations
 
 from datetime import date
+from functools import partial
 
 from PySide6.QtCore import Signal
 from PySide6.QtGui import QIntValidator
@@ -20,6 +21,7 @@ from nodus.i18n import _
 from nodus.models.account import Account
 from nodus.models.currency import Currency
 from nodus.models.goal import Goal, GoalShare, GoalState
+from nodus.models.identity import saved_id
 from nodus.models.language_format import format_percent
 from nodus.models.money import Money
 from nodus.models.period import Month, format_month_in_sentence
@@ -150,11 +152,13 @@ class AccountShares(QWidget):
 
     def shares(self) -> tuple[GoalShare, ...]:
         return tuple(
-            GoalShare(row.account.id, row.percent) for row in self.rows if row.check.isChecked()
+            GoalShare(saved_id(row.account), row.percent)
+            for row in self.rows
+            if row.check.isChecked()
         )
 
     def row_for(self, account_id: int) -> ShareRow | None:
-        return next((row for row in self.rows if row.account.id == account_id), None)
+        return next((row for row in self.rows if saved_id(row.account) == account_id), None)
 
 
 class GoalDialog(FormDialog):
@@ -220,11 +224,11 @@ class GoalDialog(FormDialog):
             self._load(goal)
         else:
             self.date_input.setEnabled(False)
-            row = self.shares_input.row_for(account.id) if account else None
+            row = self.shares_input.row_for(saved_id(account)) if account else None
             if row is not None and row.check.isEnabled():
                 row.check.setChecked(True)
         for row in self.shares_input.rows:
-            row.check.toggled.connect(lambda ticked, r=row: ticked and self._suggest(r))
+            row.check.toggled.connect(partial(self._suggest_if_ticked, row))
         self.target_input.line_edit.textChanged.connect(self._suggest_again)
         self.currency_input.currentIndexChanged.connect(self._suggest_again)
         for signal in (
@@ -241,16 +245,16 @@ class GoalDialog(FormDialog):
         """Every account that can fill a goal, plus those already in this one (an archived
         account still counts)."""
         goals = self._services.goals
-        goal_id = self._goal.id if self._goal else None
+        goal_id = saved_id(self._goal) if self._goal else None
         accounts = goals.eligible_accounts()
         if self._goal:
-            known = {a.id for a in accounts}
+            known = {saved_id(a) for a in accounts}
             accounts += [
                 self._services.accounts.get(share.account_id)
                 for share in self._goal.shares
                 if share.account_id not in known
             ]
-        return [ShareRow(a, goals.free_percent(a.id, goal_id)) for a in accounts]
+        return [ShareRow(a, goals.free_percent(saved_id(a), goal_id)) for a in accounts]
 
     def _load(self, goal: Goal) -> None:
         self.name_input.setText(goal.name)
@@ -264,15 +268,23 @@ class GoalDialog(FormDialog):
             if row is not None:
                 row.set_share(share.percent)
 
+    def _suggest_if_ticked(self, row: ShareRow, ticked: bool) -> None:
+        if ticked:
+            self._suggest(row)
+
     def _suggest(self, row: ShareRow, counted: list[ShareRow] | None = None) -> None:
         """A ticked account comes with the part that covers what the goal still misses
         with ``counted`` (every other ticked account, by default)."""
         if counted is None:
             counted = [r for r in self.shares_input.rows if r.check.isChecked() and r is not row]
-        shares = tuple(GoalShare(r.account.id, r.percent) for r in counted if 1 <= r.percent <= 100)
+        shares = tuple(
+            GoalShare(saved_id(r.account), r.percent) for r in counted if 1 <= r.percent <= 100
+        )
         preview = Goal(None, "", self._target(), self._target_date(), shares)
         row.offer(
-            self._services.goals.suggested_percent(preview, row.account.id, row.free, self._today)
+            self._services.goals.suggested_percent(
+                preview, saved_id(row.account), row.free, self._today
+            )
         )
 
     def _suggest_again(self) -> None:
@@ -303,11 +315,11 @@ class GoalDialog(FormDialog):
         if shares:
             preview = Goal(None, "", target, self._target_date(), shares)
             for contribution in self._services.goals.contributions(preview, self._today):
-                counted[contribution.account.id] = contribution.counted
+                counted[saved_id(contribution.account)] = contribution.counted
             if target.cents > 0:
                 self.summary_label.setText(self._summary(preview))
         for row in self.shares_input.rows:
-            row.show_counted(counted.get(row.account.id), self._hidden)
+            row.show_counted(counted.get(saved_id(row.account)), self._hidden)
         self.summary_label.setVisible(bool(shares) and target.cents > 0)
 
     def _summary(self, preview: Goal) -> str:
@@ -338,7 +350,7 @@ class GoalDialog(FormDialog):
             self.shares_input.shares(),
         )
         if self._goal:
-            self._services.goals.update(self._goal.id, draft, self._today)
+            self._services.goals.update(saved_id(self._goal), draft, self._today)
         else:
             self._services.goals.create(draft, self._today)
         self._event_bus.goals_changed.emit()

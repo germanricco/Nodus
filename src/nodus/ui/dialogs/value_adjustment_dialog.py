@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QLabel, QPushButton, QWidget
 
 from nodus.i18n import _
 from nodus.models.account import Account
+from nodus.models.identity import saved_id
 from nodus.models.money import Money
 from nodus.services.container import Services
 from nodus.services.errors import Field, ValidationError
@@ -74,18 +75,19 @@ class ValueAdjustmentDialog(FormDialog):
 
     def save(self) -> None:
         self._services.accounts.adjust_value(
-            self._account.id, self.value_input.money(), self.date_input.day()
+            saved_id(self._account), self.value_input.money(), self.date_input.day()
         )
         self._event_bus.accounts_changed.emit()
 
     def undo_last(self) -> None:
         """Deletes the last adjustment and closes, since the balance went back."""
-        self._services.accounts.delete_adjustment(self._last.id)
+        assert self._last is not None  # the button shows only when there is one
+        self._services.accounts.delete_adjustment(saved_id(self._last))
         self._event_bus.accounts_changed.emit()
         self.accept()
 
     def _add_undo_row(self) -> None:
-        adjustments = self._services.accounts.value_adjustments(self._account.id)
+        adjustments = self._services.accounts.value_adjustments(saved_id(self._account))
         self._last = adjustments[-1] if adjustments else None
         self.undo_button = QPushButton()
         self.undo_button.setObjectName("SmallButton")
@@ -99,7 +101,7 @@ class ValueAdjustmentDialog(FormDialog):
             self.form.addRow("", self.undo_button)
 
     def _balance(self) -> Money:
-        return self._services.accounts.balance(self._account.id, self.date_input.day())
+        return self._services.accounts.balance(saved_id(self._account), self.date_input.day())
 
     def _show_balance(self) -> None:
         balance = self._balance()

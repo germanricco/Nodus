@@ -7,6 +7,7 @@ from PySide6.QtWidgets import QCheckBox, QLineEdit, QWidget
 from nodus.i18n import _
 from nodus.models.account import Account, AccountType
 from nodus.models.currency import HOME_CURRENCY, Currency
+from nodus.models.identity import saved_id
 from nodus.services.container import Services
 from nodus.services.errors import Field
 from nodus.ui.dialogs.account_group_dialogs import GroupPicker
@@ -94,13 +95,14 @@ class AccountDialog(FormDialog):
         group_id = self.group_picker.group_id()
         excluded = self.excluded_input.isChecked()
         if self._account:
-            account_id = self._account.id
+            account_id = saved_id(self._account)
             self._services.accounts.update(
                 account_id, name, account_type, initial_balance, excluded
             )
         else:
-            account_id = self._services.accounts.create(
+            created = self._services.accounts.create(
                 name, account_type, self.currency_input.currentData(), initial_balance, excluded
-            ).id
+            )
+            account_id = saved_id(created)
         self._services.account_groups.move_account(account_id, group_id)
         self._event_bus.accounts_changed.emit()

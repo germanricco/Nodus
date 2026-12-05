@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QCheckBox, QLabel, QLineEdit, QWidget
 
 from nodus.i18n import _
 from nodus.models.currency import HOME_CURRENCY, Currency
+from nodus.models.identity import saved_id
 from nodus.models.money import Money
 from nodus.models.period import format_date
 from nodus.models.recurring_charge import Frequency, RecurringCharge
@@ -159,14 +160,14 @@ class RecurringChargeDialog(FormDialog):
         draft = RecurringChargeDraft(
             name=self.name_input.text(),
             amount=self.amount_input.money(),
-            account_id=required_account(self.account_input).id,
+            account_id=saved_id(required_account(self.account_input)),
             category_id=category_id,
             frequency=self.frequency_input.currentData(),
             next_due_on=self.due_input.day(),
             note=self.note_input.text(),
         )
         if self._charge:
-            self._services.recurring.update(self._charge.id, draft)
+            self._services.recurring.update(saved_id(self._charge), draft)
         else:
             self._services.recurring.create(draft)
         self._event_bus.recurring_changed.emit()
@@ -228,9 +229,7 @@ class PayChargeDialog(FormDialog):
         other_currency = account is not None and account.currency is not charge.amount.currency
         self.form.setRowVisible(self.charge_label, other_currency)
         self.form.setRowVisible(self.rate_hint, other_currency)
-        self.form.labelForField(self.amount_input).setText(
-            _("Pesos que salieron") if other_currency else _("Monto")
-        )
+        self.set_label(self.amount_input, _("Pesos que salieron") if other_currency else _("Monto"))
         if not other_currency:
             self.amount_input.set_money(charge.amount)
             return
@@ -255,10 +254,10 @@ class PayChargeDialog(FormDialog):
 
     def save(self) -> None:
         self._services.recurring.pay(
-            self._charge.id,
+            saved_id(self._charge),
             self.amount_input.money(),
             self.date_input.day(),
-            required_account(self.account_input).id,
+            saved_id(required_account(self.account_input)),
         )
         self._event_bus.transactions_changed.emit()
         self._event_bus.recurring_changed.emit()
