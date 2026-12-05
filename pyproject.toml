@@ -18,7 +18,7 @@ Releases = "https://github.com/germanricco/Nodus/releases"
 Issues = "https://github.com/germanricco/Nodus/issues"
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "pytest-qt>=4.4", "pytest-cov>=6", "ruff>=0.7", "Babel>=2.14"]
+dev = ["pytest>=8", "pytest-qt>=4.4", "pytest-cov>=6", "ruff>=0.7", "Babel>=2.14", "time-machine>=2.16"]
 build = ["pyinstaller>=6.10", "pillow>=10", "Babel>=2.14"]
 
 [project.gui-scripts]

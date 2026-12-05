@@ -3,9 +3,10 @@
 import gc
 import os
 import sys
-from datetime import date
+from datetime import date, datetime, time
 
 import pytest
+import time_machine
 from pytestqt.qtbot import QtBot
 
 # Render Qt widgets without a visible window, so tests run headless and in CI.
@@ -13,7 +14,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 if sys.platform == "win32":
     os.environ.setdefault("QT_QPA_FONTDIR", os.path.join(os.environ["WINDIR"], "Fonts"))
 
-from factories import ars, data_since, eur, services_for, usd  # noqa: E402
+from factories import TODAY, ars, data_since, eur, services_for, usd  # noqa: E402
 from qt_cleanup import flush_deleted  # noqa: E402
 from translations import compile_catalogs  # noqa: E402
 
@@ -76,6 +77,15 @@ def collected_like_the_app(monkeypatch):
         return add_widget(bot, widget, *args, **kwargs)
 
     monkeypatch.setattr(QtBot, "addWidget", collected_then_added)
+
+
+@pytest.fixture(autouse=True)
+def on_the_test_day():
+    """The app reads the real clock while the test data sits on ``TODAY``: each test runs
+    on that day, so a page that opens on the current month shows the data it was given.
+    Noon keeps the same day in any time zone, and the clock keeps ticking for timers."""
+    with time_machine.travel(datetime.combine(TODAY, time(12)), tick=True):
+        yield
 
 
 @pytest.fixture(autouse=True)

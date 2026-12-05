@@ -4,10 +4,10 @@ movement's menu and «Repetir el último gasto» in Ctrl+K."""
 from __future__ import annotations
 
 import dataclasses
-from datetime import date, timedelta
+from datetime import timedelta
 
 import pytest
-from factories import ars, expense_draft, in_view, light_theme, usd
+from factories import TODAY, ars, expense_draft, in_view, light_theme, usd
 from menus import run_action, texts
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
@@ -23,8 +23,8 @@ from nodus.ui.dialogs.transaction_dialog import (
 )
 from nodus.ui.pages.transactions_page import TransactionsPage
 
-TODAY = date.today()
-LAST_WEEK = TODAY - timedelta(days=7)
+# Earlier this month, so the original is listed and its copy moves to today.
+EARLIER = TODAY - timedelta(days=3)
 
 
 def copy_form(qtbot, services, event_bus, original) -> TransactionDialog:
@@ -41,7 +41,7 @@ def all_transactions(services):
 
 @pytest.fixture
 def cafe(services, pesos):
-    draft = expense_draft(services, pesos.id, ars("2500"), LAST_WEEK, note="Café con medialunas")
+    draft = expense_draft(services, pesos.id, ars("2500"), EARLIER, note="Café con medialunas")
     draft = dataclasses.replace(draft, payee_name="La Esquina", tag_names=("Salidas",))
     return services.transactions.create(draft)
 
@@ -71,7 +71,7 @@ def test_a_copy_has_everything_but_the_day_and_saves_as_a_new_movement(
 
 def test_a_transfer_copies_both_accounts_and_amounts(qtbot, services, event_bus, pesos, dollars):
     transfer = services.transfers.create(
-        TransferDraft(pesos.id, dollars.id, ars("120000"), LAST_WEEK, usd("100"))
+        TransferDraft(pesos.id, dollars.id, ars("120000"), EARLIER, usd("100"))
     )
 
     dialog = copy_form(qtbot, services, event_bus, transfer.outgoing)

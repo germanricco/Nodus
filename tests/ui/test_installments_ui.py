@@ -7,7 +7,15 @@ switch the amount back and forth, change the kind of movement, double-click a ro
 from datetime import date
 
 import pytest
-from factories import ars, category_id, expense_draft, in_view, light_theme, transaction_dialog
+from factories import (
+    TODAY,
+    ars,
+    category_id,
+    expense_draft,
+    in_view,
+    light_theme,
+    transaction_dialog,
+)
 from menus import double_click_row, main_action, run_action, texts
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QWidget
@@ -31,9 +39,6 @@ from nodus.ui.pages.recurring_page import RecurringPage
 from nodus.ui.pages.transactions_page import TransactionsPage
 from nodus.ui.text.formatting import format_date
 from nodus.ui.widgets.tables.transaction_table import AMOUNT, DATE, MOVEMENT
-
-# Not factories.TODAY: the form starts on the real day, and the installments count from it.
-TODAY = date.today()
 
 
 def save(qtbot, dialog) -> None:
