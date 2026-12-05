@@ -8,6 +8,7 @@ from collections.abc import Iterable
 
 from nodus.database.repositories.payee_repository import PayeeRepository
 from nodus.database.repositories.tag_repository import TagRepository
+from nodus.models.identity import saved_id
 from nodus.models.names import normalize_name
 from nodus.models.payee import Payee
 from nodus.models.tag import Tag
@@ -47,15 +48,15 @@ class MovementLabels:
         the transaction's other tags."""
         dropped = {normalize_name(name) for name in removed}
         current = self._tags.tags_for([transaction_id]).get(transaction_id, [])
-        kept = [tag.id for tag in current if normalize_name(tag.name) not in dropped]
+        kept = [saved_id(tag) for tag in current if normalize_name(tag.name) not in dropped]
         new = [tag_id for tag_id in self._tag_ids(added) if tag_id not in kept]
         self._tags.set_for(transaction_id, kept + new)
 
     def tag_ids_of(self, transactions: Iterable[Transaction]) -> dict[int, list[int]]:
         """The ids of each transaction's tags, by transaction id."""
-        listed = list(transactions)
-        found = self._tags.tags_for(t.id for t in listed)
-        return {t.id: [tag.id for tag in found.get(t.id, [])] for t in listed}
+        ids = [saved_id(t) for t in transactions]
+        found = self._tags.tags_for(ids)
+        return {i: [saved_id(tag) for tag in found.get(i, [])] for i in ids}
 
     def _tag_ids(self, names: tuple[str, ...]) -> list[int]:
         """The tags called ``names``, creating the new ones with the next preset color."""
@@ -67,5 +68,5 @@ class MovementLabels:
             tag = self._tags.find_by_normalized(normalized)
             if tag is None:
                 tag = self._tags.add(Tag(None, name.strip(), self._tags.next_color()))
-            tag_ids.append(tag.id)
+            tag_ids.append(saved_id(tag))
         return tag_ids

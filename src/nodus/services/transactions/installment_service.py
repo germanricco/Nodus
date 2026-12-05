@@ -10,6 +10,7 @@ from nodus.database.database import Database
 from nodus.database.repositories.installment_plan_repository import InstallmentPlanRepository
 from nodus.i18n import _
 from nodus.models.currency import Currency
+from nodus.models.identity import saved_id
 from nodus.models.installment_plan import Installment, InstallmentPlan
 from nodus.models.money import Money
 from nodus.models.transaction import Transaction, TransactionType
@@ -40,6 +41,13 @@ class InstallmentSummary:
     @property
     def is_finished(self) -> bool:
         return self.upcoming is None
+
+    @property
+    def next_due(self) -> Transaction:
+        """``upcoming`` of a purchase not finished yet, which always has one."""
+        if self.upcoming is None:
+            raise ValueError("The purchase has no installment left to come")
+        return self.upcoming
 
 
 class InstallmentService:
@@ -93,7 +101,7 @@ class InstallmentService:
                 first = self._transactions.validated(draft, installments[0].id)
                 self._transactions.stage(first, draft)
                 for extra in installments[1:]:
-                    self._transactions.stage_delete(extra.id)
+                    self._transactions.stage_delete(saved_id(extra))
                 return
             if old_plan is not None:
                 plan = dataclasses.replace(plan, id=old_plan.id, settled_on=_kept(old_plan, plan))
@@ -109,9 +117,9 @@ class InstallmentService:
         purchase in installments when ``plan`` is given, and stays one when ``editing``
         was one: dropping the plan turns its installments back into a single movement."""
         if editing is not None and (plan is not None or editing.installment is not None):
-            self.update(editing.id, draft, plan)
+            self.update(saved_id(editing), draft, plan)
         elif editing is not None:
-            self._transactions.update(editing.id, draft)
+            self._transactions.update(saved_id(editing), draft)
         elif plan is not None:
             self.create(draft, plan)
         else:
@@ -130,7 +138,7 @@ class InstallmentService:
         )
 
     def _unsettle(self, before: InstallmentPlan, after: InstallmentPlan) -> None:
-        if self._plans.get(before.id) != after:
+        if self._plans.get(saved_id(before)) != after:
             raise changed_since(_("La compra en cuotas"))
         self._move_installments(before)
 
@@ -145,14 +153,14 @@ class InstallmentService:
         """Every purchase with installments still to come, the soonest first."""
         summaries = [self._summary(plan, today) for plan in self._plans.list()]
         active = [s for s in summaries if not s.is_finished]
-        return sorted(active, key=lambda s: (s.upcoming.occurred_on, s.plan.id))
+        return sorted(active, key=lambda s: (s.next_due.occurred_on, s.plan.id))
 
     def monthly(self, today: date) -> list[Money]:
         """What the next installment of every purchase adds up to, one amount per currency:
         what installments take each month."""
         totals: dict[Currency, Money] = {}
         for summary in self.summaries(today):
-            amount = summary.upcoming.amount
+            amount = summary.next_due.amount
             totals[amount.currency] = (
                 totals.get(amount.currency, Money.zero(amount.currency)) + amount
             )
@@ -188,12 +196,12 @@ class InstallmentService:
             )
             self._transactions.stage(
                 dataclasses.replace(
-                    installment, installment=Installment(plan.id, number, plan.count)
+                    installment, installment=Installment(saved_id(plan), number, plan.count)
                 ),
                 draft,
             )
         for extra in installments[plan.count :]:
-            self._transactions.stage_delete(extra.id)
+            self._transactions.stage_delete(saved_id(extra))
 
     def _redate(self, plan: InstallmentPlan) -> None:
         """Saves ``plan`` and moves its installments to its days; nothing else changes."""
@@ -203,12 +211,12 @@ class InstallmentService:
     def _move_installments(self, plan: InstallmentPlan) -> None:
         """``_redate`` inside a transaction already open, as an undo runs."""
         self._plans.update(plan)
-        installments = self._installments(plan.id)
+        installments = self._installments(saved_id(plan))
         for transaction, day in zip(installments, plan.due_dates(), strict=True):
             self._transactions.stage_redate(transaction, day)
 
     def _summary(self, plan: InstallmentPlan, today: date) -> InstallmentSummary:
-        installments = self._installments(plan.id)
+        installments = self._installments(saved_id(plan))
         upcoming = next((t for t in installments if t.occurred_on > today), None)
         return InstallmentSummary(
             plan, installments, plan.due_count(today), upcoming, plan.remaining(today)
@@ -222,7 +230,7 @@ class InstallmentService:
     def _installments(self, plan_id: int) -> list[Transaction]:
         """The installments of a purchase, in order."""
         found = self._transactions.list_transactions(TransactionFilter(installment_plan_id=plan_id))
-        return sorted(found, key=lambda t: t.installment.number)
+        return sorted(found, key=_number)
 
     def _plan(self, plan_id: int) -> InstallmentPlan:
         return require_found(self._plans.get(plan_id), _("La compra en cuotas no existe."))
@@ -237,3 +245,10 @@ def _kept(old: InstallmentPlan, new: InstallmentPlan) -> date | None:
     """The day the purchase was paid off, while it still fits the new calendar."""
     settled = old.settled_on
     return settled if settled is not None and settled >= new.first_due_on else None
+
+
+def _number(transaction: Transaction) -> int:
+    """The place of an installment in its purchase, which every installment has."""
+    if transaction.installment is None:
+        raise ValueError("The transaction is not an installment")
+    return transaction.installment.number

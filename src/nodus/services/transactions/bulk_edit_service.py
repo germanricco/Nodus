@@ -11,7 +11,8 @@ from nodus.database.repositories.tag_repository import TagRepository
 from nodus.database.repositories.transaction_repository import TransactionRepository
 from nodus.i18n import _, ngettext
 from nodus.models.bulk_changes import BulkChanges
-from nodus.models.transaction import Transaction
+from nodus.models.identity import saved_id
+from nodus.models.transaction import Transaction, transfer_id_of
 from nodus.services.app.undo_service import UndoService, changed_since
 from nodus.services.errors import ValidationError, require_found
 from nodus.services.transactions.labels import MovementLabels
@@ -51,7 +52,7 @@ class BulkEditService:
         if changes.category_id is not None:
             self._require_category_for(changes.category_id, movements)
         note = changes.note.strip()
-        transfer_ids = {t.transfer_id for t in transactions if t.is_transfer}
+        transfer_ids = {transfer_id_of(t) for t in transactions if t.is_transfer}
         legs = [
             leg
             for transfer_id in (transfer_ids if note else ())
@@ -59,8 +60,8 @@ class BulkEditService:
         ]
         before = movements + legs
         tags_before = self._labels.tag_ids_of(movements)
-        payees_before = {payee.id for payee in self._payees.list()}
-        tags_known = {tag.id for tag in self._tags.list()}
+        payees_before = {saved_id(payee) for payee in self._payees.list()}
+        tags_known = {saved_id(tag) for tag in self._tags.list()}
         with self._database.transaction():
             for transaction in movements:
                 edited = transaction
@@ -72,13 +73,15 @@ class BulkEditService:
                     edited = self._labels.with_payee(edited, changes.payee_name)
                 self._transactions.update(edited)
                 if changes.add_tags or changes.remove_tags:
-                    self._labels.change_tags(transaction.id, changes.add_tags, changes.remove_tags)
+                    self._labels.change_tags(
+                        saved_id(transaction), changes.add_tags, changes.remove_tags
+                    )
             for leg in legs:
                 self._transactions.update(dataclasses.replace(leg, note=note))
-            after = [self._get(t.id) for t in before]
+            after = [self._get(saved_id(t)) for t in before]
             tags_after = self._labels.tag_ids_of(movements)
-        new_payees = {payee.id for payee in self._payees.list()} - payees_before
-        new_tags = {tag.id for tag in self._tags.list()} - tags_known
+        new_payees = {saved_id(payee) for payee in self._payees.list()} - payees_before
+        new_tags = {saved_id(tag) for tag in self._tags.list()} - tags_known
         count = len(transactions)
         self._undo.offer(
             ngettext(
@@ -101,7 +104,7 @@ class BulkEditService:
     ) -> None:
         """Undoes ``apply``: each transaction and its tags as they were, and the payees and
         tags it created gone, unless something else uses them now."""
-        edited = [self._transactions.get(t.id) for t in after]
+        edited = [self._transactions.get(saved_id(t)) for t in after]
         movements = [t for t in after if t.id in tags_after]
         if edited != after or self._labels.tag_ids_of(movements) != tags_after:
             raise changed_since(_("Alguna de esas transacciones"))

@@ -12,6 +12,7 @@ from nodus.database.repositories.recurring_charge_repository import RecurringCha
 from nodus.i18n import _, quoted
 from nodus.models.account import Account
 from nodus.models.currency import HOME_CURRENCY, Currency
+from nodus.models.identity import saved_id
 from nodus.models.money import Money
 from nodus.models.recurring_charge import Frequency, RecurringCharge
 from nodus.models.transaction import Transaction, TransactionType
@@ -224,12 +225,13 @@ class RecurringChargeService:
     ) -> None:
         """Undoes a skip or a payment: the charge as it was ``before``, and the payment's
         expense gone, if both are still as the action left them."""
-        if self._charges.get(before.id) != after:
+        if self._charges.get(saved_id(before)) != after:
             raise changed_since(quoted(before.name))
         if payment is not None:
-            if self._transactions.get_many([payment.id]).get(payment.id) != payment:
+            payment_id = saved_id(payment)
+            if self._transactions.get_many([payment_id]).get(payment_id) != payment:
                 raise changed_since(_("El pago de «{before}»").format(before=before.name))
-            self._transactions.stage_delete(payment.id)
+            self._transactions.stage_delete(payment_id)
         self._charges.update(before)
 
     def summary(self, today: date) -> RecurringSummary:

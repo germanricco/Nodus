@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 
 from nodus.database.repositories.transaction_repository import TransactionRepository
 from nodus.i18n import _
+from nodus.models.identity import saved_id
 from nodus.models.money import Money
 from nodus.models.transaction import Transaction, TransactionType
 from nodus.services.errors import require_found
@@ -68,7 +69,7 @@ class RefundService:
         def covered(expense: Transaction) -> bool:
             same_currency = [
                 money.cents
-                for money in refunded.get(expense.id, [])
+                for money in refunded.get(saved_id(expense), [])
                 if money.currency is expense.amount.currency
             ]
             return sum(same_currency) >= expense.amount.cents

@@ -12,8 +12,9 @@ from nodus.database.repositories.account_repository import AccountRepository
 from nodus.database.repositories.transaction_repository import TransactionRepository
 from nodus.i18n import _
 from nodus.models.account import Account
+from nodus.models.identity import saved_id
 from nodus.models.money import Money
-from nodus.models.transaction import Transaction, TransactionType, Transfer
+from nodus.models.transaction import Transaction, TransactionType, Transfer, transfer_id_of
 from nodus.services.errors import Field, ValidationError, require_in_calendar
 from nodus.services.transactions.account_rules import active_account, require_amount_for
 
@@ -71,7 +72,7 @@ class TransferService:
         """These transfers, by id, read together: a list shows many."""
         legs: dict[str, list[Transaction]] = {}
         for leg in self._transactions.list_legs_of(transfer_ids):
-            legs.setdefault(leg.transfer_id, []).append(leg)
+            legs.setdefault(transfer_id_of(leg), []).append(leg)
         return {key: _paired(pair) for key, pair in legs.items() if len(pair) == 2}
 
     def _build(
@@ -110,11 +111,11 @@ class TransferService:
         incoming_id = in_leg.id if in_leg else None
         return Transfer(
             outgoing=Transaction(
-                outgoing_id, source.id, TransactionType.EXPENSE, draft.amount_out,
+                outgoing_id, saved_id(source), TransactionType.EXPENSE, draft.amount_out,
                 draft.occurred_on, None, note, transfer_id,
             ),
             incoming=Transaction(
-                incoming_id, destination.id, TransactionType.INCOME, amount_in,
+                incoming_id, saved_id(destination), TransactionType.INCOME, amount_in,
                 draft.occurred_on, None, note, transfer_id,
             ),
         )  # fmt: skip

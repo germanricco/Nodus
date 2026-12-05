@@ -20,10 +20,11 @@ from nodus.database.repositories.transaction_repository import (
 )
 from nodus.i18n import _
 from nodus.models.account import Account
+from nodus.models.identity import saved_id
 from nodus.models.money import Money
 from nodus.models.period import Month, Period
 from nodus.models.tag import Tag
-from nodus.models.transaction import Transaction, TransactionType
+from nodus.models.transaction import Transaction, TransactionType, transfer_id_of
 from nodus.services.backups.backup_service import LARGE_DELETE, BackupService
 from nodus.services.errors import Field, ValidationError, require_found, require_in_calendar
 from nodus.services.transactions.account_rules import active_account, require_amount_for
@@ -110,7 +111,7 @@ class TransactionService:
             transaction = self._transactions.add(transaction)
         else:
             self._transactions.update(transaction)
-        self._labels.set_tags(transaction.id, draft.tag_names)
+        self._labels.set_tags(saved_id(transaction), draft.tag_names)
         return transaction
 
     def stage_delete(self, transaction_id: int) -> None:
@@ -175,7 +176,7 @@ class TransactionService:
         """Saves an edited ``transaction`` inside the caller's database transaction."""
         if transaction.type is TransactionType.INCOME:
             # An expense turned into income can no longer be refunded.
-            self._transactions.unlink_refunds_of(transaction.id)
+            self._transactions.unlink_refunds_of(saved_id(transaction))
         return self.stage(transaction, draft)
 
     def delete_many(self, transaction_ids: list[int]) -> None:
@@ -188,7 +189,7 @@ class TransactionService:
         transactions = [self.get(transaction_id) for transaction_id in transaction_ids]
         if len(transactions) >= LARGE_DELETE:
             self._backups.create_before_delete(datetime.now())
-        transfer_ids = {t.transfer_id for t in transactions if t.is_transfer}
+        transfer_ids = {transfer_id_of(t) for t in transactions if t.is_transfer}
         plan_ids = {t.installment.plan_id for t in transactions if t.installment}
         with self._database.transaction():
             for transfer_id in transfer_ids:
@@ -197,7 +198,7 @@ class TransactionService:
                 self._transactions.delete_installments(plan_id)
             for transaction in transactions:
                 if not transaction.is_transfer and transaction.installment is None:
-                    self._transactions.delete(transaction.id)
+                    self._transactions.delete(saved_id(transaction))
 
     def tags_for(self, transaction_ids: list[int]) -> dict[int, list[Tag]]:
         """The tags of each of ``transaction_ids`` by name, read at once for lists."""
@@ -219,7 +220,7 @@ class TransactionService:
         expenses = self._transactions.list(
             TransactionFilter(type=TransactionType.EXPENSE, is_transfer=False)
         )
-        return max((t for t in expenses if t.installment is None), key=lambda t: t.id, default=None)
+        return max((t for t in expenses if t.installment is None), key=saved_id, default=None)
 
     def account_activity(self, account: Account, start: date, end: date) -> AccountActivity:
         """What came into and went out of ``account`` from ``start`` to ``end``."""
@@ -256,7 +257,7 @@ class TransactionService:
 
     def get_many(self, transaction_ids: list[int]) -> dict[int, Transaction]:
         """The transactions with these ids, by id, read together: a list shows many."""
-        return {t.id: t for t in self._transactions.get_many(transaction_ids)}
+        return {saved_id(t): t for t in self._transactions.get_many(transaction_ids)}
 
     # Validation
 
@@ -286,7 +287,7 @@ class TransactionService:
             self._require_covers_refunds(transaction_id, draft.amount)
         return Transaction(
             id=transaction_id,
-            account_id=account.id,
+            account_id=saved_id(account),
             type=draft.type,
             amount=draft.amount,
             occurred_on=draft.occurred_on,

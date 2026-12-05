@@ -76,5 +76,11 @@ class Transfer:
     @property
     def id(self) -> str:
         """The id both legs share."""
-        assert self.outgoing.transfer_id is not None  # a leg of a transfer always has it
-        return self.outgoing.transfer_id
+        return transfer_id_of(self.outgoing)
+
+
+def transfer_id_of(leg: Transaction) -> str:
+    """The id a leg of a transfer shares with the other one, which every leg has."""
+    if leg.transfer_id is None:
+        raise ValueError("The transaction is not a leg of a transfer")
+    return leg.transfer_id
