@@ -12,7 +12,7 @@ python -m venv .venv
 .venv/Scripts/python -m nodus
 ```
 
-`constraints.txt` fija la versión exacta de todo lo que se instala, Qt y PyInstaller incluidos: es lo mismo que usan la CI y la compilación del instalador, así que un test que pasa en tu máquina pasa allá. Para subir una versión, se cambia ahí y se corren los tests; el archivo dice cómo regenerarlo. La interfaz usa `PySide6-Essentials`, los módulos básicos de Qt, y no el paquete `PySide6` entero.
+`constraints.txt` fija la versión exacta de todo lo que se instala, Qt y PyInstaller incluidos: es lo mismo que usan la CI y la compilación del instalador, así que un test que pasa en tu máquina pasa allá. Para subir una versión, se cambia ahí y se corren los tests; el archivo dice cómo regenerarlo. La CI compara esas versiones con las vulnerabilidades publicadas (`pip-audit`) y falla si alguna tiene una conocida: ahí toca subir esa dependencia. La interfaz usa `PySide6-Essentials`, los módulos básicos de Qt, y no el paquete `PySide6` entero.
 
 Para probar sin tocar tus datos reales, define la variable de entorno `NODUS_DATA_DIR` con otra carpeta antes de abrirlo; Nodus crea ahí su base de datos y sus copias de seguridad.
 

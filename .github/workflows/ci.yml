@@ -53,6 +53,14 @@ jobs:
         if: runner.os == 'Windows'
         run: python -m mypy
 
+      - name: Known vulnerabilities
+        # The exact versions the installer ships, against the public advisories. Once is
+        # enough: constraints.txt is the same on both systems.
+        if: runner.os == 'Linux'
+        run: |
+          python -m pip install pip-audit==2.10.1
+          python -m pip_audit -r constraints.txt --progress-spinner off
+
       - name: Tests
         run: python -m pytest --cov=nodus --cov-report=term
 
