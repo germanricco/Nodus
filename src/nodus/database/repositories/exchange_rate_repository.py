@@ -29,7 +29,7 @@ class ExchangeRateRepository(Repository):
             (*key, str(rate.rate)),
         )
         # lastrowid is unreliable when the upsert updated an existing row, so read the id back.
-        saved = self._fetch_one(
+        saved = self._fetch_row(
             "SELECT id FROM exchange_rates"
             " WHERE rate_date = ? AND base_currency = ? AND quote_currency = ?",
             key,

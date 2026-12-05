@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import builtins
 import dataclasses
 import sqlite3
 from collections import defaultdict
@@ -42,7 +43,7 @@ class TagRepository(Repository):
 
     def next_color(self) -> str:
         """The preset color for a new tag: the palette, in order, one per tag stored."""
-        return palette_color(self._fetch_one("SELECT COUNT(*) FROM tags")[0])
+        return palette_color(self._fetch_row("SELECT COUNT(*) FROM tags")[0])
 
     def delete(self, tag_id: int) -> None:
         self._delete_id(tag_id)
@@ -73,7 +74,7 @@ class TagRepository(Repository):
             [(transaction_id, tag_id) for transaction_id in transaction_ids],
         )
 
-    def tags_for(self, transaction_ids: Iterable[int]) -> dict[int, list[Tag]]:
+    def tags_for(self, transaction_ids: Iterable[int]) -> dict[int, builtins.list[Tag]]:
         """The tags of each of ``transaction_ids``, by name; ids without tags are left out."""
         ids = list(transaction_ids)
         found: dict[int, list[Tag]] = defaultdict(list)
@@ -100,13 +101,13 @@ class TagRepository(Repository):
         )
 
     def count_transactions(self, tag_id: int) -> int:
-        row = self._fetch_one("SELECT COUNT(*) FROM transaction_tags WHERE tag_id = ?", (tag_id,))
+        row = self._fetch_row("SELECT COUNT(*) FROM transaction_tags WHERE tag_id = ?", (tag_id,))
         return row[0]
 
-    def count_tagged(self, tag_ids: list[int]) -> int:
+    def count_tagged(self, tag_ids: builtins.list[int]) -> int:
         """How many transactions carry at least one of ``tag_ids``."""
         marks = ", ".join("?" * len(tag_ids))
-        row = self._fetch_one(
+        row = self._fetch_row(
             "SELECT COUNT(DISTINCT transaction_id) FROM transaction_tags"
             f" WHERE tag_id IN ({marks})",
             tuple(tag_ids),

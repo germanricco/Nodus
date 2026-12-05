@@ -9,6 +9,7 @@ from collections import defaultdict
 from nodus.database.repositories.base import Repository, day_or_none, iso_or_none
 from nodus.models.currency import Currency
 from nodus.models.goal import Goal, GoalShare
+from nodus.models.identity import saved_id
 from nodus.models.money import Money
 
 
@@ -33,16 +34,16 @@ class GoalRepository(Repository):
             " reached_on = ?, reached_seen = ?, is_archived = ?, position = ? WHERE id = ?",
             (*self._values(goal), goal.id),
         )
-        self._set_shares(goal.id, goal.shares)
+        self._set_shares(saved_id(goal), goal.shares)
 
     def get(self, goal_id: int) -> Goal | None:
         row = self._fetch_one("SELECT * FROM goals WHERE id = ?", (goal_id,))
-        return self._from_row(row, self._shares().get(goal_id, ())) if row else None
+        return self._goal_from(row, self._shares().get(goal_id, ())) if row else None
 
     def list(self) -> list[Goal]:
         shares = self._shares()
         return [
-            self._from_row(row, shares.get(row["id"], ()))
+            self._goal_from(row, shares.get(row["id"], ()))
             for row in self._fetch_all("SELECT * FROM goals")
         ]
 
@@ -82,7 +83,7 @@ class GoalRepository(Repository):
         )
 
     @staticmethod
-    def _from_row(row: sqlite3.Row, shares: tuple[GoalShare, ...]) -> Goal:
+    def _goal_from(row: sqlite3.Row, shares: tuple[GoalShare, ...]) -> Goal:
         currency = Currency(row["currency"])
         return Goal(
             id=row["id"],

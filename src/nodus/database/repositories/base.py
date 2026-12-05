@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import date
 from typing import Any
 
@@ -43,6 +43,10 @@ class Repository:
     # The table a subclass keeps its records in, for the helpers below.
     TABLE = ""
 
+    def _from_row(self, row: sqlite3.Row) -> Any:
+        """The domain record a row of ``TABLE`` holds; each subclass builds its own."""
+        raise NotImplementedError
+
     def __init__(self, database: Database) -> None:
         self._database = database
 
@@ -56,7 +60,7 @@ class Repository:
 
     def _next_position(self) -> int:
         """The position after the last record, so a new one goes at the end."""
-        row = self._fetch_one(f"SELECT COALESCE(MAX(position), -1) + 1 AS next FROM {self.TABLE}")
+        row = self._fetch_row(f"SELECT COALESCE(MAX(position), -1) + 1 AS next FROM {self.TABLE}")
         return row["next"]
 
     def _set_positions(self, positions: dict[int, int]) -> None:
@@ -66,11 +70,19 @@ class Repository:
             [(position, row_id) for row_id, position in positions.items()],
         )
 
-    def _execute(self, sql: str, params: Sequence[Any] = ()) -> sqlite3.Cursor:
+    def _execute(self, sql: str, params: Sequence[Any] | Mapping[str, Any] = ()) -> sqlite3.Cursor:
         return self._database.connection.execute(sql, params)
 
     def _fetch_one(self, sql: str, params: Sequence[Any] = ()) -> sqlite3.Row | None:
         return self._execute(sql, params).fetchone()
+
+    def _fetch_row(self, sql: str, params: Sequence[Any] = ()) -> sqlite3.Row:
+        """The row a query always returns: an aggregate such as ``COUNT``, or a record
+        the schema guarantees. Its absence is a broken database, not an empty result."""
+        row = self._fetch_one(sql, params)
+        if row is None:
+            raise LookupError(f"Expected a row from: {sql}")
+        return row
 
     def _fetch_all(self, sql: str, params: Sequence[Any] = ()) -> list[sqlite3.Row]:
         return self._execute(sql, params).fetchall()
@@ -86,7 +98,9 @@ class Repository:
 
     def _insert(self, sql: str, params: Sequence[Any] = ()) -> int:
         """Runs an INSERT and returns the id of the new row."""
-        return self._execute(sql, params).lastrowid
+        row_id = self._execute(sql, params).lastrowid
+        assert row_id is not None  # an INSERT always sets it
+        return row_id
 
     def _row(self, table: str, row_id: int) -> dict[str, Any] | None:
         """Every column of one row, as it is stored, so it can be put back whole."""

@@ -91,7 +91,7 @@ class AccountRepository(Repository):
 
     def first_created_on(self) -> date | None:
         """The day the oldest account was created: since when there are data to lose."""
-        row = self._fetch_one("SELECT MIN(created_at) AS first FROM accounts")
+        row = self._fetch_row("SELECT MIN(created_at) AS first FROM accounts")
         return date.fromisoformat(row["first"][:10]) if row["first"] else None
 
     def data_since(self) -> dict[int, date]:
@@ -111,7 +111,7 @@ class AccountRepository(Repository):
 
     def count_transactions(self, account_id: int) -> tuple[int, int]:
         """(movements, transfers) recorded in the account; a transfer counts in both."""
-        row = self._fetch_one(
+        row = self._fetch_row(
             "SELECT COUNT(*) AS movements, COUNT(transfer_id) AS transfers"
             " FROM transactions WHERE account_id = ?",
             (account_id,),

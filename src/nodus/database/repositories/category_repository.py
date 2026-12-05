@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import builtins
 import dataclasses
 import sqlite3
 
@@ -55,22 +56,22 @@ class CategoryRepository(Repository):
 
     def get_system(self, kind: TransactionType) -> Category:
         """The "Otros" category of ``kind``, created by the initial migration."""
-        row = self._fetch_one(
+        row = self._fetch_row(
             "SELECT * FROM categories WHERE kind = ? AND is_system = 1", (kind.value,)
         )
         return self._from_row(row)
 
     def get_refunds(self) -> Category:
         """The refunds category, marked by migration 012."""
-        return self._from_row(self._fetch_one("SELECT * FROM categories WHERE is_refunds = 1"))
+        return self._from_row(self._fetch_row("SELECT * FROM categories WHERE is_refunds = 1"))
 
-    def subcategory_ids(self, parent_id: int) -> list[int]:
+    def subcategory_ids(self, parent_id: int) -> builtins.list[int]:
         rows = self._fetch_all("SELECT id FROM categories WHERE parent_id = ?", (parent_id,))
         return [row["id"] for row in rows]
 
-    def count_transactions(self, category_ids: list[int]) -> int:
+    def count_transactions(self, category_ids: builtins.list[int]) -> int:
         placeholders = ", ".join("?" * len(category_ids))
-        row = self._fetch_one(
+        row = self._fetch_row(
             f"SELECT COUNT(*) AS total FROM transactions WHERE category_id IN ({placeholders})",
             category_ids,
         )
@@ -101,7 +102,7 @@ class CategoryRepository(Repository):
     def put_back(self, row: dict) -> None:
         self._put_back(self.TABLE, row)
 
-    def references(self, category_id: int) -> dict[tuple[str, str], list[int]]:
+    def references(self, category_id: int) -> dict[tuple[str, str], builtins.list[int]]:
         """The ids of the rows of each of ``REFERENCES`` that point to the category."""
         return {
             (table, column): [
@@ -113,7 +114,9 @@ class CategoryRepository(Repository):
             for table, column in self.REFERENCES
         }
 
-    def point_to(self, references: dict[tuple[str, str], list[int]], category_id: int) -> None:
+    def point_to(
+        self, references: dict[tuple[str, str], builtins.list[int]], category_id: int
+    ) -> None:
         """Makes the rows of ``references`` point to ``category_id`` again."""
         for (table, column), ids in references.items():
             self._database.connection.executemany(
@@ -121,7 +124,7 @@ class CategoryRepository(Repository):
                 [(category_id, row_id) for row_id in ids],
             )
 
-    def budget_rows(self, category_id: int) -> list[dict]:
+    def budget_rows(self, category_id: int) -> builtins.list[dict]:
         """The category's monthly limits as stored: deleting it deletes them too."""
         rows = self._fetch_all("SELECT * FROM budget_limits WHERE category_id = ?", (category_id,))
         return [dict(row) for row in rows]
@@ -136,7 +139,7 @@ class CategoryRepository(Repository):
             (to_category_id, from_category_id),
         )
 
-    def delete_budget_rows(self, row_ids: list[int]) -> None:
+    def delete_budget_rows(self, row_ids: builtins.list[int]) -> None:
         self._database.connection.executemany(
             "DELETE FROM budget_limits WHERE id = ?", [(row_id,) for row_id in row_ids]
         )

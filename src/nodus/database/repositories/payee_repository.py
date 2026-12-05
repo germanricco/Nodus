@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import builtins
 import dataclasses
 import sqlite3
 from datetime import date
@@ -39,7 +40,7 @@ class PayeeRepository(Repository):
         return [self._from_row(row) for row in self._fetch_all("SELECT * FROM payees")]
 
     def count_transactions(self, payee_id: int) -> int:
-        row = self._fetch_one("SELECT COUNT(*) FROM transactions WHERE payee_id = ?", (payee_id,))
+        row = self._fetch_row("SELECT COUNT(*) FROM transactions WHERE payee_id = ?", (payee_id,))
         return row[0]
 
     def usage(self, kind: TransactionType, since: date, until: date) -> dict[int, PayeeUsage]:
@@ -85,11 +86,11 @@ class PayeeRepository(Repository):
     def put_back(self, row: dict) -> None:
         self._put_back("payees", row)
 
-    def transaction_ids(self, payee_id: int) -> list[int]:
+    def transaction_ids(self, payee_id: int) -> builtins.list[int]:
         rows = self._fetch_all("SELECT id FROM transactions WHERE payee_id = ?", (payee_id,))
         return [row["id"] for row in rows]
 
-    def assign(self, transaction_ids: list[int], payee_id: int | None) -> None:
+    def assign(self, transaction_ids: builtins.list[int], payee_id: int | None) -> None:
         """Gives ``payee_id`` to the transactions ``transaction_ids``."""
         self._database.connection.executemany(
             "UPDATE transactions SET payee_id = ? WHERE id = ?",

@@ -53,7 +53,7 @@ warn_unused_ignores = true
 # Layers with type errors left to fix, checked only once they reach zero: the list
 # shrinks to nothing as each one is cleaned.
 [[tool.mypy.overrides]]
-module = ["nodus.database.*", "nodus.services.*", "nodus.ui.*"]
+module = ["nodus.services.*", "nodus.ui.*"]
 ignore_errors = true
 
 [tool.ruff]

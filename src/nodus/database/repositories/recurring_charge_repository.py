@@ -46,7 +46,7 @@ class RecurringChargeRepository(Repository):
         return [self._from_row(row) for row in self._fetch_all(f"{_SELECT} ORDER BY id")]
 
     def count_for_account(self, account_id: int) -> int:
-        row = self._fetch_one(
+        row = self._fetch_row(
             "SELECT COUNT(*) AS charges FROM recurring_charges WHERE account_id = ?",
             (account_id,),
         )

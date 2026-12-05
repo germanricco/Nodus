@@ -5,6 +5,7 @@ from __future__ import annotations
 import dataclasses
 import sqlite3
 from datetime import date
+from typing import Any
 
 from nodus.database.repositories.base import Repository
 from nodus.models.currency import Currency
@@ -41,7 +42,8 @@ class ValueAdjustmentRepository(Repository):
         self, account_id: int | None = None, start: date | None = None, end: date | None = None
     ) -> list[ValueAdjustment]:
         """Adjustments, oldest first, of one account or all, within the days given."""
-        conditions, params = [], []
+        conditions: list[str] = []
+        params: list[Any] = []
         if account_id is not None:
             conditions.append("v.account_id = ?")
             params.append(account_id)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import builtins
 import dataclasses
 import sqlite3
 from datetime import date
@@ -86,12 +87,12 @@ class TransactionRepository(Repository):
         sql = f"SELECT MIN(t.occurred_on), MAX(t.occurred_on) {_FROM}"
         if conditions:
             sql += " WHERE " + " AND ".join(conditions)
-        first, last = self._fetch_one(sql, params)
+        first, last = self._fetch_row(sql, params)
         if first is None:
             return None
         return date.fromisoformat(first), date.fromisoformat(last)
 
-    def list_refunds_of(self, expense_id: int) -> list[Transaction]:
+    def list_refunds_of(self, expense_id: int) -> builtins.list[Transaction]:
         """The refunds of ``expense_id``, newest first."""
         rows = self._fetch_all(
             f"{_SELECT} WHERE t.refund_of_id = ? ORDER BY t.occurred_on DESC, t.id DESC",
@@ -99,7 +100,7 @@ class TransactionRepository(Repository):
         )
         return [self._from_row(row) for row in rows]
 
-    def refund_totals(self) -> dict[int, list[Money]]:
+    def refund_totals(self) -> dict[int, builtins.list[Money]]:
         """What has been refunded of each refunded expense, one amount per currency."""
         rows = self._fetch_all(
             "SELECT t.refund_of_id, a.currency, SUM(t.amount_cents) AS cents"
@@ -129,7 +130,7 @@ class TransactionRepository(Repository):
         self._execute("DELETE FROM transactions WHERE installment_plan_id = ?", (plan_id,))
 
     @staticmethod
-    def _where(criteria: TransactionFilter) -> tuple[list[str], list]:
+    def _where(criteria: TransactionFilter) -> tuple[builtins.list[str], builtins.list]:
         conditions: list[str] = []
         params: list = []
         for attribute, condition in _MATCHES:
