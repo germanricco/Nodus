@@ -3,6 +3,7 @@ can be found by any spelling, deleted with what points to them, and merged into 
 
 from __future__ import annotations
 
+from abc import ABC, abstractmethod
 from typing import Any, Generic, Protocol, TypeVar
 
 from nodus.database.database import Database
@@ -26,7 +27,7 @@ class NamedRecord(Protocol):
 R = TypeVar("R", bound=NamedRecord)
 
 
-class NamedRecordService(Generic[R]):
+class NamedRecordService(ABC, Generic[R]):
     """The common part of the payee and tag services. A subclass names its texts and says
     how many movements a deletion touches (``_affected``)."""
 
@@ -57,15 +58,17 @@ class NamedRecordService(Generic[R]):
                 self._records.delete(record_id)
         return count
 
+    @abstractmethod
     def merge_many(self, source_ids: list[int], target_id: int) -> None:
-        raise NotImplementedError
+        """Moves what points to ``source_ids`` onto ``target_id`` and deletes them."""
 
     def _sorted(self) -> list[R]:
         """Every record in alphabetical order."""
         return sorted(self._records.list(), key=lambda r: name_sort_key(r.name))
 
+    @abstractmethod
     def _affected(self, record_ids: list[int]) -> int:
-        raise NotImplementedError
+        """How many movements point to any of ``record_ids``."""
 
     def _merge_parties(self, source_ids: list[int], target_id: int) -> tuple[list[R], R]:
         """The records to merge, the target left out, and the target; both must exist."""
