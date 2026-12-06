@@ -38,24 +38,28 @@ def launched() -> list[list[str]]:
 
 
 @pytest.fixture
-def nodus_app(qapp, tmp_path, launched) -> NodusApp:
-    """A ``NodusApp`` over ``tmp_path``, on the tests' QApplication: there can be one.
-    What it launches lands in ``launched`` instead of starting."""
-    nodus = NodusApp.__new__(NodusApp)
-    nodus._qt_app = qapp
-    nodus._paths = AppPaths(tmp_path / "Nodus")
-    nodus._smoke_test = None
-    nodus._qt_language = SimpleNamespace(apply=lambda language: None)
-    nodus._argv = ["nodus"]
-    nodus._launch = launched.append
-    return nodus
+def paths(tmp_path) -> AppPaths:
+    return AppPaths(tmp_path / "Nodus")
 
 
-def log_text(nodus: NodusApp) -> str:
-    return (nodus._paths.logs_dir / "nodus.log").read_text(encoding="utf-8")
+def nodus_over(qapp, paths: AppPaths, launch) -> NodusApp:
+    """A ``NodusApp`` over ``paths``, on the tests' QApplication: there can be one.
+    ``launch`` receives what it would start."""
+    no_qt_texts = SimpleNamespace(apply=lambda language: None)
+    return NodusApp(["nodus"], launch, paths=paths, qt_app=qapp, qt_language=no_qt_texts)
 
 
-def test_data_that_cannot_be_opened_is_told_and_logged(nodus_app, monkeypatch):
+@pytest.fixture
+def nodus_app(qapp, paths, launched) -> NodusApp:
+    """What it launches lands in ``launched`` instead of starting."""
+    return nodus_over(qapp, paths, launched.append)
+
+
+def log_text(paths: AppPaths) -> str:
+    return (paths.logs_dir / "nodus.log").read_text(encoding="utf-8")
+
+
+def test_data_that_cannot_be_opened_is_told_and_logged(nodus_app, paths, monkeypatch):
     errors = []
 
     def locked(path):
@@ -66,14 +70,14 @@ def test_data_that_cannot_be_opened_is_told_and_logged(nodus_app, monkeypatch):
 
     assert nodus_app.run() == 1
     assert errors[0][2] == OPEN_FAILED
-    text = log_text(nodus_app)
+    text = log_text(paths)
     assert "The data could not be opened" in text
     assert "database is locked" in text
-    assert str(nodus_app._paths.data_dir) not in text
+    assert str(paths.data_dir) not in text
     assert text.rstrip().endswith("Closed")
 
 
-def test_a_failure_before_the_window_shows_the_error_dialog(nodus_app, monkeypatch):
+def test_a_failure_before_the_window_shows_the_error_dialog(nodus_app, paths, monkeypatch):
     shown = []
 
     def broken(*_args):
@@ -86,38 +90,40 @@ def test_a_failure_before_the_window_shows_the_error_dialog(nodus_app, monkeypat
 
     assert nodus_app.run() == 1
     assert len(shown) == 1
-    assert "RuntimeError: could not start" in log_text(nodus_app)
+    assert "RuntimeError: could not start" in log_text(paths)
 
 
-def test_the_log_starts_with_the_version_and_follows_the_data_folder(nodus_app, monkeypatch):
+def test_the_log_starts_with_the_version_and_follows_the_data_folder(nodus_app, paths, monkeypatch):
     monkeypatch.setattr(app.Database, "open", lambda path: (_ for _ in ()).throw(DatabaseError()))
     monkeypatch.setattr(app, "user_error", lambda *args: None)
     nodus_app.run()
 
-    first_line = log_text(nodus_app).splitlines()[0]
+    first_line = log_text(paths).splitlines()[0]
     assert "Starting: Nodus " in first_line
 
 
 class Opened:
     """What a run got to open, in place of the window and its event loop."""
 
-    def __init__(self, nodus: NodusApp, monkeypatch) -> None:
+    def __init__(self, nodus: NodusApp, qapp, monkeypatch) -> None:
         self.services = None
         self.accounts: list[str] = []  # read while the data is open
         self.dialogs: list[UserErrorDialog] = []
         self.answer = QDialog.DialogCode.Accepted
+        self.window: MainWindowStandIn | None = None
 
         def open_window(services):
             self.services = services
             self.accounts = [account.name for account in services.accounts.list_accounts()]
-            nodus._window = MainWindowStandIn()
+            self.window = MainWindowStandIn()
+            return self.window
 
         def answer(dialog):
             self.dialogs.append(dialog)
             return self.answer
 
         monkeypatch.setattr(nodus, "_open_window", open_window)
-        monkeypatch.setattr(nodus, "_qt_app", SimpleNamespace(exec=lambda: 0))
+        monkeypatch.setattr(qapp, "exec", lambda: 0)
         monkeypatch.setattr(user_error_module.UserErrorDialog, "exec", answer)
 
 
@@ -130,8 +136,8 @@ class MainWindowStandIn:
 
 
 @pytest.fixture
-def opened(nodus_app, monkeypatch) -> Opened:
-    return Opened(nodus_app, monkeypatch)
+def opened(nodus_app, qapp, monkeypatch) -> Opened:
+    return Opened(nodus_app, qapp, monkeypatch)
 
 
 def save_copy(paths: AppPaths, name: str, account: str) -> Path:
@@ -148,8 +154,7 @@ def damage(paths: AppPaths) -> bytes:
     return paths.database_path.read_bytes()
 
 
-def test_damaged_data_comes_back_from_the_newest_copy(nodus_app, opened):
-    paths = nodus_app._paths
+def test_damaged_data_comes_back_from_the_newest_copy(nodus_app, paths, opened):
     paths.ensure_data_dir()
     old = save_copy(paths, "nodus-2026-11-15.db", "Vieja")
     os.utime(old, (1_000_000, 1_000_000))
@@ -164,8 +169,7 @@ def test_damaged_data_comes_back_from_the_newest_copy(nodus_app, opened):
     assert aside[0].read_bytes() == damaged_bytes
 
 
-def test_declining_the_copy_leaves_the_damaged_data_untouched(nodus_app, opened):
-    paths = nodus_app._paths
+def test_declining_the_copy_leaves_the_damaged_data_untouched(nodus_app, paths, opened):
     paths.ensure_data_dir()
     save_copy(paths, "nodus-2026-11-16.db", "Nueva")
     damaged_bytes = damage(paths)
@@ -176,8 +180,7 @@ def test_declining_the_copy_leaves_the_damaged_data_untouched(nodus_app, opened)
     assert opened.services is None
 
 
-def test_damaged_data_without_copies_says_where_to_put_one(nodus_app, opened):
-    paths = nodus_app._paths
+def test_damaged_data_without_copies_says_where_to_put_one(nodus_app, paths, opened):
     paths.ensure_data_dir()
     damage(paths)
 
@@ -185,8 +188,7 @@ def test_damaged_data_without_copies_says_where_to_put_one(nodus_app, opened):
     assert str(paths.backups_dir) in opened.dialogs[0].how_label.text()
 
 
-def test_data_from_a_newer_nodus_offers_the_download(nodus_app, opened, monkeypatch):
-    paths = nodus_app._paths
+def test_data_from_a_newer_nodus_offers_the_download(nodus_app, paths, opened, monkeypatch):
     paths.ensure_data_dir()
     Database.open(paths.database_path).close()
     raw = sqlite3.connect(paths.database_path)
@@ -213,9 +215,9 @@ def test_a_failed_update_of_the_data_offers_the_report(nodus_app, opened, monkey
     assert opened.dialogs[0].what_label.text() == UPDATE_FAILED
 
 
-def test_opening_nodus_again_brings_the_open_one_forward(nodus_app, opened, qtbot):
-    nodus_app._paths.ensure_data_dir()
-    first = SingleInstance(nodus_app._paths.data_dir)
+def test_opening_nodus_again_brings_the_open_one_forward(nodus_app, paths, opened, qtbot):
+    paths.ensure_data_dir()
+    first = SingleInstance(paths.data_dir)
     assert first.acquire()
     try:
         with qtbot.waitSignal(first.show_requested, timeout=2000):
@@ -223,20 +225,20 @@ def test_opening_nodus_again_brings_the_open_one_forward(nodus_app, opened, qtbo
     finally:
         first.release()
     assert opened.services is None
-    assert not (nodus_app._paths.logs_dir / "nodus.log").exists()
+    assert not (paths.logs_dir / "nodus.log").exists()
 
 
-def test_the_open_one_comes_forward_when_asked(nodus_app, opened, qtbot):
-    nodus_app._qt_app = SimpleNamespace(exec=lambda: ask_again(nodus_app, qtbot))
+def test_the_open_one_comes_forward_when_asked(nodus_app, opened, paths, qapp, qtbot, monkeypatch):
+    monkeypatch.setattr(qapp, "exec", lambda: ask_again(paths, opened, qtbot))
 
     assert nodus_app.run() == 0
-    assert nodus_app._window.brought_forward == 1
+    assert opened.window.brought_forward == 1
 
 
-def ask_again(nodus: NodusApp, qtbot) -> int:
+def ask_again(paths: AppPaths, opened: Opened, qtbot) -> int:
     """Opens Nodus a second time while the first is running, as the user would."""
-    SingleInstance(nodus._paths.data_dir).ask_first_to_show()
-    qtbot.waitUntil(lambda: nodus._window.brought_forward == 1)
+    SingleInstance(paths.data_dir).ask_first_to_show()
+    qtbot.waitUntil(lambda: opened.window.brought_forward == 1)
     return 0
 
 
@@ -248,7 +250,7 @@ def saved_language(paths: AppPaths):
         database.close()
 
 
-def test_new_data_speaks_the_system_language_and_keeps_it(nodus_app, opened, monkeypatch):
+def test_new_data_speaks_the_system_language_and_keeps_it(nodus_app, paths, opened, monkeypatch):
     """A first start on an English Windows opens in English, with its categories in
     English, and saves the choice so it never changes by itself."""
     monkeypatch.setattr(app, "system_language", lambda: Language.ENGLISH)
@@ -258,34 +260,34 @@ def test_new_data_speaks_the_system_language_and_keeps_it(nodus_app, opened, mon
         "_open_window",
         lambda services: (
             names.extend(c.name for c in services.categories.list_categories())
-            or setattr(nodus_app, "_window", MainWindowStandIn())
+            or MainWindowStandIn()
         ),
     )
 
     assert nodus_app.run() == 0
     assert current_language() is Language.ENGLISH
     assert "Groceries" in names
-    assert saved_language(nodus_app._paths) is Language.ENGLISH
+    assert saved_language(paths) is Language.ENGLISH
 
 
-def test_data_from_before_languages_stays_in_spanish(nodus_app, opened, monkeypatch):
+def test_data_from_before_languages_stays_in_spanish(nodus_app, paths, opened, monkeypatch):
     """Whoever used Nodus before it spoke English keeps it in Spanish, whatever the
     system speaks."""
-    nodus_app._paths.ensure_data_dir()
-    Database.open(nodus_app._paths.database_path).close()
+    paths.ensure_data_dir()
+    Database.open(paths.database_path).close()
     monkeypatch.setattr(app, "system_language", lambda: Language.ENGLISH)
 
     assert nodus_app.run() == 0
     assert current_language() is Language.SPANISH
-    assert saved_language(nodus_app._paths) is Language.SPANISH
+    assert saved_language(paths) is Language.SPANISH
 
 
 def test_asking_for_a_restart_opens_nodus_again_once_the_data_is_free(
-    nodus_app, launched, monkeypatch
+    qapp, paths, launched, monkeypatch
 ):
     """The new Nodus starts only after this one let go of the data, or it would find
     another Nodus open and just bring it forward."""
-    data_dir = nodus_app._paths.data_dir
+    data_dir = paths.data_dir
     free_when_launched: list[bool] = []
 
     def launch(command: list[str]) -> None:
@@ -294,7 +296,7 @@ def test_asking_for_a_restart_opens_nodus_again_once_the_data_is_free(
         other.release()
         launched.append(command)
 
-    nodus_app._launch = launch
+    nodus_app = nodus_over(qapp, paths, launch)
     monkeypatch.setattr(nodus_app, "_open_and_run", lambda reporter, instance: RESTART_EXIT_CODE)
 
     assert nodus_app.run() == 0

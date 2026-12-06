@@ -77,13 +77,24 @@ class NodusApp:
     APPLICATION_NAME = APP_NAME
 
     def __init__(
-        self, argv: list[str], launch: Callable[[list[str]], None] = launch_detached
+        self,
+        argv: list[str],
+        launch: Callable[[list[str]], None] = launch_detached,
+        *,
+        paths: AppPaths | None = None,
+        qt_app: QApplication | None = None,
+        qt_language: QtLanguage | None = None,
     ) -> None:
-        # Must be set before AppPaths, which derives the data folder from it.
-        QApplication.setApplicationName(self.APPLICATION_NAME)
-        self._qt_app = QApplication(argv)
-        self._qt_app.setWindowIcon(app_icon())
-        self._qt_language = QtLanguage(self._qt_app)
+        """``launch`` starts a new Nodus after a restart. A caller that already has a Qt
+        application, its language or a data folder hands them in; otherwise Nodus makes
+        its own, the data folder as the environment says."""
+        if qt_app is None:
+            # Must be set before AppPaths, which derives the data folder from it.
+            QApplication.setApplicationName(self.APPLICATION_NAME)
+            qt_app = QApplication(argv)
+            qt_app.setWindowIcon(app_icon())
+        self._qt_app = qt_app
+        self._qt_language = qt_language or QtLanguage(qt_app)
         # Until the data says otherwise: the dialogs before it opens speak the system's.
         self._speak(system_language())
         self._argv = argv
@@ -91,8 +102,9 @@ class NodusApp:
         self._set_taskbar_identity()
         # ``--smoke-test`` checks the built program, over a data folder of its own.
         self._smoke_test = SmokeTest() if SMOKE_TEST_FLAG in argv else None
-        self._paths = self._smoke_test.paths if self._smoke_test else AppPaths.from_environment()
-        self._window: MainWindow | None = None
+        if paths is None:
+            paths = self._smoke_test.paths if self._smoke_test else AppPaths.from_environment()
+        self._paths = paths
 
     def run(self) -> int:
         """Runs the event loop and returns the process exit code.
@@ -154,13 +166,12 @@ class NodusApp:
         try:
             try:
                 self._speak_the_data_language(database)
-                self._open_window(Services.create(database, self._paths.backups_dir))
+                window = self._open_window(Services.create(database, self._paths.backups_dir))
             except Exception as error:  # noqa: BLE001 - shown instead of a silent exit
                 logger.error("Nodus could not start", exc_info=error)
                 reporter.show(error)
                 return 1
-            assert self._window is not None
-            instance.show_requested.connect(self._window.bring_to_front)
+            instance.show_requested.connect(window.bring_to_front)
             return self._qt_app.exec()
         finally:
             database.close()
@@ -226,7 +237,7 @@ class NodusApp:
     def _tell_open_failed(self, error: Exception) -> None:
         user_error(None, self.APPLICATION_NAME, _(OPEN_FAILED), _(OPEN_FAILED_HOW), str(error))
 
-    def _open_window(self, services: Services) -> None:
+    def _open_window(self, services: Services) -> MainWindow:
         """Tidies the data up, opens the window and starts what runs behind it."""
         services.backups.create_if_due(date.today())
         if self._smoke_test is None:  # Windows' start-up entry is the real program's
@@ -235,16 +246,17 @@ class NodusApp:
         set_reduced_motion(services.settings.reduce_motion())
         theme_mode = ThemeMode.from_setting(services.settings.theme_preference())
         theme_manager = ThemeManager(self._qt_app, theme_mode)
-        self._window = window = MainWindow(services, EventBus(), theme_manager)
+        window = MainWindow(services, EventBus(), theme_manager)
         window.show()
         if self._smoke_test is not None:
             smoke_test, app = self._smoke_test, self._qt_app
             QTimer.singleShot(0, lambda: smoke_test.finish(app, window))
-            return  # nothing from the internet, no dialogs nobody would answer
+            return window  # nothing from the internet, no dialogs nobody would answer
         window.check_for_updates()
         window.update_exchange_rate()
         # Once the window has painted, so the news appear over it, not before it.
         QTimer.singleShot(0, window.show_unseen_news)
+        return window
 
     @staticmethod
     def _set_taskbar_identity() -> None:
