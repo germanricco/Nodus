@@ -27,6 +27,7 @@ from nodus.services.errors import Field, ValidationError
 from nodus.services.transactions.transaction_service import TransactionDraft
 from nodus.services.transactions.transfer_service import TransferDraft
 from nodus.ui.dialogs.account_fields import required_account, selectable_accounts
+from nodus.ui.dialogs.balance_hint import BalanceHint
 from nodus.ui.dialogs.form_dialog import (
     ACCOUNT_PLACEHOLDER,
     CATEGORY_PLACEHOLDER,
@@ -151,8 +152,8 @@ class TransactionDialog(FormDialog):
         self.to_account_input = AccountComboBox()
         self.to_account_input.set_placeholder(_(ACCOUNT_PLACEHOLDER))
         # Each account's balance today and how it ends up, at the moment of choosing it.
-        self.account_balance = hint_label()
-        self.to_account_balance = hint_label()
+        self.account_balance = BalanceHint(services.accounts, services.settings)
+        self.to_account_balance = BalanceHint(services.accounts, services.settings)
         # The amount stays where a payment is thought (account, installments, amount), but
         # it is the figure of the form, and the cursor starts in it.
         self.amount_input = AmountInput(HOME_CURRENCY, prominent=True)
@@ -237,8 +238,8 @@ class TransactionDialog(FormDialog):
         self.mode_input.changed.connect(self._update_mode)
         self.account_input.currentIndexChanged.connect(self._update_currencies)
         self.to_account_input.currentIndexChanged.connect(self._update_currencies)
-        self.amount_input.line_edit.textChanged.connect(self._update_rate_hint)
-        self.amount_in_input.line_edit.textChanged.connect(self._update_rate_hint)
+        self.amount_input.changed.connect(self._update_rate_hint)
+        self.amount_in_input.changed.connect(self._update_rate_hint)
         self.payee_input.payee_chosen.connect(self._suggest_category)
         self.category_input.activated.connect(self._category_chosen)
         self.category_input.currentIndexChanged.connect(self._update_refund_row)
@@ -247,13 +248,13 @@ class TransactionDialog(FormDialog):
         if self._transaction is None:
             # What was saved stays said until the next one is begun.
             self.amount_input.line_edit.textEdited.connect(self.added_label.hide)
-        self.amount_input.line_edit.textChanged.connect(self._update_installments)
+        self.amount_input.changed.connect(self._update_installments)
         self.date_input.dateChanged.connect(self._update_installments)
         for signal in (
             self.account_input.currentIndexChanged,
             self.to_account_input.currentIndexChanged,
-            self.amount_input.line_edit.textChanged,
-            self.amount_in_input.line_edit.textChanged,
+            self.amount_input.changed,
+            self.amount_in_input.changed,
             self.installment_fields.changed,
             self.date_input.dateChanged,
         ):
@@ -493,41 +494,23 @@ class TransactionDialog(FormDialog):
         self.set_label(
             self.date_input, _(FIRST_INSTALLMENT_LABEL) if in_installments else _("Fecha")
         )
-        try:
-            amount = self.amount_input.money()
-        except ValidationError:
-            amount = None
+        amount = self.amount_input.money_so_far()
         hint = fields.hint_text(amount, self.date_input.day()) if in_installments else None
         self.installments_hint.setText(hint or "")
         self.installments_hint.setVisible(hint is not None)
 
     def _update_balances(self) -> None:
-        """«Saldo: $ 848.460,85 → $ 823.560,85» under each account: today's balance, the
-        one the bank shows, and how it ends up with what is typed; «quedará» when part
-        of the movement is still to come. When nothing changes, as when editing without
-        touching the amount, the balance is said once."""
+        """The balance under each account shown, with what the typed movement does to it."""
         outgoing, incoming = self._balance_changes()
         rows = (
             (self.account_row, self.account_input, self.account_balance, outgoing),
             (self.to_account_row, self.to_account_input, self.to_account_balance, incoming),
         )
-        hidden = self._services.settings.amounts_hidden()
-        for row, field, label, change in rows:
+        for row, field, hint, change in rows:
             account = field.current_account()
-            label.setVisible(account is not None and self.form.isRowVisible(row))
-            if account is None or label.isHidden():
-                continue
-            preview = self._services.accounts.balance_preview(
-                saved_id(account), change or Money.zero(account.currency), self._replaced
-            )
-            now = unbroken(amount_text(preview.now, hidden))
-            after = unbroken(amount_text(preview.after, hidden))
-            if change is None or preview.after == preview.now:
-                label.setText(_("Saldo: {now}").format(now=now))
-            elif self._still_to_come():
-                label.setText(_("Saldo: {now} → quedará {after}").format(now=now, after=after))
-            else:
-                label.setText(_("Saldo: {now} → {after}").format(now=now, after=after))
+            hint.setVisible(account is not None and self.form.isRowVisible(row))
+            if account is not None and not hint.isHidden():
+                hint.show_change(account, change, self._replaced, self._still_to_come())
 
     def _balance_changes(self) -> tuple[Money | None, Money | None]:
         """What the typed movement does to its account and, in a transfer, to the one it
@@ -562,7 +545,7 @@ class TransactionDialog(FormDialog):
         """Saves, and clears what changes from one movement to the next; the mode, the
         account and the day stay, as in a card statement or a day's receipts."""
         mode = self.mode_input.index()
-        amount = self.amount_input.money() if self.amount_input.line_edit.text() else None
+        amount = None if self.amount_input.is_empty() else self.amount_input.money()
         if not self.submit():
             return
         hidden = self._services.settings.amounts_hidden()
@@ -616,10 +599,8 @@ class TransactionDialog(FormDialog):
         self.form.setRowVisible(self.rate_hint, rate is not None)
 
     def _implied_rate(self) -> ImpliedRate | None:
-        try:
-            return implied_rate(self.amount_input.money(), self.amount_in_input.money())
-        except ValidationError:
-            return None
+        out, arrives = self.amount_input.money_so_far(), self.amount_in_input.money_so_far()
+        return None if out is None or arrives is None else implied_rate(out, arrives)
 
     # Saving
 

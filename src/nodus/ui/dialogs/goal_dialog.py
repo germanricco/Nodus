@@ -229,10 +229,10 @@ class GoalDialog(FormDialog):
                 row.check.setChecked(True)
         for row in self.shares_input.rows:
             row.check.toggled.connect(partial(self._suggest_if_ticked, row))
-        self.target_input.line_edit.textChanged.connect(self._suggest_again)
+        self.target_input.changed.connect(self._suggest_again)
         self.currency_input.currentIndexChanged.connect(self._suggest_again)
         for signal in (
-            self.target_input.line_edit.textChanged,
+            self.target_input.changed,
             self.currency_input.currentIndexChanged,
             self.dated_input.toggled,
             self.date_input.dateChanged,

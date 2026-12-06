@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 
+from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QGridLayout, QLabel, QLineEdit, QSizePolicy, QWidget
 
 from nodus.i18n import _
@@ -30,6 +31,8 @@ class AmountInput(QWidget):
     still be fixed. One with something missing shows nothing until it is saved, when
     ``money`` says what is missing, as for any amount that is not one."""
 
+    changed = Signal()  # its text changed, typed or set
+
     def __init__(
         self, currency: Currency, parent: QWidget | None = None, prominent: bool = False
     ) -> None:
@@ -55,6 +58,7 @@ class AmountInput(QWidget):
         self._zero_hint = ""
         self.set_currency(currency)
         self.line_edit.textChanged.connect(self._show_result)
+        self.line_edit.textChanged.connect(self.changed)
 
     def keep_room(self) -> None:
         """Keeps the field wide enough for a large amount, «9.999.999,99», in the font
@@ -77,12 +81,25 @@ class AmountInput(QWidget):
         """The typed amount; an empty field counts as zero. Raises ``InputError`` about
         this field when the text is not an amount."""
         text = self.line_edit.text()
-        if not text.strip():
+        if self.is_empty():
             return Money.zero(self._currency)
         try:
             return parse_amount(text, self._currency)
         except AmountTextError as error:
             raise InputError(str(error), self) from error  # user-text: parse_amount's own
+
+    def is_empty(self) -> bool:
+        """Nothing typed: ``money`` reads it as zero, but nothing was said."""
+        return not self.line_edit.text().strip()
+
+    def money_so_far(self) -> Money | None:
+        """The amount while it is being typed, for what follows the typing (a hint, a
+        preview): None while the text is not an amount yet. Saving reads ``money``,
+        which says what is wrong."""
+        try:
+            return self.money()
+        except InputError:
+            return None
 
     def _show_result(self) -> None:
         """«= $ 3.800,00» under a calculation that adds up; nothing under a plain amount

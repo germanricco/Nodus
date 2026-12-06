@@ -41,3 +41,39 @@ def test_empty_amount_is_zero(qtbot):
     qtbot.addWidget(field)
 
     assert field.money() == ars("0")
+
+
+def test_the_field_says_when_its_text_changes(qtbot):
+    field = AmountInput(Currency.ARS)
+    qtbot.addWidget(field)
+
+    with qtbot.waitSignal(field.changed):
+        qtbot.keyClicks(field.line_edit, "5")
+
+
+def test_an_empty_field_is_told_apart_from_a_zero(qtbot):
+    field = AmountInput(Currency.ARS)
+    qtbot.addWidget(field)
+    assert field.is_empty()
+
+    field.line_edit.setText("  ")
+    assert field.is_empty()
+
+    field.line_edit.setText("0")
+    assert not field.is_empty()
+
+
+def test_while_typing_an_amount_that_is_not_one_yet_reads_as_none(qtbot):
+    """What follows the typing (hints, previews) waits for an amount; only saving says
+    what is wrong with it."""
+    field = AmountInput(Currency.ARS)
+    qtbot.addWidget(field)
+
+    field.line_edit.setText("1.500+")
+    assert field.money_so_far() is None
+
+    field.line_edit.setText("1.500+500")
+    assert field.money_so_far() == ars("2000")
+
+    field.line_edit.setText("")
+    assert field.money_so_far() == ars("0")

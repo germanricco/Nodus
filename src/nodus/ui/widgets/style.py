@@ -152,9 +152,14 @@ def hint_label(text: str = "", wrap: bool = True) -> QLabel:
     """A small line that explains a field or a figure next to it. A long one wraps, so it
     never widens its dialog; ``wrap`` off keeps on one line one that sits beside a figure."""
     label = QLabel(text)
+    style_as_hint(label, wrap)
+    return label
+
+
+def style_as_hint(label: QLabel, wrap: bool = True) -> None:
+    """Gives ``label`` the look of ``hint_label``, for a label class of its own."""
     label.setObjectName("FieldHint")
     label.setWordWrap(wrap)
-    return label
 
 
 def scrolling(widget: QWidget, horizontal: bool = True) -> QScrollArea:

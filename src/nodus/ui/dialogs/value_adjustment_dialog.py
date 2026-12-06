@@ -11,7 +11,7 @@ from nodus.models.account import Account
 from nodus.models.identity import saved_id
 from nodus.models.money import Money
 from nodus.services.container import Services
-from nodus.services.errors import Field, ValidationError
+from nodus.services.errors import Field
 from nodus.ui.dialogs.form_dialog import TYPE_AMOUNT, FormDialog
 from nodus.ui.event_bus import EventBus
 from nodus.ui.text.formatting import format_date, signed
@@ -67,7 +67,7 @@ class ValueAdjustmentDialog(FormDialog):
         self._add_undo_row()
 
         self.date_input.dateChanged.connect(self._show_balance)
-        self.value_input.line_edit.textChanged.connect(self._show_difference)
+        self.value_input.changed.connect(self._show_difference)
         self._show_balance()
 
     def missing(self) -> dict[QWidget, str]:
@@ -106,16 +106,16 @@ class ValueAdjustmentDialog(FormDialog):
     def _show_balance(self) -> None:
         balance = self._balance()
         self.balance_label.setText(balance.format())
-        if not self.value_input.line_edit.text():
+        if self.value_input.is_empty():
             self.value_input.set_money(balance)
         self._show_difference()
 
     def _show_difference(self) -> None:
-        try:
-            difference = self.value_input.money() - self._balance()
-        except ValidationError:
+        value = self.value_input.money_so_far()
+        if value is None:
             self.difference_label.setText("")
             return
+        difference = value - self._balance()
         if difference.is_zero:
             self.difference_label.setText(_("Sin cambios"))
             set_style_property(self.difference_label, "tone", "neutral")
