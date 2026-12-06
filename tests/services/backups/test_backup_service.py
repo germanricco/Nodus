@@ -135,14 +135,14 @@ def test_restore_rejects_copies_from_a_newer_nodus(services, tmp_path):
         services.backups.restore(newer, NOW)
 
 
-def test_a_copy_from_an_older_nodus_is_updated_on_restore(services, pesos, tmp_path):
+def test_a_copy_from_an_older_nodus_is_updated_on_restore(services, database, pesos, tmp_path):
     older = tmp_path / "older.db"
     migrations = sorted(load_packaged_migrations(), key=lambda m: m.version)
     Database.open(older, migrations[:-1]).close()
 
     services.backups.restore(older, datetime(2026, 11, 5, 10))
 
-    assert services.transactions._database.schema_version == migrations[-1].version
+    assert database.schema_version == migrations[-1].version
     assert services.accounts.list_accounts() == []  # the copy's data, now in use
 
 

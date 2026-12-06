@@ -6,6 +6,7 @@ from decimal import Decimal
 import pytest
 from factories import ars, category_id, clp, expense_draft, income_draft, usd
 
+from nodus.database.repositories.transaction_repository import TransactionRepository
 from nodus.models.account import AccountType
 from nodus.models.currency import Currency
 from nodus.models.installment_plan import InstallmentPlan
@@ -29,8 +30,8 @@ def installments(services, plan_id):
     return sorted(found, key=lambda t: t.installment.number)
 
 
-def database_counts(services):
-    connection = services.transactions._database.connection
+def database_counts(database):
+    connection = database.connection
     plans = connection.execute("SELECT COUNT(*) FROM installment_plans").fetchone()[0]
     rows = connection.execute("SELECT COUNT(*) FROM transactions").fetchone()[0]
     return plans, rows
@@ -83,41 +84,42 @@ class TestCreate:
         ],
         ids=["income", "income-category"],
     )
-    def test_only_an_expense(self, services, pesos, make):
+    def test_only_an_expense(self, services, database, pesos, make):
         with pytest.raises(ValidationError):
             services.installments.create(make(services, pesos), SIX)
-        assert database_counts(services) == (0, 0)
+        assert database_counts(database) == (0, 0)
 
-    def test_an_archived_account_is_rejected(self, services, pesos):
+    def test_an_archived_account_is_rejected(self, services, database, pesos):
         services.accounts.set_archived(pesos.id, True)
 
         with pytest.raises(ValidationError):
             services.installments.create(draft(services, pesos), SIX)
-        assert database_counts(services) == (0, 0)
+        assert database_counts(database) == (0, 0)
 
-    def test_a_total_in_another_currency_than_the_account_is_rejected(self, services, pesos):
+    def test_a_total_in_another_currency_than_the_account_is_rejected(
+        self, services, database, pesos
+    ):
         with pytest.raises(ValidationError):
             services.installments.create(
                 draft(services, pesos), InstallmentPlan(None, 6, usd("600"), FIRST)
             )
-        assert database_counts(services) == (0, 0)
+        assert database_counts(database) == (0, 0)
 
-    def test_all_or_nothing_when_saving_fails_halfway(self, services, pesos, monkeypatch):
-        repository = services.transactions._transactions  # noqa: SLF001
-        add = repository.add
+    def test_all_or_nothing_when_saving_fails_halfway(self, services, database, pesos, monkeypatch):
+        add = TransactionRepository.add
         calls = []
 
-        def failing_add(transaction):
+        def failing_add(repository, transaction):
             calls.append(transaction)
             if len(calls) == 4:
                 raise RuntimeError("disk full")
-            return add(transaction)
+            return add(repository, transaction)
 
-        monkeypatch.setattr(repository, "add", failing_add)
+        monkeypatch.setattr(TransactionRepository, "add", failing_add)
 
         with pytest.raises(RuntimeError):
             services.installments.create(draft(services, pesos), SIX)
-        assert database_counts(services) == (0, 0)
+        assert database_counts(database) == (0, 0)
 
 
 class TestUpdate:
@@ -131,7 +133,7 @@ class TestUpdate:
         assert {t.note for t in saved} == {"Heladera No Frost"}
         assert [t.id for t in saved][0] == first.id  # ids are kept
 
-    def test_more_and_fewer_installments(self, services, pesos, purchase):
+    def test_more_and_fewer_installments(self, services, database, pesos, purchase):
         first = installments(services, purchase.id)[0]
 
         services.installments.update(
@@ -145,9 +147,11 @@ class TestUpdate:
         saved = installments(services, purchase.id)
         assert [t.installment.label for t in saved][-1] == "12/12"
         assert sum((t.amount for t in saved), ars("0")) == ars("75000")
-        assert database_counts(services) == (1, 12)
+        assert database_counts(database) == (1, 12)
 
-    def test_one_installment_makes_it_a_single_expense_again(self, services, pesos, purchase):
+    def test_one_installment_makes_it_a_single_expense_again(
+        self, services, database, pesos, purchase
+    ):
         first = installments(services, purchase.id)[0]
 
         services.installments.update(first.id, draft(services, pesos), None)
@@ -155,9 +159,9 @@ class TestUpdate:
         single = services.transactions.get(first.id)
         assert single.installment is None
         assert single.amount == ars("75000")
-        assert database_counts(services) == (0, 1)
+        assert database_counts(database) == (0, 1)
 
-    def test_a_single_expense_becomes_the_first_installment(self, services, pesos):
+    def test_a_single_expense_becomes_the_first_installment(self, services, database, pesos):
         single = services.transactions.create(draft(services, pesos))
 
         services.installments.update(single.id, draft(services, pesos), SIX)
@@ -165,7 +169,7 @@ class TestUpdate:
         converted = services.transactions.get(single.id)
         assert converted.installment.label == "1/6"
         assert converted.amount == ars("12500")
-        assert database_counts(services) == (1, 6)
+        assert database_counts(database) == (1, 6)
 
     def test_an_account_in_another_currency_fails_without_changing_anything(
         self, services, pesos, dollars, purchase
@@ -206,7 +210,9 @@ class TestUpdate:
 
         assert services.transactions.get(refund.id).refund_of_id == single.id
 
-    def test_a_refund_larger_than_the_first_installment_is_rejected(self, services, pesos):
+    def test_a_refund_larger_than_the_first_installment_is_rejected(
+        self, services, database, pesos
+    ):
         single = services.transactions.create(draft(services, pesos))
         services.transactions.create(
             income_draft(
@@ -219,7 +225,7 @@ class TestUpdate:
         with pytest.raises(ValidationError):
             services.installments.update(single.id, draft(services, pesos), SIX)
         assert services.transactions.get(single.id).installment is None
-        assert database_counts(services) == (0, 2)
+        assert database_counts(database) == (0, 2)
 
 
 class TestPayingOff:
@@ -247,25 +253,27 @@ class TestPayingOff:
 
 
 class TestDelete:
-    def test_deleting_one_installment_deletes_the_purchase(self, services, pesos, purchase):
+    def test_deleting_one_installment_deletes_the_purchase(
+        self, services, database, pesos, purchase
+    ):
         services.transactions.delete_many([installments(services, purchase.id)[3].id])
 
-        assert database_counts(services) == (0, 0)
+        assert database_counts(database) == (0, 0)
 
-    def test_two_installments_and_another_row_at_once(self, services, pesos, purchase):
+    def test_two_installments_and_another_row_at_once(self, services, database, pesos, purchase):
         other = services.transactions.create(expense_draft(services, pesos.id, ars("10"), FIRST))
         keep = services.transactions.create(expense_draft(services, pesos.id, ars("20"), FIRST))
         first, second = installments(services, purchase.id)[:2]
 
         services.transactions.delete_many([first.id, second.id, other.id])
 
-        assert database_counts(services) == (0, 1)
+        assert database_counts(database) == (0, 1)
         assert services.transactions.get(keep.id).amount == ars("20")
 
-    def test_deleting_the_account_leaves_no_plan_behind(self, services, pesos, purchase):
+    def test_deleting_the_account_leaves_no_plan_behind(self, services, database, pesos, purchase):
         services.accounts.delete(pesos.id)
 
-        assert database_counts(services) == (0, 0)
+        assert database_counts(database) == (0, 0)
 
     def test_deleting_the_purchase_leaves_its_refund_as_income(self, services, pesos, purchase):
         first = installments(services, purchase.id)[0]
@@ -357,33 +365,35 @@ def test_cash_account_works_too(services):
 
 
 class TestSave:
-    def test_a_new_movement_is_a_purchase_only_with_a_plan(self, services, pesos):
+    def test_a_new_movement_is_a_purchase_only_with_a_plan(self, services, database, pesos):
         services.installments.save(draft(services, pesos), SIX, None)
         services.installments.save(draft(services, pesos, note="Pan"), None, None)
 
-        assert database_counts(services) == (1, 7)
+        assert database_counts(database) == (1, 7)
 
-    def test_a_single_movement_given_a_plan_becomes_a_purchase(self, services, pesos):
+    def test_a_single_movement_given_a_plan_becomes_a_purchase(self, services, database, pesos):
         single = services.transactions.create(draft(services, pesos))
 
         services.installments.save(draft(services, pesos), SIX, single)
 
-        assert database_counts(services) == (1, 6)
+        assert database_counts(database) == (1, 6)
 
-    def test_an_installment_without_its_plan_becomes_one_movement(self, services, pesos, purchase):
+    def test_an_installment_without_its_plan_becomes_one_movement(
+        self, services, database, pesos, purchase
+    ):
         first = installments(services, purchase.id)[0]
 
         services.installments.save(draft(services, pesos), None, first)
 
-        assert database_counts(services) == (0, 1)
+        assert database_counts(database) == (0, 1)
 
-    def test_a_single_movement_is_edited_in_place(self, services, pesos):
+    def test_a_single_movement_is_edited_in_place(self, services, database, pesos):
         single = services.transactions.create(draft(services, pesos))
 
         services.installments.save(draft(services, pesos, note="Pan"), None, single)
 
         assert services.transactions.get(single.id).note == "Pan"
-        assert database_counts(services) == (0, 1)
+        assert database_counts(database) == (0, 1)
 
 
 class TestChileanPesos:
@@ -404,12 +414,12 @@ class TestChileanPesos:
 
         assert [t.amount for t in saved] == [clp("334"), clp("333"), clp("333")]
 
-    def test_a_purchase_split_with_cents_before_stays_as_it_was(self, services, chile):
+    def test_a_purchase_split_with_cents_before_stays_as_it_was(self, services, database, chile):
         """Data saved before the split was in whole pesos is read untouched, and saving the
         purchase again splits it in whole pesos."""
         plan = InstallmentPlan(None, 3, clp("1000"), FIRST)
         purchase = services.installments.create(self.chile_draft(services, chile), plan)
-        connection = services.transactions._database.connection
+        connection = database.connection
         for transaction, cents in zip(
             installments(services, purchase.id), (33_334, 33_333, 33_333), strict=True
         ):

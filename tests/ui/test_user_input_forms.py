@@ -286,14 +286,14 @@ KEYS = [
 
 
 @pytest.mark.parametrize("page_id", list(PageId), ids=lambda p: p.name.lower())
-def test_keys_on_every_page_without_anything_to_act_on(qtbot, window, world, page_id):
+def test_keys_on_every_page_without_anything_to_act_on(qtbot, window, services, world, page_id):
     """Keys a user presses on a page where they have nothing to do: no error, no change."""
     window.show_page(page_id)
-    before = window._services.transactions.list_transactions(TransactionFilter())
+    before = services.transactions.list_transactions(TransactionFilter())
     for key, modifiers in KEYS:
         target = QApplication.focusWidget() or window
         qtbot.keyClick(target, key, modifiers)
-    assert window._services.transactions.list_transactions(TransactionFilter()) == before
+    assert services.transactions.list_transactions(TransactionFilter()) == before
 
 
 def queries_to_build_transfers(services, database, count: int, account_id: int) -> int:

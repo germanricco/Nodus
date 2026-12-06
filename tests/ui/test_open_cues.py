@@ -45,9 +45,9 @@ def show(qtbot, window, page_id: PageId) -> None:
     QApplication.processEvents()
 
 
-def test_every_row_with_a_cue_opens_the_page_it_names(qtbot, window, services):
+def test_every_row_with_a_cue_opens_the_page_it_names(qtbot, window, event_bus, services):
     load_demo_data(services, date.today())
-    window._event_bus.emit_all()
+    event_bus.emit_all()
     opened = set()
     for page_id in PageId:
         show(qtbot, window, page_id)

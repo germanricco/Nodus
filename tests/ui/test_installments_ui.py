@@ -67,8 +67,8 @@ def all_transactions(services):
     return services.transactions.list_transactions(TransactionFilter())
 
 
-def plan_count(services) -> int:
-    connection = services.transactions._database.connection
+def plan_count(database) -> int:
+    connection = database.connection
     return connection.execute("SELECT COUNT(*) FROM installment_plans").fetchone()[0]
 
 
@@ -297,7 +297,7 @@ class TestDialog:
 
         assert {t.amount for t in all_transactions(services)} == {ars("13000")}
 
-    def test_one_installment_creates_no_plan(self, qtbot, services, event_bus, pesos):
+    def test_one_installment_creates_no_plan(self, qtbot, services, database, event_bus, pesos):
         dialog = transaction_dialog(qtbot, services, event_bus)
         fill(dialog, "75.000", 6)
         dialog.installment_fields.set_count(1)
@@ -307,11 +307,11 @@ class TestDialog:
         [saved] = all_transactions(services)
         assert saved.installment is None
         assert saved.amount == ars("75000")
-        assert plan_count(services) == 0
+        assert plan_count(database) == 0
 
     @pytest.mark.parametrize("mode", [INCOME_MODE, TRANSFER_MODE])
     def test_another_kind_ignores_the_installments_left_typed(
-        self, qtbot, services, event_bus, pesos, dollars, mode
+        self, qtbot, services, database, event_bus, pesos, dollars, mode
     ):
         dialog = transaction_dialog(qtbot, services, event_bus)
         fill(dialog, "75.000", 6)
@@ -328,7 +328,7 @@ class TestDialog:
         saved = all_transactions(services)
         assert saved, dialog.error_label.text()
         assert all(t.installment is None for t in saved)
-        assert plan_count(services) == 0
+        assert plan_count(database) == 0
         assert len(saved) == (2 if mode == TRANSFER_MODE else 1)
 
     def test_too_small_an_amount_keeps_the_dialog_open(self, qtbot, services, event_bus, pesos):
@@ -383,7 +383,7 @@ class TestDialog:
         assert sorted(all_transactions(services), key=lambda t: t.id) == before
 
     def test_down_to_one_installment_it_becomes_a_plain_expense(
-        self, qtbot, services, event_bus, heladera
+        self, qtbot, services, database, event_bus, heladera
     ):
         dialog = transaction_dialog(
             qtbot, services, event_bus, first_installment(services, heladera)
@@ -395,7 +395,7 @@ class TestDialog:
         [saved] = all_transactions(services)
         assert saved.installment is None
         assert saved.amount == ars("75000")
-        assert plan_count(services) == 0
+        assert plan_count(database) == 0
 
     def test_a_plain_expense_can_be_turned_into_installments(
         self, qtbot, services, event_bus, pesos
@@ -505,7 +505,7 @@ class TestTransactionsList:
         assert services.accounts.balance(pesos.id) == ars("87500")
 
     def test_the_warning_names_the_purchase_and_its_installments(
-        self, monkeypatch, services, heladera, page
+        self, monkeypatch, services, database, heladera, page
     ):
         warnings = []
         monkeypatch.setattr(
@@ -516,10 +516,10 @@ class TestTransactionsList:
 
         assert warnings == ["Se van a eliminar las 6 cuotas de «Heladera»."]
         assert all_transactions(services) == []
-        assert plan_count(services) == 0
+        assert plan_count(database) == 0
 
     def test_deleting_several_with_an_installment_says_its_purchase_goes(
-        self, monkeypatch, services, pesos, heladera, page
+        self, monkeypatch, services, event_bus, pesos, heladera, page
     ):
         services.transactions.create(expense_draft(services, pesos.id, ars("10"), TODAY))
         page.refresh()
@@ -532,9 +532,7 @@ class TestTransactionsList:
             next(i for i, d in enumerate(column(page, MOVEMENT)) if "/" not in d)
         )
 
-        transaction_actions.delete_transactions(
-            services, page.list_view._event_bus, [*items, plain], page
-        )
+        transaction_actions.delete_transactions(services, event_bus, [*items, plain], page)
 
         assert warnings[0].endswith(" Las cuotas se eliminan con toda su compra.")
         assert all_transactions(services) == []
@@ -577,7 +575,7 @@ class TestRecurring:
     def test_its_menu_is_the_one_of_the_list(self, recurring, heladera):
         recurring.refresh(TODAY)
 
-        actions = recurring.installment_rows[0].more_button._actions_for()
+        actions = recurring.installment_rows[0].more_button.actions_list()
         assert texts(actions) == [
             "Editar compra",
             "Adelantar las cuotas que faltan",

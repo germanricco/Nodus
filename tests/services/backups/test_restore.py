@@ -27,19 +27,19 @@ def account_names(services) -> list[str]:
     return [account.name for account in services.accounts.list_accounts()]
 
 
-def work_files(services) -> list[str]:
-    folder = services.transactions._database.path.parent
+def work_files(database) -> list[str]:
+    folder = database.path.parent
     return sorted(p.name for p in folder.iterdir() if p.name.startswith(restore.WORK_NAME))
 
 
-def test_a_whole_copy_replaces_the_data_and_leaves_no_work_file(services, copy):
+def test_a_whole_copy_replaces_the_data_and_leaves_no_work_file(services, database, copy):
     services.backups.restore(copy, NOW)
 
     assert account_names(services) == ["Banco"]
-    assert work_files(services) == []
+    assert work_files(database) == []
 
 
-def test_a_copy_missing_a_table_is_refused_and_the_data_stays(services, copy):
+def test_a_copy_missing_a_table_is_refused_and_the_data_stays(services, database, copy):
     connection = sqlite3.connect(copy)
     connection.execute("DROP TABLE goals")
     connection.commit()
@@ -49,7 +49,7 @@ def test_a_copy_missing_a_table_is_refused_and_the_data_stays(services, copy):
         services.backups.restore(copy, NOW)
 
     assert account_names(services) == ["Cambiado"]
-    assert work_files(services) == []
+    assert work_files(database) == []
 
 
 def test_a_copy_whose_rows_point_nowhere_is_refused(services, copy):
@@ -69,7 +69,7 @@ def test_a_copy_whose_rows_point_nowhere_is_refused(services, copy):
     assert account_names(services) == ["Cambiado"]
 
 
-def test_a_full_disk_halfway_leaves_the_data_as_it_was(services, copy, monkeypatch):
+def test_a_full_disk_halfway_leaves_the_data_as_it_was(services, database, copy, monkeypatch):
     def full_disk(self, other):
         raise sqlite3.OperationalError("database or disk is full")
 
@@ -79,20 +79,20 @@ def test_a_full_disk_halfway_leaves_the_data_as_it_was(services, copy, monkeypat
         services.backups.restore(copy, NOW)
 
     assert account_names(services) == ["Cambiado"]
-    assert work_files(services) == []
+    assert work_files(database) == []
 
 
-def test_a_work_file_left_by_a_restore_cut_short_is_cleared(services, copy):
-    folder = services.transactions._database.path.parent
+def test_a_work_file_left_by_a_restore_cut_short_is_cleared(services, database, copy):
+    folder = database.path.parent
     (folder / restore.WORK_NAME).write_bytes(b"half a copy")
 
     services.backups.restore(copy, NOW)
 
     assert account_names(services) == ["Banco"]
-    assert work_files(services) == []
+    assert work_files(database) == []
 
 
-def test_an_older_copy_leaves_no_update_copy_behind(services, tmp_path):
+def test_an_older_copy_leaves_no_update_copy_behind(services, database, tmp_path):
     from nodus.database.database import load_packaged_migrations
 
     older = tmp_path / "older.db"
@@ -101,7 +101,7 @@ def test_an_older_copy_leaves_no_update_copy_behind(services, tmp_path):
 
     services.backups.restore(older, NOW)
 
-    work = services.transactions._database.path.parent / restore.WORK_NAME
+    work = database.path.parent / restore.WORK_NAME
     assert migration_backups(work) == []
 
 

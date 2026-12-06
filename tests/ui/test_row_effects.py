@@ -87,9 +87,11 @@ def questions(monkeypatch) -> list[str]:
     return asked
 
 
-def test_every_row_action_does_what_its_effect_says(window, services, database, questions):
+def test_every_row_action_does_what_its_effect_says(
+    window, event_bus, services, database, questions
+):
     load_demo_data(services, date.today())
-    window._event_bus.emit_all()
+    event_bus.emit_all()
     checked = {effect: 0 for effect in Effect}
     for visit in visits(services):
         go(window, visit)

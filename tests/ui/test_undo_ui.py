@@ -50,8 +50,8 @@ def test_a_skip_offers_to_undo_it(services, window, internet):
     assert toast_texts(window) == ["Se deshizo."]
 
 
-def test_a_payment_offers_to_undo_it(qtbot, services, window, pesos, internet):
-    dialog = PayChargeDialog(services, window._event_bus, internet, parent=window)
+def test_a_payment_offers_to_undo_it(qtbot, services, window, event_bus, pesos, internet):
+    dialog = PayChargeDialog(services, event_bus, internet, parent=window)
     qtbot.addWidget(dialog)
     dialog.save_button.click()
     assert len(services.transactions.list_transactions(TransactionFilter())) == 1
@@ -96,12 +96,12 @@ def test_paying_off_installments_offers_to_undo_it(services, window, pesos):
     assert services.installments.plan(purchase.id).settled_on is None
 
 
-def test_a_bulk_edit_offers_to_undo_it(qtbot, services, window, pesos):
+def test_a_bulk_edit_offers_to_undo_it(qtbot, services, window, event_bus, pesos):
     expenses = [
         services.transactions.create(expense_draft(services, pesos.id, ars(a), note=a))
         for a in ("10", "20")
     ]
-    dialog = BulkEditDialog(services, window._event_bus, expenses, parent=window)
+    dialog = BulkEditDialog(services, event_bus, expenses, parent=window)
     qtbot.addWidget(dialog)
     dialog.payee_input.line_edit.setText("Coto")
     dialog.save_button.click()
@@ -113,11 +113,11 @@ def test_a_bulk_edit_offers_to_undo_it(qtbot, services, window, pesos):
     assert services.payees.find("Coto") is None
 
 
-def test_merging_payees_offers_to_undo_it(qtbot, services, window, pesos):
+def test_merging_payees_offers_to_undo_it(qtbot, services, window, event_bus, pesos):
     for name in ("Coto", "Coto online"):
         services.transactions.create(expense_draft(services, pesos.id, ars("10"), payee_name=name))
     online = services.payees.find("Coto online")
-    dialog = MergePayeeDialog(services, window._event_bus, [online], parent=window)
+    dialog = MergePayeeDialog(services, event_bus, [online], parent=window)
     qtbot.addWidget(dialog)
     dialog.target_input.setCurrentIndex(dialog.target_input.findText("Coto"))
     dialog.save_button.click()
@@ -128,12 +128,12 @@ def test_merging_payees_offers_to_undo_it(qtbot, services, window, pesos):
     assert services.payees.transaction_count(online.id) == 1
 
 
-def test_merging_tags_offers_to_undo_it(qtbot, services, window, pesos):
+def test_merging_tags_offers_to_undo_it(qtbot, services, window, event_bus, pesos):
     services.transactions.create(
         expense_draft(services, pesos.id, ars("10"), tag_names=("Viaje", "Paseo"))
     )
     paseo = services.tags.find("Paseo")
-    dialog = MergeTagDialog(services, window._event_bus, [paseo], parent=window)
+    dialog = MergeTagDialog(services, event_bus, [paseo], parent=window)
     qtbot.addWidget(dialog)
     dialog.target_input.setCurrentIndex(dialog.target_input.findText("Viaje"))
     dialog.save_button.click()

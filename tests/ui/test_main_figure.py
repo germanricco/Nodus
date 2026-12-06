@@ -30,9 +30,9 @@ def test_every_box_has_the_same_size_of_figure_and_the_hero_a_larger_one(qtbot):
     assert hero.value.objectName() == "StatValueHero"
 
 
-def test_every_page_has_at_most_one_hero_figure(window, services):
+def test_every_page_has_at_most_one_hero_figure(window, event_bus, services):
     load_demo_data(services, date.today())
-    window._event_bus.emit_all()
+    event_bus.emit_all()
     visits = [(page_id,) for page_id in PageId] + [
         (DetailId.ACCOUNT, services.accounts.list_accounts()[0].id),
         (DetailId.CATEGORY, services.categories.list_categories()[0].id),
@@ -60,11 +60,11 @@ def test_every_page_has_at_most_one_hero_figure(window, services):
     assert PageId.ANALYSIS not in with_hero
 
 
-def test_every_box_sits_in_a_row_that_wraps(window, services):
+def test_every_box_sits_in_a_row_that_wraps(window, event_bus, services):
     """No page lines its boxes up in a fixed row: in a narrow window they would all be
     squeezed side by side instead of going onto a second row."""
     load_demo_data(services, date.today())
-    window._event_bus.emit_all()
+    event_bus.emit_all()
     for page_id in PageId:
         window.show_page(page_id)
         for tile in window.current_page.findChildren(FigureTile):
@@ -75,12 +75,12 @@ def test_every_box_sits_in_a_row_that_wraps(window, services):
             assert isinstance(tile.parentWidget(), FigureRow), (detail, tile.caption)
 
 
-def test_in_a_short_window_a_record_page_scrolls_instead_of_squeezing(window, services):
+def test_in_a_short_window_a_record_page_scrolls_instead_of_squeezing(window, event_bus, services):
     """The page of an account, a category, a payee, a tag or a goal keeps the height of
     its chart and of its movements in the shortest window: the page scrolls, as the lists
     do, so nothing is squeezed out of shape."""
     load_demo_data(services, date.today())
-    window._event_bus.emit_all()
+    event_bus.emit_all()
     window.resize(window.minimumSize())
     housing = next(c for c in services.categories.list_categories() if c.name == "Vivienda")
     visits = [
