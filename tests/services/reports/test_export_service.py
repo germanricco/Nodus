@@ -69,6 +69,25 @@ def test_csv_has_bom_semicolons_and_quotes(services, pesos, tmp_path):
     assert read_csv(path)[1][5] == 'Cena; "amigos"'
 
 
+def test_a_text_a_spreadsheet_would_run_as_a_formula_stays_text(services, pesos):
+    services.transactions.create(
+        expense_draft(
+            services,
+            pesos.id,
+            ars("10"),
+            date(2026, 11, 3),
+            note='=HYPERLINK("http://x","clic")',
+            payee_name="@Coto",
+        )
+    )
+
+    (row,) = services.export.rows(all_transactions(services))
+
+    assert row[5] == '\'=HYPERLINK("http://x","clic")'
+    assert row[4] == "'@Coto"
+    assert row[6] == "-10,00"  # A negative amount is a number, not a formula.
+
+
 def test_payee_column(services, pesos):
     services.transactions.create(
         expense_draft(services, pesos.id, ars("10"), date(2026, 11, 3), payee_name="Coto")

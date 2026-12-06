@@ -22,6 +22,14 @@ HEADER = [
 ]  # fmt: skip
 TRANSFER_TYPE = N_("Transferencia")
 _TYPE_NAMES = {TransactionType.EXPENSE: N_("Gasto"), TransactionType.INCOME: N_("Ingreso")}
+# A cell that starts with one of these runs as a formula in a spreadsheet.
+_FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
+
+
+def as_text(value: str) -> str:
+    """``value`` as a spreadsheet shows it: a leading apostrophe keeps a name or a note
+    that starts like a formula from running when the file is opened."""
+    return "'" + value if value.startswith(_FORMULA_STARTS) else value
 
 
 def header() -> list[str]:
@@ -61,13 +69,13 @@ class ExportService:
             [
                 format_date(t.occurred_on),
                 _(TRANSFER_TYPE if t.is_transfer else _TYPE_NAMES[t.type]),
-                accounts[t.account_id],
-                "" if t.is_transfer else categories[category_of(t)],
-                payees.get(t.payee_id, ""),
-                t.note,
+                as_text(accounts[t.account_id]),
+                "" if t.is_transfer else as_text(categories[category_of(t)]),
+                as_text(payees.get(t.payee_id, "")),
+                as_text(t.note),
                 t.signed_amount.format_plain(),
                 t.amount.currency.value,
-                self._refunded_expense(t.refund_of_id, categories),
+                as_text(self._refunded_expense(t.refund_of_id, categories)),
             ]
             for t in ordered
         ]
