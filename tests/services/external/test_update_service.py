@@ -201,6 +201,21 @@ def test_damaged_download_is_rejected_and_removed(tmp_path):
     assert list((tmp_path / "updates").iterdir()) == []
 
 
+def test_download_stops_as_soon_as_it_passes_the_listed_size(tmp_path):
+    sent = []
+
+    def endless(_url):
+        while True:
+            sent.append(1000)
+            yield b"x" * 1000
+
+    with pytest.raises(UpdateError, match="dañada"):
+        updater(tmp_path, endless).download(release_with([installer_asset()]))
+
+    assert sum(sent) <= len(INSTALLER_BYTES) + 1000
+    assert list((tmp_path / "updates").iterdir()) == []
+
+
 def test_connection_lost_midway_is_an_update_error(tmp_path):
     def cut(_url):
         yield INSTALLER_BYTES[:1000]

@@ -190,7 +190,7 @@ class UpdateService:
 
         ``on_progress`` receives the bytes received so far. Returns the installer's path,
         or None if ``cancelled`` turned true midway. Raises ``UpdateError`` if the
-        download fails or does not match the checksum.
+        download fails or does not match the size and checksum of the manifest.
         """
         installer = release.installer
         if installer is None:
@@ -205,9 +205,11 @@ class UpdateService:
                 for chunk in self._stream(installer.url):
                     if cancelled():
                         break
+                    received += len(chunk)
+                    if received > installer.size:
+                        break  # More than the manifest lists cannot be the installer.
                     file.write(chunk)
                     digest.update(chunk)
-                    received += len(chunk)
                     on_progress(received)
         except OSError as error:
             logger.warning("Update download failed", exc_info=error)
