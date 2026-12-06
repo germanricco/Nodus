@@ -130,7 +130,7 @@ class BarChart(BarColumnsChart):
                 rect = QRectF(left + offset, baseline - height, bar_width, height)
                 painter.setPen(Qt.PenStyle.NoPen)
                 painter.setBrush(with_alpha(color, Opacity.FADED if faded else Opacity.BAR))
-                painter.drawPath(rounded_bar_path(rect, Radius.S, True))
+                painter.drawPath(rounded_bar_path(rect, Radius.S, round_top=True))
             self.paint_label(painter, slot, group.label, group.selected)
         self.paint_baseline(painter, baseline)
         self.paint_hover(painter)

@@ -99,12 +99,12 @@ class GoalProgress:
 
     state: GoalState
     target: Money
-    saved: Money | None
-    remaining: Money | None
-    needed_per_month: Money | None
-    pace_per_month: Money | None
-    eta: Month | None
-    month_change: Money | None
+    saved: Money | None = None
+    remaining: Money | None = None
+    needed_per_month: Money | None = None
+    pace_per_month: Money | None = None
+    eta: Month | None = None
+    month_change: Money | None = None
 
     @property
     def percent(self) -> int:
@@ -143,7 +143,7 @@ def goal_progress(
     """
     if saved is None:
         state = GoalState.REACHED if goal.reached_on else GoalState.NO_RATE
-        return GoalProgress(state, goal.target, None, None, None, None, None, None)
+        return GoalProgress(state, goal.target)
     currency = goal.currency
     remaining = Money(max(0, goal.target.cents - saved.cents), currency)
     month_change = saved - month_ends[-1] if month_ends else None

@@ -10,6 +10,7 @@ Shift+click work as usual, and the box in the header chooses every row or none.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from enum import Enum, auto
 
 from PySide6.QtCore import (
     QAbstractItemModel,
@@ -65,6 +66,13 @@ SORTABLE = "SortableTable"
 SORT_ARROW_ROOM = Space.XL - Space.S
 
 RowActionsFor = Callable[[int], Sequence[RowAction]]
+
+
+class _Control(Enum):
+    """What the mouse can be on inside a row, besides its text."""
+
+    CHECK = auto()  # the check box at its start
+    MORE = auto()  # the «⋯» at its end
 
 
 def paint_check_box(painter: QPainter, area: QRect, state: Qt.CheckState) -> None:
@@ -345,17 +353,17 @@ class SelectableTable(QTableView):
             content.setRight(cell.right() - MORE_GUTTER + 6)
         return content
 
-    def _control_at(self, position: QPoint) -> tuple[str | None, QModelIndex]:
-        """Which control is under ``position`` (viewport): "check", "more" or None."""
+    def _control_at(self, position: QPoint) -> tuple[_Control | None, QModelIndex]:
+        """Which control is under ``position`` (viewport), None for the rest of a row."""
         index = self.indexAt(position)
         if not index.isValid():
             return None, index
         cell = self.visualRect(index)
         first, last = self.edge_columns()
         if index.column() == first and self.check_rect(cell).contains(position):
-            return "check", index
+            return _Control.CHECK, index
         if index.column() == last and self.more_rect(cell).contains(position):
-            return "more", index
+            return _Control.MORE, index
         return None, index
 
     # Mouse and keyboard
@@ -363,10 +371,10 @@ class SelectableTable(QTableView):
     def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802
         if event.button() == Qt.MouseButton.LeftButton:
             control, index = self._control_at(event.position().toPoint())
-            if control == "check":
+            if control is _Control.CHECK:
                 self.toggle_row(index.row())
                 return
-            if control == "more":
+            if control is _Control.MORE:
                 cell = self.more_rect(self.visualRect(index))
                 self.open_menu(index.row(), self.viewport().mapToGlobal(cell.bottomLeft()))
                 return

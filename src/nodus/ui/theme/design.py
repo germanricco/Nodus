@@ -193,12 +193,16 @@ class Motion(IntEnum):
 
 
 class Dwell:
-    """How long a notice stays on screen, in milliseconds. Not a motion: «Reducir
-    animaciones» leaves it as it is, since it is time to read."""
+    """How long something waits, in milliseconds: a notice on screen, or what follows
+    a change. Not a motion: «Reducir animaciones» leaves it as it is, since it is time
+    to read or to finish."""
 
     TOAST = 6000
     TOAST_ACTION = 8000  # with «Deshacer», time to read it and decide
     ATTENTION = 1200  # a card a link led to keeps its accent border, to be found
+    # The keyboard waits for its row to be rebuilt: long enough for the rebuild that
+    # follows a change, short enough not to catch a row that shows up much later.
+    LOST_ROW = 1000
 
 
 class Easing:

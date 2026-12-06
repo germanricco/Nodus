@@ -191,7 +191,8 @@ class StackedBarChart(BarColumnsChart):
             for position, (segment, rect) in enumerate(pieces):
                 painter.setBrush(with_alpha(segment.color, Opacity.FADED if faded else Opacity.BAR))
                 if position in (outer_up, outer_down):
-                    painter.drawPath(rounded_bar_path(rect, Radius.S, position == outer_up))
+                    round_top = position == outer_up
+                    painter.drawPath(rounded_bar_path(rect, Radius.S, round_top=round_top))
                 else:
                     painter.drawRect(rect)
             self.paint_label(painter, slot, bar.label, selected=False)

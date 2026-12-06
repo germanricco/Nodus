@@ -38,7 +38,7 @@ from nodus.ui.shortcuts import (
     ROW_MENU,
     UNFOLD_ROW,
 )
-from nodus.ui.theme.design import ControlSize, IconSize, Popup
+from nodus.ui.theme.design import ControlSize, Dwell, IconSize, Popup
 from nodus.ui.theme.focus import keyboard_only
 from nodus.ui.theme.icons import icon as tinted_icon
 from nodus.ui.theme.icons import tinted_pixmap
@@ -220,14 +220,14 @@ def row_identity(row: QWidget) -> str:
 
 # The row the keyboard was on when its page rebuilt it, by its identity: a page refreshes
 # by building its rows again (after a change, a fold, a move), and the keyboard would be
-# thrown out of the list each time.
+# thrown out of the list each time. It lives here, not in a row or a list, because the
+# rebuild throws those away.
 _lost_row: list[str] = []
 
 
 def _keep_lost_row(identity: str) -> None:
     _lost_row[:] = [identity]
-    # Only for the rebuild that follows, not for a row that shows up much later.
-    QTimer.singleShot(1000, _lost_row.clear)
+    QTimer.singleShot(Dwell.LOST_ROW, _lost_row.clear)
 
 
 def _give_back_focus(row: QWidget) -> None:

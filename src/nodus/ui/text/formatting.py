@@ -29,7 +29,7 @@ def signed(money: Money, hidden: bool = False) -> str:
     amounts are hidden ("+$ ••••")."""
     if hidden:
         return f"{sign(money.is_negative)}{masked(money)}"
-    return money.format() if money.is_negative else f"{sign(False)}{money.format()}"
+    return money.format() if money.is_negative else f"{sign(negative=False)}{money.format()}"
 
 
 def percent(part: Money, whole: Money) -> str:

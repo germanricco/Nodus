@@ -46,6 +46,8 @@ class SettingsService:
     BACKUP_REMINDER_KEY = "backup_reminder"
     BACKUP_REMINDER_DISMISSED_KEY = "backup_reminder_dismissed"
     ACCOUNT_CHART_MONTHS_KEY = "account_chart_months"
+    DEFAULT_ACCOUNT_CHART_MONTHS = 12
+    WHOLE_LIFE = "all"  # stored for a chart of the account's whole life
     TOUR_OFFERED_KEY = "tour_offered"
     SEEN_NOTICES_KEY = "seen_notices"
     RECENT_COLORS_KEY = "recent_colors"
@@ -178,12 +180,13 @@ class SettingsService:
         """How many months the balance chart of an account page shows; None is its whole
         life. A year until chosen, so an old account does not flatten the last months."""
         value = self._settings.get(self.ACCOUNT_CHART_MONTHS_KEY)
-        if value == "all":
+        if value == self.WHOLE_LIFE:
             return None
-        return int(value) if value and value.isdigit() else 12
+        return int(value) if value and value.isdigit() else self.DEFAULT_ACCOUNT_CHART_MONTHS
 
     def set_account_chart_months(self, months: int | None) -> None:
-        self._save(self.ACCOUNT_CHART_MONTHS_KEY, "all" if months is None else str(months))
+        stored = self.WHOLE_LIFE if months is None else str(months)
+        self._save(self.ACCOUNT_CHART_MONTHS_KEY, stored)
 
     def reduce_motion(self) -> bool:
         """Whether charts and figures jump to new data instead of moving to it. Until the
