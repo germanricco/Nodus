@@ -166,6 +166,11 @@ class TestRefundWithExtra:
         assert excess(refund_draft(services, dollars.id, usd("1000"), share)) is None
         assert excess(income_draft(services, pesos.id, ars("1000"))) is None
 
+    def test_no_excess_once_the_expense_came_back_whole(self, services, pesos, share):
+        services.transactions.create(refund_draft(services, pesos.id, ars("998"), share))
+
+        assert services.refunds.excess(refund_draft(services, pesos.id, ars("50"), share)) is None
+
     def test_saves_the_refund_and_the_rest(self, services, pesos, share):
         draft = refund_draft(
             services, pesos.id, ars("1000"), share, note="Entradas", payee_name="Ana",

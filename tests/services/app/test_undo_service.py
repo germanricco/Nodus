@@ -183,6 +183,25 @@ class TestMerge:
 
         assert table_rows(database, *NAME_TABLES) == now
 
+    def test_a_payee_merge_is_not_undone_once_a_moved_movement_changed(
+        self, services, database, pesos
+    ):
+        coto = services.payees.create("Coto")
+        online = services.payees.create("Coto online")
+        moved = services.transactions.create(
+            expense_draft(services, pesos.id, ars("10"), payee_name="Coto online")
+        )
+        services.payees.merge_many([online.id], coto.id)
+        services.transactions.update(
+            moved.id, expense_draft(services, pesos.id, ars("10"), payee_name="Día")
+        )
+        now = table_rows(database, *NAME_TABLES)
+
+        with pytest.raises(UndoError, match="Algún movimiento de «Coto online» cambió"):
+            services.undo.undo()
+
+        assert table_rows(database, *NAME_TABLES) == now
+
     def test_a_payee_renamed_since_is_left_alone(self, services):
         coto = services.payees.create("Coto")
         online = services.payees.create("Coto online")
