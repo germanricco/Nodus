@@ -12,6 +12,7 @@ from nodus.models.period import Month
 from nodus.models.transaction import (
     Transaction,
     TransactionType,
+    balance_effect,
     category_of,
     transfer_id_of,
 )
@@ -45,6 +46,10 @@ class TestTransaction:
     def test_signed_amount(self):
         assert self.make().signed_amount == ars("-10")
         assert self.make(type=TransactionType.INCOME).signed_amount == ars("10")
+
+    def test_balance_effect_of_an_amount_not_saved_yet(self):
+        assert balance_effect(ars("10"), TransactionType.EXPENSE) == ars("-10")
+        assert balance_effect(ars("10"), TransactionType.INCOME) == ars("10")
 
     def test_rejects_non_positive_amount(self):
         with pytest.raises(ValueError):

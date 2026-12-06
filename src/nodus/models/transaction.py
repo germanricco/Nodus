@@ -20,6 +20,12 @@ class TransactionType(Enum):
 INCOME = TransactionType.INCOME
 
 
+def balance_effect(amount: Money, kind: TransactionType) -> Money:
+    """What ``amount`` does to its account's balance: an income adds it, an expense, and
+    the outgoing leg of a transfer, take it away. Also for a movement not saved yet."""
+    return amount if kind is TransactionType.INCOME else -amount
+
+
 @dataclass(frozen=True)
 class Transaction:
     """One movement in one account.
@@ -63,7 +69,7 @@ class Transaction:
     @property
     def signed_amount(self) -> Money:
         """Amount with its effect on the account balance: negative for expenses."""
-        return self.amount if self.type is TransactionType.INCOME else -self.amount
+        return balance_effect(self.amount, self.type)
 
 
 @dataclass(frozen=True)

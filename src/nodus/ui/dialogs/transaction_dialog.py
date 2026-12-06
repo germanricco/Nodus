@@ -15,7 +15,12 @@ from nodus.models.exchange_rate import ImpliedRate, implied_rate
 from nodus.models.identity import saved_id
 from nodus.models.money import Money
 from nodus.models.payee import Payee
-from nodus.models.transaction import Transaction, TransactionType, transfer_id_of
+from nodus.models.transaction import (
+    Transaction,
+    TransactionType,
+    balance_effect,
+    transfer_id_of,
+)
 from nodus.models.transaction_filter import TransactionFilter
 from nodus.services.container import Services
 from nodus.services.errors import Field, ValidationError
@@ -531,13 +536,19 @@ class TransactionDialog(FormDialog):
             amount = self.amount_input.money()
             if self.is_transfer_mode:
                 arrives = self.form.isRowVisible(self.amount_in_input)
-                return -amount, self.amount_in_input.money() if arrives else amount
-            if self.mode_input.index() == INCOME_MODE:
-                return amount, None
-            plan = self.installment_fields.plan_for(amount, self.date_input.day())
+                incoming = self.amount_in_input.money() if arrives else amount
+                return (
+                    balance_effect(amount, TransactionType.EXPENSE),
+                    balance_effect(incoming, TransactionType.INCOME),
+                )
+            kind = _MODE_TYPES[self.mode_input.index()]
+            if kind is TransactionType.EXPENSE:
+                # In installments, the account ends up paying all of them.
+                plan = self.installment_fields.plan_for(amount, self.date_input.day())
+                amount = plan.total if plan else amount
         except ValidationError:
             return None, None
-        return -(plan.total if plan else amount), None
+        return balance_effect(amount, kind), None
 
     def _still_to_come(self) -> bool:
         """Whether part of the movement happens after today: its day, or the last
