@@ -126,8 +126,8 @@ def test_line_chart_hover_finds_the_nearest_known_point(qtbot):
     assert chart.index_at(0) == 0
     assert chart.index_at(chart.width()) == 3
     # The middle-left point is unknown, so the closest known one is chosen.
-    plot = chart._plot_rect()
-    assert chart.index_at(plot.left() + plot.width() / 3) in (0, 2)
+    first, _unknown, third, _last = chart.points_at(1)
+    assert chart.index_at((first.x() + third.x()) / 2) in (0, 2)
 
     qtbot.mouseMove(chart, QPoint(chart.width() - 12, 100))
     assert chart.hover_index == 3
@@ -136,8 +136,8 @@ def test_line_chart_hover_finds_the_nearest_known_point(qtbot):
 
 def heights_at(chart, progress):
     """Where each point is drawn at ``progress``, from 0 at the bottom to 1 at the top."""
-    span = chart._range_at(progress)
-    return [None if v is None else height(v, span) for v in chart._values_at(progress)]
+    span = chart.range_at(progress)
+    return [None if v is None else height(v, span) for v in chart.values_at(progress)]
 
 
 def test_line_chart_morphs_from_the_previous_line(qtbot, animations):
@@ -152,7 +152,7 @@ def test_line_chart_morphs_from_the_previous_line(qtbot, animations):
     middle = heights_at(chart, 0.5)
     assert middle == pytest.approx([(b + a) / 2 for b, a in zip(before, after, strict=True)])
     qtbot.waitUntil(lambda: chart.progress == 1, timeout=2000)
-    assert chart._values_at(chart.progress) == [300, 500]
+    assert chart.values_at(chart.progress) == [300, 500]
 
 
 def test_line_chart_in_another_currency_keeps_its_place(qtbot):
@@ -175,20 +175,16 @@ def test_line_chart_axis_moves_with_the_line(qtbot):
     chart = make_line_chart(qtbot)
     chart.set_points(line_points([100, 900, 300, 700]))
     chart.set_points(line_points([660, 660, 660, 660]))
-    plot = chart._plot_rect()
 
     def drawn_height(progress):
-        ys = [
-            p.y()
-            for p in chart._positions(chart._values_at(progress), plot, chart._range_at(progress))
-        ]
+        ys = [p.y() for p in chart.points_at(progress)]
         return max(ys) - min(ys)
 
-    assert chart._range_at(0) == value_range([100, 900, 300, 700])
+    assert chart.range_at(0) == value_range([100, 900, 300, 700])
     heights = [drawn_height(step / 10) for step in range(11)]
     assert heights == sorted(heights, reverse=True) and heights[-1] == 0
     assert heights[5] < heights[0] * 0.7  # flattening shows by halfway
-    assert chart._range_at(1) == value_range([660])
+    assert chart.range_at(1) == value_range([660])
 
 
 def test_line_chart_takes_a_new_period_in_the_middle_of_a_transition(qtbot):
@@ -206,7 +202,7 @@ def test_line_chart_takes_a_new_period_in_the_middle_of_a_transition(qtbot):
 
     assert chart.points() == december
     chart.progress = 1
-    assert chart._values_at(1) == [9.0] * 31
+    assert chart.values_at(1) == [9.0] * 31
     chart.grab()
 
 
@@ -218,8 +214,8 @@ def test_line_chart_starts_each_day_where_it_was_despite_gaps(qtbot):
 
     chart.set_points(line_points([None, None, 7, 7, 3]))
 
-    assert chart._values_at(0) == [None, None, 100, 100, 50]  # exactly what was on screen
-    assert chart._values_at(0.5) == [None, None, 53.5, 53.5, 26.5]
+    assert chart.values_at(0) == [None, None, 100, 100, 50]  # exactly what was on screen
+    assert chart.values_at(0.5) == [None, None, 53.5, 53.5, 26.5]
 
 
 def test_line_chart_day_that_appears_starts_at_its_new_height(qtbot):
@@ -238,7 +234,7 @@ def test_line_chart_of_another_period_morphs_by_position(qtbot):
     later = [LinePoint(date(2027, 1, day), 500.0) for day in (1, 2, 3)]
     chart.set_points(later)
 
-    assert chart._values_at(0) == [100, 200, 300]  # the old shape, stretched
+    assert chart.values_at(0) == [100, 200, 300]  # the old shape, stretched
 
 
 def test_hidden_chart_plays_its_transition_when_shown(qtbot, animations):
@@ -258,7 +254,7 @@ def test_bars_grow_from_zero_and_keep_place_on_update(qtbot):
 
     chart.set_groups([BarGroup("Oct", 300, 80, "", ()), BarGroup("Nov", 40, 50, "", (), True)])
 
-    assert chart._values_at(0.5) == [(200, 70), (20, 50)]
+    assert chart.values_at(0.5) == [(200, 70), (20, 50)]
     assert chart.index_at(chart.width() * 0.75) == 1
     qtbot.mouseMove(chart, QPoint(int(chart.LEFT) + 10, 50))  # past the axis' values
     assert chart.hover_index == 0
@@ -273,7 +269,7 @@ def test_bars_follow_their_month_when_the_period_moves(qtbot):
 
     chart.set_groups([BarGroup("Nov", 40, 20, "", ()), BarGroup("Dic", 80, 10, "", ())])
 
-    assert chart._values_at(0) == [(40, 20), (0, 0)]
+    assert chart.values_at(0) == [(40, 20), (0, 0)]
 
 
 def test_bars_of_the_same_label_in_another_year_are_other_months(qtbot):
@@ -282,7 +278,7 @@ def test_bars_of_the_same_label_in_another_year_are_other_months(qtbot):
 
     chart.set_groups([BarGroup("Nov", 40, 20, "", (), key=(2026, 11))])
 
-    assert chart._values_at(0) == [(0, 0)]
+    assert chart.values_at(0) == [(0, 0)]
 
 
 def test_proportion_bar_slides_to_new_shares(qtbot):
@@ -290,7 +286,7 @@ def test_proportion_bar_slides_to_new_shares(qtbot):
 
     bar.set_segments([Segment("#0f0", 3), Segment("#f00", 1)])
 
-    assert bar._shares(0.5) == [0.625, 0.375]
+    assert bar.values_at(0.5) == [0.625, 0.375]
 
 
 def test_animated_money_label_counts_to_the_new_amount(qtbot, animations):
@@ -328,7 +324,7 @@ def test_proportion_bar_parts_follow_their_key(qtbot):
 
     bar.set_segments([Segment("#0f0", 1, "ars"), Segment("#f00", 1, "usd")])
 
-    assert bar._shares(0) == [0.25, 0.5]
+    assert bar.values_at(0) == [0.25, 0.5]
 
 
 @pytest.mark.parametrize(

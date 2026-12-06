@@ -51,7 +51,7 @@ class ProportionBar(AnimatedChart):
     def set_segments(self, segments: list[Segment]) -> None:
         if segments == self._segments:
             return
-        shares = self._shares(self.progress)
+        shares = self.values_at(self.progress)
         shown = dict(zip((s.key for s in self._segments), shares, strict=True))
         # Each part slides from its width on screen; a new one grows from nothing. The
         # first time, the parts grow from the left together.
@@ -59,7 +59,7 @@ class ProportionBar(AnimatedChart):
         self._segments = segments
         self._start_transition()
 
-    def _shares(self, progress: float) -> list[float]:
+    def values_at(self, progress: float) -> list[float]:
         """Each segment's fraction of the bar at this point of the transition."""
         total = sum(max(0, s.value) for s in self._segments)
         targets = [max(0, s.value) / total if total else 0.0 for s in self._segments]
@@ -75,7 +75,7 @@ class ProportionBar(AnimatedChart):
         radius = self.HEIGHT / 2
         painter.setBrush(QColor(self._theme.border))
         painter.drawRoundedRect(QRectF(self.rect()), radius, radius)
-        shares = self._shares(self.progress)
+        shares = self.values_at(self.progress)
         visible = [(s, share) for s, share in zip(self._segments, shares, strict=True) if share > 0]
         left = 0.0
         gap = 3 if len(visible) > 1 else 0

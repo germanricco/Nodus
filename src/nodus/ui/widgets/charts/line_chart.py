@@ -142,11 +142,11 @@ class LineChart(ColumnHoverChart):
             return
         shown = {
             point.day: value
-            for point, value in zip(self._points, self._values_at(self.progress), strict=True)
+            for point, value in zip(self._points, self.values_at(self.progress), strict=True)
             if value is not None
         }
         # Both measured on the line as it is on screen, before anything changes.
-        self._start_range = self._range_at(self.progress) if shown else None
+        self._start_range = self.range_at(self.progress) if shown else None
         self._start = self._starts(points, shown) if shown else None
         self._points = points
         self.hover_index = None
@@ -165,12 +165,12 @@ class LineChart(ColumnHoverChart):
             return starting_values(shown, [p.day for p in points], None)
         return list(resample(list(shown.values()), len(points)))
 
-    def _values_at(self, progress: float) -> list[float | None]:
+    def values_at(self, progress: float) -> list[float | None]:
         """The values on screen at ``progress`` of the transition.
 
         The line moves on screen, not in value: each point goes from its height in the
         old chart to its height in the new one while the axis moves between their spans
-        (``_range_at``), and this is the value at that height on the axis of the moment.
+        (``range_at``), and this is the value at that height on the axis of the moment.
         So a line drawn again in another currency keeps its place while the axis changes,
         and a line flattening out flattens in front of the eye. Moving the values and
         fitting the axis to them instead hides one or the other."""
@@ -178,7 +178,7 @@ class LineChart(ColumnHoverChart):
         if self._start is None or self._start_range is None or progress >= 1:
             return targets
         old, new = self._start_range, self._target_range()
-        now_low, now_high = self._range_at(progress)
+        now_low, now_high = self.range_at(progress)
         values: list[float | None] = []
         for begin, target in zip(self._start, targets, strict=True):
             if target is None:
@@ -196,7 +196,7 @@ class LineChart(ColumnHoverChart):
             values.append(self._reference)
         return value_range(values)
 
-    def _range_at(self, progress: float) -> tuple[float, float]:
+    def range_at(self, progress: float) -> tuple[float, float]:
         """The vertical span on screen at ``progress``, from the one shown when the
         transition began to the one the new points need."""
         target = self._target_range()
@@ -206,6 +206,11 @@ class LineChart(ColumnHoverChart):
         return lerp(low, new_low, progress), lerp(high, new_high, progress)
 
     # Geometry
+
+    def points_at(self, progress: float) -> list[QPointF | None]:
+        """Where each point is drawn at ``progress`` of the transition; None for a day
+        without a value."""
+        return self._positions(self.values_at(progress), self._plot_rect(), self.range_at(progress))
 
     def _plot_rect(self) -> QRectF:
         return QRectF(
@@ -239,14 +244,14 @@ class LineChart(ColumnHoverChart):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         plot = self._plot_rect()
-        values = self._values_at(self.progress)
+        values = self.values_at(self.progress)
         known = [v for v in values if v is not None]
-        span_range = self._range_at(self.progress)
+        span_range = self.range_at(self.progress)
         self._paint_grid(painter, plot, span_range if known else None)
         if not known:
             painter.end()
             return
-        positions = self._positions(values, plot, span_range)
+        positions = self.points_at(self.progress)
         if self._reference is not None:
             self._paint_reference(painter, plot, span_range, self._reference)
         if self._start is None and self.progress < 1:

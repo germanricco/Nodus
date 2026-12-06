@@ -76,7 +76,7 @@ class BarChart(BarColumnsChart):
     def set_groups(self, groups: list[BarGroup]) -> None:
         if groups == self._groups:
             return
-        values = self._values_at(self.progress)
+        values = self.values_at(self.progress)
         shown = dict(zip((g.identity for g in self._groups), values, strict=True))
         # A month on screen resizes from where it is; a new one grows from the baseline.
         self._previous = starting_values(shown, [g.identity for g in groups], (0.0, 0.0))
@@ -93,7 +93,7 @@ class BarChart(BarColumnsChart):
     def columns(self) -> Sequence[BarGroup]:
         return self._groups
 
-    def _values_at(self, progress: float) -> list[tuple[float, float]]:
+    def values_at(self, progress: float) -> list[tuple[float, float]]:
         """The (income, expenses) heights on screen at ``progress``, never below zero."""
         targets = [(max(g.income, 0.0), max(g.expenses, 0.0)) for g in self._groups]
         if len(self._previous) != len(targets):
@@ -106,7 +106,7 @@ class BarChart(BarColumnsChart):
     def paintEvent(self, _event: QPaintEvent) -> None:  # noqa: N802
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        values = self._values_at(self.progress)
+        values = self.values_at(self.progress)
         top, baseline = self.TOP, self.height() - self.BOTTOM
         room = baseline - top
         axis = value_axis(0.0, max([v for pair in values for v in pair] + [0.0]))

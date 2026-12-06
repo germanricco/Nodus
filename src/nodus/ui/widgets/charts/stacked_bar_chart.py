@@ -89,7 +89,7 @@ class StackedBarChart(BarColumnsChart):
             return
         shown = {
             old.identity: {s.key: v for s, v in zip(old.segments, values, strict=True)}
-            for old, values in zip(self._bars, self._values_at(self.progress), strict=True)
+            for old, values in zip(self._bars, self.values_at(self.progress), strict=True)
         }
         # A month on screen resizes each piece from where it is; a new one grows from the
         # baseline.
@@ -108,7 +108,7 @@ class StackedBarChart(BarColumnsChart):
     def columns(self) -> Sequence[StackedBar]:
         return self._bars
 
-    def _values_at(self, progress: float) -> list[list[float]]:
+    def values_at(self, progress: float) -> list[list[float]]:
         """The value of each piece on screen at ``progress``."""
         if len(self._previous) != len(self._bars):
             return [[s.value for s in bar.segments] for bar in self._bars]
@@ -158,14 +158,18 @@ class StackedBarChart(BarColumnsChart):
                 down += height
         return pieces
 
+    def pieces_of(self, index: int) -> list[tuple[StackSegment, QRectF]]:
+        """Where each piece of bar ``index`` is on screen now, by its category."""
+        values = self.values_at(self.progress)
+        baseline, per_cent = self._scale(values)
+        return self._pieces(index, values[index], baseline, per_cent)
+
     def segment_at(self, point: QPointF) -> tuple[int | None, int | None]:
         """The bar and the category under ``point``; the category is None between pieces."""
         index = self.index_at(point.x())
         if index is None:
             return None, None
-        values = self._values_at(self.progress)
-        baseline, per_cent = self._scale(values)
-        for segment, rect in self._pieces(index, values[index], baseline, per_cent):
+        for segment, rect in self.pieces_of(index):
             if rect.top() <= point.y() <= rect.bottom():
                 return index, segment.key
         return index, None
@@ -175,7 +179,7 @@ class StackedBarChart(BarColumnsChart):
     def paintEvent(self, _event: QPaintEvent) -> None:  # noqa: N802
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        all_values = self._values_at(self.progress)
+        all_values = self.values_at(self.progress)
         baseline, per_cent = self._scale(all_values)
         self.paint_guides(painter, [(baseline - v * per_cent, v) for v in self._axis(all_values)])
         for index, (slot, bar, values) in enumerate(
@@ -199,30 +203,29 @@ class StackedBarChart(BarColumnsChart):
         self.paint_baseline(painter, baseline)
         if self.average is not None and self._bars:
             average = self.average
-            self._paint_average(painter, baseline - average * per_cent, all_values, average)
+            self._paint_average(painter, baseline - average * per_cent, average)
         self.paint_hover(painter)
         painter.end()
 
-    def _label_right(self, values: list[list[float]]) -> float:
+    def average_label_right(self) -> float:
         """Where the average's label ends: over the last bar that stays under the line,
         so no bar rises through it; at the right edge when every bar goes over."""
         average = self.average
         assert average is not None  # placed only when there is an average to show
+        values = self.values_at(self.progress)
         for slot, bar in reversed(list(zip(self.slots(), values, strict=True))):
             if sum(v for v in bar if v > 0) <= average:
                 return slot.right()
         return float(self.width())
 
-    def _paint_average(
-        self, painter: QPainter, y: float, values: list[list[float]], average: float
-    ) -> None:
+    def _paint_average(self, painter: QPainter, y: float, average: float) -> None:
         pen = QPen(QColor(self._theme.warning), Line.STROKE, Qt.PenStyle.DashLine)
         painter.setPen(pen)
         painter.drawLine(QPointF(self.LEFT, y), QPointF(self.width(), y))
         # The label sits on a patch of the card's color, so it still reads if it meets a bar.
         text = _("Promedio {amount}").format(amount=self._format_value(average))
         width = painter.fontMetrics().horizontalAdvance(text) + 12
-        right = max(self._label_right(values), self.LEFT + width)
+        right = max(self.average_label_right(), self.LEFT + width)
         box = QRectF(right - width, y - 18, width, 16)
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QColor(self._theme.surface))

@@ -28,11 +28,9 @@ def test_pieces_stack_from_the_baseline(qtbot):
     chart = make_chart(qtbot)
     chart.set_bars([bar("Oct", (1, 300), (2, 100)), bar("Nov", (1, 200))])
 
-    baseline, per_cent = chart._scale(chart._values_at(1))
-    pieces = chart._pieces(0, [300, 100], baseline, per_cent)
+    first, second = (rect for _segment, rect in chart.pieces_of(0))
 
-    assert baseline == pytest.approx(HEIGHT - StackedBarChart.BOTTOM)  # nothing negative
-    first, second = (rect for _segment, rect in pieces)
+    baseline = HEIGHT - StackedBarChart.BOTTOM  # nothing negative
     assert first.bottom() == pytest.approx(baseline)
     assert second.bottom() == pytest.approx(first.top())
     assert second.top() == pytest.approx(StackedBarChart.TOP)  # the tallest bar fills the room
@@ -42,11 +40,11 @@ def test_negative_bars_hang_below_the_baseline(qtbot):
     chart = make_chart(qtbot)
     chart.set_bars([bar("Oct", (1, 300)), bar("Nov", (1, -100))])
 
-    baseline, per_cent = chart._scale(chart._values_at(1))
-    ((_segment, rect),) = chart._pieces(1, [-100], baseline, per_cent)
+    ((_segment, up),) = chart.pieces_of(0)
+    ((_segment, rect),) = chart.pieces_of(1)
 
-    assert rect.top() == pytest.approx(baseline)
-    assert rect.height() == pytest.approx(100 * per_cent)
+    assert rect.top() == pytest.approx(up.bottom())  # both start at the baseline
+    assert rect.height() == pytest.approx(up.height() / 3)
     # The chart reaches down to its lowest guide, a round step past the bar.
     assert rect.bottom() <= HEIGHT - StackedBarChart.BOTTOM
 
@@ -55,9 +53,10 @@ def test_average_line_widens_the_scale(qtbot):
     chart = make_chart(qtbot)
     chart.set_bars([bar("Oct", (1, 100))], average=200)
 
-    baseline, per_cent = chart._scale(chart._values_at(1))
+    ((_segment, rect),) = chart.pieces_of(0)
 
-    assert baseline - 200 * per_cent == pytest.approx(StackedBarChart.TOP)
+    # The line, twice the bar's height over the baseline, reaches the top of the room.
+    assert rect.bottom() - 2 * rect.height() == pytest.approx(StackedBarChart.TOP)
     chart.grab()
 
 
@@ -66,14 +65,14 @@ def test_the_average_label_sits_over_a_bar_that_stays_under_the_line(qtbot):
     chart = make_chart(qtbot)
     chart.set_bars([bar("Sep", (1, 100)), bar("Oct", (1, 150)), bar("Nov", (1, 300))], average=200)
 
-    assert chart._label_right(chart._values_at(1)) == pytest.approx(chart.slots()[1].right())
+    assert chart.average_label_right() == pytest.approx(chart.slots()[1].right())
 
 
 def test_the_average_label_ends_at_the_edge_when_the_last_bar_is_under_it(qtbot):
     chart = make_chart(qtbot)
     chart.set_bars([bar("Oct", (1, 300)), bar("Nov", (1, 100))], average=200)
 
-    assert chart._label_right(chart._values_at(1)) == pytest.approx(chart.slots()[1].right())
+    assert chart.average_label_right() == pytest.approx(chart.slots()[1].right())
 
 
 def test_pieces_resize_by_category_and_new_months_grow(qtbot):
@@ -81,10 +80,10 @@ def test_pieces_resize_by_category_and_new_months_grow(qtbot):
     chart.set_bars([bar("Oct", (1, 100), (2, 50))])
 
     chart.set_bars([bar("Oct", (2, 150), (3, 40))])
-    assert chart._values_at(0.5) == [[100, 20]]  # 2 goes 50 → 150, 3 grows from 0
+    assert chart.values_at(0.5) == [[100, 20]]  # 2 goes 50 → 150, 3 grows from 0
 
     chart.set_bars([bar("Oct", (1, 10)), bar("Nov", (1, 20))])
-    assert chart._values_at(0.5) == [[5], [10]]
+    assert chart.values_at(0.5) == [[5], [10]]
 
 
 def test_months_keep_their_pieces_when_the_period_moves(qtbot):
@@ -93,13 +92,13 @@ def test_months_keep_their_pieces_when_the_period_moves(qtbot):
 
     chart.set_bars([bar("Nov", (1, 40)), bar("Dic", (1, 80))])
 
-    assert chart._values_at(0) == [[40], [0]]
+    assert chart.values_at(0) == [[40], [0]]
 
 
 def test_click_reports_the_month_and_category(qtbot):
     chart = make_chart(qtbot)
     chart.set_bars([bar("Oct", (1, 300), (2, 100)), bar("Nov", (1, 200))])
-    baseline, _per_cent = chart._scale(chart._values_at(1))
+    baseline = chart.pieces_of(0)[0][1].bottom()
     oct_x = WIDTH / 4
 
     assert chart.segment_at(QPointF(oct_x, baseline - 5)) == (0, 1)
