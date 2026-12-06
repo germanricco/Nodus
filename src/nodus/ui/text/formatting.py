@@ -34,7 +34,7 @@ def signed(money: Money, hidden: bool = False) -> str:
 
 def percent(part: Money, whole: Money) -> str:
     """Share of ``whole``, rounded to a whole percent; "—" when ``whole`` is not positive."""
-    return rate_text(part.cents / whole.cents if whole.cents > 0 else None)
+    return rate_text(part.share_of(whole))
 
 
 def rate_text(share: float | None) -> str:

@@ -239,7 +239,7 @@ class CategoryReportService:
             count: int,
             children: tuple[CategoryFigures, ...] = (),
         ) -> CategoryFigures:
-            share = total.cents / kind_total.cents if kind_total.cents > 0 else None
+            share = total.share_of(kind_total)
             return CategoryFigures(category, total, count, share, children)
 
         parents = []

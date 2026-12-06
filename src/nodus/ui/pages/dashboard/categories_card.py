@@ -83,7 +83,7 @@ class CategoriesCard(Card):
         total = summary.expenses
         for item in items:
             row = CategoryLine(item.color, item.name, link=item.link)
-            share = item.current.cents / total.cents if total.cents > 0 else 0.0
+            share = item.current.share_of(total) or 0.0
             # Half of the room left, so every bar starts and ends in the same place.
             bar = ShareBar(theme, max(0.0, share), item.color, starts.get(item.key))
             bar.setMinimumWidth(Layout.SHARE_BAR_MIN_WIDTH)

@@ -53,9 +53,9 @@ class Composition:
         """``held``'s part of the whole, a debt counting as nothing; None without a rate
         or without a whole above zero."""
         part = self.parts.get(held)
-        if part is None or self.whole.cents <= 0:
+        if part is None:
             return None
-        return max(0, part.cents) / self.whole.cents
+        return max(part, Money.zero(part.currency)).share_of(self.whole)
 
 
 @dataclass(frozen=True)

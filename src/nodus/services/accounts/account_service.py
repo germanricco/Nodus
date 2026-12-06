@@ -276,7 +276,7 @@ class AccountService:
             return None
         gain = self.value_change(saved_id(account))
         invested = balance - gain
-        share = gain.cents / invested.cents if invested.cents > 0 and not gain.is_zero else None
+        share = None if gain.is_zero else gain.share_of(invested)
         return ValueGain(gain, share)
 
     def delete_adjustment(self, adjustment_id: int) -> None:

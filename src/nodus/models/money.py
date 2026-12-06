@@ -93,6 +93,12 @@ class Money:
     def __neg__(self) -> Money:
         return Money(-self.cents, self.currency)
 
+    def share_of(self, whole: Money) -> float | None:
+        """This amount's part of ``whole``: 0.25 for a quarter. None when ``whole`` is
+        not above zero, where a share means nothing."""
+        self._require_same_currency(whole)
+        return self.cents / whole.cents if whole.cents > 0 else None
+
     def __lt__(self, other: Money) -> bool:
         self._require_same_currency(other)
         return self.cents < other.cents

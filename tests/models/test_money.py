@@ -112,3 +112,16 @@ def test_in_english_amounts_have_a_decimal_point_and_no_space(english):
     assert Money(-123_456, Currency.ARS).format_number() == "-1,234.56"
     assert Money(-123_456, Currency.ARS).format_plain() == "-1234.56"
     assert Money(1_500_000, Currency.CLP).format() == "CLP$15,000"
+
+
+class TestShare:
+    def test_is_the_part_over_the_whole(self):
+        assert Money(2_500, ARS).share_of(Money(10_000, ARS)) == 0.25
+
+    @pytest.mark.parametrize("whole", [0, -100], ids=["zero", "negative"])
+    def test_of_a_whole_not_above_zero_is_none(self, whole):
+        assert Money(100, ARS).share_of(Money(whole, ARS)) is None
+
+    def test_needs_the_same_currency(self):
+        with pytest.raises(CurrencyMismatchError):
+            Money(100, ARS).share_of(Money(100, USD))
