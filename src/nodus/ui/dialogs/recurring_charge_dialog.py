@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QCheckBox, QLabel, QLineEdit, QWidget
 
 from nodus.i18n import _
 from nodus.models.currency import HOME_CURRENCY, Currency
+from nodus.models.exchange_rate import implied_rate
 from nodus.models.identity import saved_id
 from nodus.models.money import Money
 from nodus.models.period import format_date
@@ -239,7 +240,11 @@ class PayChargeDialog(FormDialog):
             self.rate_hint.setText(_("Sin cotización guardada: escribe los pesos que salieron."))
             return
         self.amount_input.set_money(estimate)
-        rate = Money(round(estimate.cents * 100 / charge.amount.cents), estimate.currency)
+        implied = implied_rate(charge.amount, estimate)
+        if implied is None:
+            self.rate_hint.clear()
+            return
+        rate = Money.from_decimal(implied.value, implied.quote)
         text = (
             _("A {rate} por dólar, como el último pago.")
             if charge.last_paid_rate is not None
