@@ -15,6 +15,7 @@ from nodus.models.currency import Currency
 from nodus.services.container import Services
 from nodus.ui.event_bus import EventBus
 from nodus.ui.navigation import PageId
+from nodus.ui.pages.base.page import Page
 from nodus.ui.shell.main_window import MainWindow
 from nodus.ui.shell.sidebar import Sidebar, SidebarAccountRow
 
@@ -281,8 +282,8 @@ class TestPagesOnDemand:
     """Opening the window pays for Inicio only; other pages wait until they are shown."""
 
     def test_only_inicio_is_built_on_opening(self, window):
-        assert list(window._pages) == [PageId.DASHBOARD]
-        assert window._details == {}
+        built = window.findChildren(Page)
+        assert [type(page) for page in built] == [type(window.page(PageId.DASHBOARD))]
 
     def test_a_page_is_built_and_filled_when_first_asked_for(self, window, pesos):
         accounts = window.page(PageId.ACCOUNTS)

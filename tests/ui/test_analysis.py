@@ -21,6 +21,7 @@ from nodus.ui.pages.analysis.cash_flow_view import CashFlowView, months_to_list
 from nodus.ui.pages.analysis.net_worth_view import NetWorthView
 from nodus.ui.pages.analysis.trends_view import NO_PAYEE_LABEL, TrendsView
 from nodus.ui.text.labels import NO_RATE_TEXT
+from nodus.ui.widgets.tables.category_line import CategoryLine
 
 EXPENSE = TransactionType.EXPENSE
 SEP_NOV = Period.of_months(Month(2026, 9), Month(2026, 11))
@@ -79,8 +80,14 @@ def table_row(view: CashFlowView | NetWorthView, row: int) -> list[str]:
     return [model.index(row, column).data() for column in range(model.columnCount())]
 
 
-def row_texts(layout) -> list[str]:
-    return [layout.itemAt(i).widget().name for i in range(layout.count())]
+def rows_of(card) -> list[CategoryLine]:
+    """The rows a card shows, in order, once the ones a refresh replaced are gone."""
+    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    return card.findChildren(CategoryLine)
+
+
+def row_texts(card) -> list[str]:
+    return [row.name for row in rows_of(card)]
 
 
 def test_starts_on_the_last_twelve_months(qtbot, services, event_bus, theme_manager):
@@ -96,8 +103,8 @@ def test_expenses_trend_with_totals_and_breakdown(filled):
     assert view.total_label.money() == ars("400")
     assert view.average_label.text() == "$ 133,33"
     assert [bar.label for bar in view.chart.bars()] == ["Sep", "Oct", "Nov"]
-    assert row_texts(view._category_rows) == ["Supermercado y comida", "Servicios"]
-    assert row_texts(view._payee_rows) == ["Coto", NO_PAYEE_LABEL]
+    assert row_texts(view.categories_card) == ["Supermercado y comida", "Servicios"]
+    assert row_texts(view.payees_card) == ["Coto", NO_PAYEE_LABEL]
 
 
 def test_savings_hides_the_breakdown(filled):
@@ -122,9 +129,9 @@ def test_tags_card_shows_only_with_tagged_movements(qtbot, services, pesos, fill
     filled.refresh()
 
     assert not view.tags_card.isHidden()
-    assert row_texts(view._tag_rows) == ["Viaje"]
+    assert row_texts(view.tags_card) == ["Viaje"]
     with qtbot.waitSignal(filled.record_requested) as from_tag:
-        qtbot.mouseClick(view._tag_rows.itemAt(0).widget(), Qt.MouseButton.LeftButton)
+        qtbot.mouseClick(rows_of(view.tags_card)[0], Qt.MouseButton.LeftButton)
     assert from_tag.args == [RecordLink.tag(services.tags.find("Viaje").id)]
 
 
@@ -145,10 +152,10 @@ def test_a_bar_leads_to_its_month_and_a_row_to_its_page(qtbot, filled, services)
     assert from_bar.args == [TransactionFocus(Period.of_months(Month(2026, 10)), servicios)]
 
     with qtbot.waitSignal(page.record_requested) as from_payee:
-        qtbot.mouseClick(view._payee_rows.itemAt(0).widget(), Qt.MouseButton.LeftButton)
+        qtbot.mouseClick(rows_of(view.payees_card)[0], Qt.MouseButton.LeftButton)
     assert from_payee.args == [RecordLink.payee(services.payees.find("Coto").id)]
     with qtbot.waitSignal(page.record_requested) as from_category:
-        qtbot.mouseClick(view._category_rows.itemAt(0).widget(), Qt.MouseButton.LeftButton)
+        qtbot.mouseClick(rows_of(view.categories_card)[0], Qt.MouseButton.LeftButton)
     assert from_category.args[0].detail is DetailId.CATEGORY
 
 
@@ -308,7 +315,7 @@ def test_net_worth_asks_for_a_rate_in_settings(qtbot, page):
 
 
 def test_the_reports_are_tabs_under_the_title_with_what_each_shows(page):
-    assert page.tabs not in page._header_widgets
+    assert not page.header.isAncestorOf(page.tabs)
     assert page.tab_description.text() == TrendsView.DESCRIPTION
 
     page.tabs.set_index(CASH_FLOW_TAB)

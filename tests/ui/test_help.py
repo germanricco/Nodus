@@ -6,8 +6,9 @@ from importlib import resources
 import pytest
 from PySide6.QtCore import QEvent, Qt
 from PySide6.QtGui import QKeyEvent
-from PySide6.QtWidgets import QApplication, QFrame, QLabel
+from PySide6.QtWidgets import QApplication, QFrame, QLabel, QPushButton
 
+from nodus.i18n import _
 from nodus.ui.navigation import DetailId, PageId
 from nodus.ui.shell.help_panel import INDEX, SHORTCUTS_VIEW, topic_html
 from nodus.ui.shortcuts import SHORTCUT_GROUPS, SHORTCUTS
@@ -98,9 +99,11 @@ def test_go_to_opens_the_page_and_keeps_the_help(window):
 def test_related_topics_open_from_a_topic(window):
     window.show_help(TOPICS_BY_KEY["goals"])
 
-    window.help_panel._related_buttons[0].click()
+    related = TOPICS_BY_KEY[TOPICS_BY_KEY["goals"].related[0]]
+    title = _(related.title)
+    next(b for b in window.help_panel.findChildren(QPushButton) if b.text() == title).click()
 
-    assert window.help_panel.topic is TOPICS_BY_KEY[TOPICS_BY_KEY["goals"].related[0]]
+    assert window.help_panel.topic is related
 
 
 def test_the_search_keeps_only_matching_topics(window):

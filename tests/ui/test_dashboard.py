@@ -25,10 +25,10 @@ from nodus.services.transactions.transfer_service import TransferDraft
 from nodus.ui.actions import recurring as recurring_actions
 from nodus.ui.dialogs import restore_copy
 from nodus.ui.navigation import DetailId, PageId, RecordLink
-from nodus.ui.pages.dashboard.dashboard_page import Shape
 from nodus.ui.shell import main_window
 from nodus.ui.shell.main_window import MainWindow
 from nodus.ui.text.formatting import percent
+from nodus.ui.widgets.card import Card
 from nodus.ui.widgets.change_badge import ChangeBadge
 from nodus.ui.widgets.tables.transaction_table import AMOUNT, MOVEMENT, CompactMovementRow
 
@@ -316,8 +316,20 @@ class NoDialog:
         return 0
 
 
-def grid_cell(page, card) -> tuple[int, int, int, int]:
-    return page._grid.getItemPosition(page._grid.indexOf(card))
+def beside(card, other) -> bool:
+    """``card`` sits on the same row as ``other``, to its right."""
+    return card.y() == other.y() and card.x() > other.x()
+
+
+def under(card, other) -> bool:
+    """``card`` starts on a row below ``other``'s."""
+    return card.y() > other.y()
+
+
+def page_fits(page) -> bool:
+    """The cards need no more width than the page shows."""
+    scroll = page.findChild(QScrollArea)
+    return scroll.widget().minimumSizeHint().width() <= scroll.viewport().width()
 
 
 def test_cards_rearrange_for_narrow_windows(qtbot, window, services, pesos):
@@ -325,15 +337,22 @@ def test_cards_rearrange_for_narrow_windows(qtbot, window, services, pesos):
     page = dashboard(window)
     window.resize(1400, 900)
     page.refresh()
-    qtbot.waitUntil(lambda: grid_cell(page, page.upcoming_card) == (0, 4, 1, 2))
+    # Wide: the upcoming payments beside the net worth, on the top row.
+    qtbot.waitUntil(lambda: beside(page.upcoming_card, page.net_worth_card))
     # «How much is left?» comes before where the money went.
-    assert grid_cell(page, page.flow_card)[0] < grid_cell(page, page.categories_card)[0]
+    assert under(page.categories_card, page.flow_card)
 
     window.resize(1100, 900)
     window.toggle_help()  # Ayuda beside it leaves the page too narrow for two columns
 
-    qtbot.waitUntil(lambda: grid_cell(page, page.upcoming_card)[:2] == (1, 0))
-    assert grid_cell(page, page.categories_card)[0] > grid_cell(page, page.flow_card)[0]
+    # Narrower: the upcoming payments go under the net worth, starting at the left.
+    qtbot.waitUntil(
+        lambda: (
+            under(page.upcoming_card, page.net_worth_card)
+            and page.upcoming_card.x() == page.net_worth_card.x()
+        )
+    )
+    assert under(page.categories_card, page.flow_card)
 
 
 def test_opens_with_the_shape_of_its_window(qtbot, services, event_bus, theme_manager, pesos):
@@ -345,7 +364,7 @@ def test_opens_with_the_shape_of_its_window(qtbot, services, event_bus, theme_ma
     qtbot.waitExposed(window)
     page = dashboard(window)
 
-    qtbot.waitUntil(lambda: page._layout is not None and page._layout[0] is Shape.WIDE)
+    qtbot.waitUntil(lambda: beside(page.latest_card, page.net_worth_card))
 
 
 @pytest.mark.parametrize("width", range(1500, 1080, -40))
@@ -363,11 +382,7 @@ def test_no_card_is_cut_at_any_width(qtbot, window, services, event_bus, pesos, 
 
     window.resize(width, 900)
 
-    def fits() -> bool:
-        needed = page._scroll.widget().minimumSizeHint().width()
-        return needed <= page._scroll.viewport().width()
-
-    qtbot.waitUntil(fits)
+    qtbot.waitUntil(lambda: page_fits(page))
 
 
 def test_ayuda_folds_the_sidebar_when_the_page_would_be_cut(qtbot, window, pesos):
@@ -382,8 +397,7 @@ def test_ayuda_folds_the_sidebar_when_the_page_would_be_cut(qtbot, window, pesos
     window.toggle_help()
 
     qtbot.waitUntil(lambda: window.sidebar.is_collapsed)
-    needed = page._scroll.widget().minimumSizeHint().width()
-    qtbot.waitUntil(lambda: needed <= page._scroll.viewport().width())
+    qtbot.waitUntil(lambda: page_fits(page))
     window.toggle_help()
     assert not window.sidebar.is_collapsed
 
@@ -410,16 +424,20 @@ def test_budgets_card_sits_beside_the_cash_flow_when_there_are_budgets(
     window.resize(1400, 900)
     page.refresh()
     assert not page.budgets_card.isVisibleTo(page)
-    qtbot.waitUntil(lambda: grid_cell(page, page.flow_card)[3] == 6)
+    # Alone, the cash flow takes the whole row, as wide as where the money went.
+    qtbot.waitUntil(lambda: page.flow_card.width() == page.categories_card.width())
 
     food = category_id(services, "Supermercado y comida", TransactionType.EXPENSE)
     services.budgets.set_limit(food, Month.of(date.today()), ars("1000"))
     event_bus.budgets_changed.emit()
 
     assert page.budgets_card.isVisibleTo(page)
-    qtbot.waitUntil(lambda: grid_cell(page, page.flow_card)[3] == 4)
-    flow_row = grid_cell(page, page.flow_card)[0]
-    assert grid_cell(page, page.budgets_card) == (flow_row, 4, 1, 2)
+    qtbot.waitUntil(
+        lambda: (
+            beside(page.budgets_card, page.flow_card)
+            and page.flow_card.width() < page.categories_card.width()
+        )
+    )
 
 
 def test_budgets_card_lists_the_closest_to_their_limit(qtbot, window, services, pesos):
@@ -457,8 +475,8 @@ def test_cards_are_never_squeezed_when_the_theme_changes(qtbot, window, theme_ma
     theme_manager.set_mode(ThemeMode.DARK)
 
     def fits() -> bool:
-        grid_page = page._grid.parentWidget()
-        return grid_page.height() >= page._grid.minimumSize().height()
+        cards = [card for card in page.findChildren(Card) if card.isVisible()]
+        return all(card.height() >= card.minimumSizeHint().height() for card in cards)
 
     qtbot.waitUntil(fits)
 

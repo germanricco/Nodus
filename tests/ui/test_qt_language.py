@@ -19,8 +19,7 @@ def qt_language(qapp):
     """Leaves Qt as the other tests have it: no translator, and the system's locale."""
     language = QtLanguage(qapp)
     yield language
-    if language._translator is not None:
-        qapp.removeTranslator(language._translator)
+    language.apply(Language.ENGLISH)  # Qt's own language: it takes its translator away
     QLocale.setDefault(QLocale.system())
 
 

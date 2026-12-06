@@ -18,6 +18,7 @@ from nodus.ui.pages.base.summary_page import COUNT, NAME, TOTAL
 from nodus.ui.pages.base.transaction_list_view import summary_html
 from nodus.ui.pages.tags_page import NO_TAGS_TEXT, TagsPage
 from nodus.ui.theme.theme import LIGHT
+from nodus.ui.widgets.inputs.color import ColorSwatch
 from nodus.ui.widgets.tables.transaction_table import AMOUNT, CATEGORY, SECOND_LINE_ROLE
 
 OCTOBER_NOVEMBER = Period.of_months(Month(2026, 10), Month(2026, 11))
@@ -223,7 +224,7 @@ def test_a_custom_color_saved_on_a_tag_is_offered_to_categories(qtbot, services,
     category = CategoryDialog(services, event_bus)
     qtbot.addWidget(category)
 
-    assert "#123456" in category.color_input._swatches
+    assert "#123456" in [s.color for s in category.color_input.findChildren(ColorSwatch)]
     assert category.color_input.color() != "#123456"  # offered, not chosen
 
 

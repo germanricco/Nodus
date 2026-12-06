@@ -642,7 +642,14 @@ def test_filters_fit_the_narrowest_window(qtbot, window):
     page = window.findChild(TransactionsPage)
     qtbot.waitUntil(lambda: page.search_input.width() > 0)
 
-    for combo in page._filter_combos():
+    filters = (
+        page.account_filter,
+        page.category_filter,
+        page.payee_filter,
+        page.tag_filter,
+        page.type_filter,
+    )
+    for combo in filters:
         assert combo.width() >= combo.minimumSizeHint().width()
     assert page.search_input.geometry().right() < page.clear_filters_button.x()
     assert page.clear_filters_button.width() >= page.clear_filters_button.sizeHint().width()

@@ -152,6 +152,10 @@ class LineChart(ColumnHoverChart):
         self.hover_index = None
         self._start_transition()
 
+    def reference(self) -> float | None:
+        """The value of the dashed line, as a goal's target; None without one."""
+        return self._reference
+
     def points(self) -> list[LinePoint]:
         return self._points
 

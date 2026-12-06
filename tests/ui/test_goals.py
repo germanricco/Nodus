@@ -272,7 +272,7 @@ class TestDialog:
         row.check.setChecked(True)
         row.percent_input.setText("50")
 
-        dialog._on_save()
+        dialog.save_button.click()
 
         assert dialog.field_error(dialog.shares_input) == (
             "«Ahorro» ya tiene 60 % en «Viaje»: quedan 40 %."
@@ -283,7 +283,7 @@ class TestDialog:
 
         dialog = self.dialog(qtbot, services, event_bus, goal=goal)
         dialog.target_input.line_edit.setText("3.000")
-        dialog._on_save()
+        dialog.save_button.click()
 
         updated = services.goals.get(goal.id)
         assert (updated.target, updated.shares) == (usd("3000"), (GoalShare(savings.id, 60),))
@@ -379,7 +379,7 @@ class TestDetail:
         assert row.counted_label.text() == "US$ 300,00"
 
     def test_the_chart_marks_the_target(self, detail):
-        assert detail.chart._reference == usd("2000").cents
+        assert detail.chart.reference() == usd("2000").cents
         assert detail.chart.points()[-1].value == usd("300").cents
 
     def test_an_account_opens_its_page(self, window, detail, savings):

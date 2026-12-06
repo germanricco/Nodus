@@ -16,16 +16,19 @@ def picker(qtbot) -> ColorPicker:
     return widget
 
 
-def test_the_wheel_swatch_comes_after_the_last_color(picker):
-    def position(widget):
-        row, column, _rows, _columns = picker._grid.getItemPosition(picker._grid.indexOf(widget))
-        return row * ColorPicker.COLUMNS + column
+def position(picker, widget) -> int:
+    """Where ``widget`` is among the swatches and the wheel, read row by row."""
+    picker.layout().activate()
+    swatches = [*picker.findChildren(ColorSwatch), picker.wheel_swatch]
+    return sorted(swatches, key=lambda swatch: (swatch.y(), swatch.x())).index(widget)
 
-    assert position(picker.wheel_swatch) == len(PALETTE)
+
+def test_the_wheel_swatch_comes_after_the_last_color(picker):
+    assert position(picker, picker.wheel_swatch) == len(PALETTE)
 
     picker.set_color("#123456")
 
-    assert position(picker.wheel_swatch) == len(PALETTE) + 1
+    assert position(picker, picker.wheel_swatch) == len(PALETTE) + 1
 
 
 def test_a_color_chosen_on_the_wheel_becomes_the_picker_color(qtbot, picker):
@@ -101,7 +104,8 @@ def test_recent_colors_follow_the_palette_before_the_wheel(qtbot):
     swatches = [s.color for s in picker.findChildren(ColorSwatch)]
 
     assert swatches == [*PALETTE, "#123456", "#abcdef"]
-    assert picker._swatches["#123456"].toolTip() == "Usado hace poco: #123456"
+    recent = next(s for s in picker.findChildren(ColorSwatch) if s.color == "#123456")
+    assert recent.toolTip() == "Usado hace poco: #123456"
     picker.set_color("#abcdef")
     assert picker.color() == "#abcdef"  # chosen again, without a second swatch
     assert len(picker.findChildren(ColorSwatch)) == len(PALETTE) + 2

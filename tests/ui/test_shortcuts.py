@@ -3,7 +3,7 @@
 
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QPushButton
 
 from nodus.ui.navigation import DetailId, PageId
 from nodus.ui.shell.history import NavigationHistory, Place
@@ -69,7 +69,9 @@ def test_ctrl_n_asks_for_an_account_before_a_transaction(window, monkeypatch):
 
 
 def test_the_buttons_with_a_shortcut_tell_it(window):
-    assert window.top_bar._add_button.toolTip() == "Agregar transacción (Ctrl+N)"
+    buttons = window.top_bar.findChildren(QPushButton)
+    add = next(b for b in buttons if b.text() == "Agregar transacción")
+    assert add.toolTip() == "Agregar transacción (Ctrl+N)"
     assert window.top_bar.help_button.toolTip() == "Ayuda (F1)"
     assert window.sidebar.nav_button(PageId.DASHBOARD).toolTip() == "Inicio (Ctrl+1)"
 

@@ -1,7 +1,8 @@
 """The tags field of the transaction dialog."""
 
 from factories import transaction_dialog
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QEvent, Qt
+from PySide6.QtWidgets import QApplication, QToolButton
 
 from nodus.models.transaction_filter import TransactionFilter
 from nodus.ui.dialogs.transaction_dialog import TRANSFER_MODE
@@ -14,11 +15,14 @@ def make_input(qtbot, services) -> TagInput:
     return tag_input
 
 
+def chips(tag_input) -> list[QToolButton]:
+    """The chips shown, in order, once the ones a change replaced are gone."""
+    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    return tag_input.chips.findChildren(QToolButton, "TagChip")
+
+
 def chip_texts(tag_input) -> list[str]:
-    layout = tag_input._chips_layout
-    return [
-        layout.itemAt(i).widget().text() for i in range(layout.count()) if layout.itemAt(i).widget()
-    ]
+    return [chip.text() for chip in chips(tag_input)]
 
 
 def test_enter_and_comma_add_chips(qtbot, services):
@@ -60,7 +64,7 @@ def test_chip_click_and_backspace_remove(qtbot, services):
     tag_input = make_input(qtbot, services)
     tag_input.set_names(["Viaje", "Casa", "Auto"])
 
-    tag_input._chips_layout.itemAt(0).widget().click()
+    chips(tag_input)[0].click()
     qtbot.keyClick(tag_input.line_edit, Qt.Key.Key_Backspace)
 
     assert tag_input.names() == ("Casa",)

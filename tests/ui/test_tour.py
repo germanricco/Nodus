@@ -3,12 +3,13 @@
 import pytest
 from boxes import answer_box
 from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QWidget
 
 from nodus.models.account import AccountType
 from nodus.models.currency import Currency
 from nodus.models.money import Money
 from nodus.ui.shell import main_window
-from nodus.ui.shell.coach_marks import CoachMarks
+from nodus.ui.shell.coach_marks import COACH_TARGET, CoachMarks
 from nodus.ui.shell.main_window import MainWindow
 from nodus.ui.shell.tour import TOUR_STEPS
 
@@ -34,7 +35,12 @@ def test_steps_go_as_the_window_reads(window, tour):
         places = []
         for index, step in enumerate(tour.steps):
             tour.index = index
-            if all(bar.isAncestorOf(widget) for widget in tour._targets(step)):
+            targets = [
+                w
+                for w in window.findChildren(QWidget)
+                if w.property(COACH_TARGET) == step.target and w.isVisible()
+            ]
+            if all(bar.isAncestorOf(widget) for widget in targets):
                 places.append(getattr(tour.hole().topLeft(), axis)())
         assert len(places) > 1, bar
         assert places == sorted(places), (bar, places)

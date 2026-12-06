@@ -183,7 +183,7 @@ def test_a_new_form_chooses_nothing_for_the_user(qtbot, services, event_bus, pes
 
     for name in ("category_input", "to_account_input"):
         combo = getattr(dialog, name, None)
-        if combo is not None and dialog._is_shown(combo):
+        if combo is not None and combo.isVisibleTo(dialog):
             assert combo.current_id() is None, f"«{form.name}» starts with a {name}"
 
 
