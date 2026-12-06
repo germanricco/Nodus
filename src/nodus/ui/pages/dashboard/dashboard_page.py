@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QLabel,
     QPushButton,
+    QScrollArea,
     QStackedWidget,
     QWidget,
 )
@@ -86,6 +87,19 @@ class DashboardPage(Page):
         self.add_header_filter(self.period_selector)
         mark_target(self.period_selector, tour.PERIOD)
 
+        self._create_cards(services, event_bus, theme_manager)
+        self._stack = QStackedWidget()
+        self._stack.addWidget(self._welcome_page())
+        self._stack.addWidget(self._cards_area())
+        self.content_layout.addWidget(self._stack)
+
+        self.period_selector.period_changed.connect(self.refresh)
+        theme_manager.theme_changed.connect(self._remeasure)
+
+    def _create_cards(
+        self, services: Services, event_bus: EventBus, theme_manager: ThemeManager
+    ) -> None:
+        """Each card, with what it asks of the page wired to it."""
         self.net_worth_card = NetWorthCard(services, theme_manager)
         self.net_worth_card.set_amounts_hidden(services.settings.amounts_hidden())
         event_bus.amounts_hidden_changed.connect(self.net_worth_card.set_amounts_hidden)
@@ -126,6 +140,8 @@ class DashboardPage(Page):
         self.categories_card = CategoriesCard(theme_manager)
         self.categories_card.record_requested.connect(self.record_requested)
 
+    def _cards_area(self) -> QScrollArea:
+        """The grid of cards, scrolling down when the window is short."""
         grid_page = QWidget()
         self._grid = QGridLayout(grid_page)
         self._grid.setContentsMargins(0, 0, 0, 0)
@@ -139,20 +155,17 @@ class DashboardPage(Page):
         # The cards follow the width they are shown in, which the scroll area learns
         # after the page does: arranging on the page's resize would read the old one.
         scroll.viewport().installEventFilter(self)
+        return scroll
 
-        self._stack = QStackedWidget()
+    def _welcome_page(self) -> QWidget:
+        """The welcome, at the top of the page, while there is nothing to show."""
         self._welcome = self._welcome_card()
         welcome_page = QWidget()
         welcome_layout = QGridLayout(welcome_page)
         welcome_layout.setContentsMargins(0, 0, 0, 0)
         welcome_layout.addWidget(self._welcome, 0, 0)
         welcome_layout.setRowStretch(1, 1)
-        self._stack.addWidget(welcome_page)
-        self._stack.addWidget(scroll)
-        self.content_layout.addWidget(self._stack)
-
-        self.period_selector.period_changed.connect(self.refresh)
-        theme_manager.theme_changed.connect(self._remeasure)
+        return welcome_page
 
     @property
     def see_all_button(self) -> QPushButton:

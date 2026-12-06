@@ -8,7 +8,7 @@ from datetime import date
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QKeyEvent, QResizeEvent
-from PySide6.QtWidgets import QCheckBox, QLabel, QLineEdit, QSizePolicy, QWidget
+from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLabel, QLineEdit, QSizePolicy, QWidget
 
 from nodus.i18n import N_, _, ngettext
 from nodus.models.category import Category
@@ -111,19 +111,44 @@ class CategoryRow(QWidget):
         self.has_movements = has_movements
         self.can_merge = can_merge
         layout = row_layout(self, RowRole.SINGLE)
+        self._add_controls(layout, chosen, folded)
+        self._add_name(layout)
+        layout.addStretch()
+        shows_share = self._add_figures(layout, theme, hidden, start)
+        # Hidden once in the row: shown before it has a parent, they would flash as windows.
+        subcategories = len(figures.children)
+        self.bar.setHidden(not shows_share)
+        self.check_box.setHidden(category.is_fixed)
+        self.fold_button.setHidden(not subcategories)
+        self.subcategories_label.setHidden(not (subcategories and folded))
+
+        self.more_button = MoreButton(self.row_actions)
+        layout.addWidget(self.more_button)
+        # Its box chooses it, so it opens with a double click, as the lists that are tables.
+        install_row_actions(self, self.row_actions, fold=self._fold if subcategories else None)
+
+    def _add_controls(self, layout: QHBoxLayout, chosen: bool, folded: bool) -> None:
+        """Its box to choose it and the arrow that folds its subcategories; hidden, they
+        keep their place, so every name starts at the same column."""
+        category = self.category
         self.check_box = QCheckBox()
         self.check_box.setAccessibleName(_("Elegir «{name}»").format(name=category.name))
         self.check_box.setChecked(chosen)
         self.check_box.toggled.connect(lambda on: self.chosen_changed.emit(category, on))
         keep_place(self.check_box)
         layout.addWidget(self.check_box)
-        subcategories = len(figures.children)
         self.fold_button = FoldButton(category.name, folded)
         self.fold_button.fold_toggled.connect(lambda on: self.fold_toggled.emit(category, on))
         keep_place(self.fold_button)
         layout.addWidget(self.fold_button)
         if category.is_subcategory:
             layout.addSpacing(self.INDENT)
+
+    def _add_name(self, layout: QHBoxLayout) -> None:
+        """Its color and name, «sistema» for a fixed one, and how many subcategories it
+        has, said while they are folded."""
+        category = self.category
+        subcategories = len(self.figures.children)
         layout.addWidget(ColorDot(category.color))
         # Whole while there is room; ending in «…» in a narrow window.
         name = ElidedLabel(category.name)
@@ -143,11 +168,16 @@ class CategoryRow(QWidget):
             )
         )
         layout.addWidget(self.subcategories_label)
-        layout.addStretch()
 
+    def _add_figures(
+        self, layout: QHBoxLayout, theme: Theme, hidden: bool, start: float | None
+    ) -> bool:
+        """Its bar, its share and its amount; whether it has a share to show."""
+        figures = self.figures
         # A category whose refunds outweigh its spending has nothing to weigh.
         shows_share = figures.total.cents > 0 and figures.share is not None
-        self.bar = ShareBar(theme, max(0.0, figures.share or 0.0), category.color, start)
+        color = self.category.color
+        self.bar = ShareBar(theme, max(0.0, figures.share or 0.0), color, start)
         self.bar.setFixedWidth(0)  # until the row knows its width (resizeEvent)
         self.percent_label = muted_label(rate_text(figures.share) if shows_share else "")
         self.percent_label.setFixedWidth(0)  # as the bar
@@ -158,16 +188,7 @@ class CategoryRow(QWidget):
         layout.addWidget(self.bar, alignment=Qt.AlignmentFlag.AlignVCenter)
         layout.addWidget(self.percent_label)
         layout.addWidget(self.amount_label)
-        # Hidden once in the row: shown before it has a parent, they would flash as windows.
-        self.bar.setHidden(not shows_share)
-        self.check_box.setHidden(category.is_fixed)
-        self.fold_button.setHidden(not subcategories)
-        self.subcategories_label.setHidden(not (subcategories and folded))
-
-        self.more_button = MoreButton(self.row_actions)
-        layout.addWidget(self.more_button)
-        # Its box chooses it, so it opens with a double click, as the lists that are tables.
-        install_row_actions(self, self.row_actions, fold=self._fold if subcategories else None)
+        return shows_share
 
     def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802
         """A narrow row leaves its name the room of its bar, its percent and its

@@ -108,6 +108,25 @@ class GoalCard(Card):
         self.body.addWidget(self.context_label)
         self.body.addSpacing(Space.XS)
 
+        self._add_figures(progress, theme, hidden, start)
+
+        bottom = QHBoxLayout()
+        self.sentence_label = muted_label(goal_sentence(goal, progress, hidden))
+        self.sentence_label.setWordWrap(True)
+        bottom.addWidget(self.sentence_label, stretch=1)
+        if progress.state is GoalState.NO_RATE:
+            self.rate_button = QPushButton(_("Cargar cotización"))
+            self.rate_button.setObjectName("SmallButton")
+            self.rate_button.clicked.connect(self.rate_requested)
+            bottom.addWidget(self.rate_button)
+        self.body.addLayout(bottom)
+
+        install_row_actions(self, self.row_actions, open_on_click=DetailId.GOAL.open_text)
+
+    def _add_figures(
+        self, progress: GoalProgress, theme: Theme, hidden: bool, start: float | None
+    ) -> None:
+        """How much is saved of the target, and the bar with its percent."""
         figure = QHBoxLayout()
         figure.setSpacing(Space.S)
         saved = "—" if progress.saved is None else amount_text(progress.saved, hidden)
@@ -130,19 +149,6 @@ class GoalCard(Card):
         )
         bar_row.addWidget(self.percent_label)
         self.body.addLayout(bar_row)
-
-        bottom = QHBoxLayout()
-        self.sentence_label = muted_label(goal_sentence(goal, progress, hidden))
-        self.sentence_label.setWordWrap(True)
-        bottom.addWidget(self.sentence_label, stretch=1)
-        if progress.state is GoalState.NO_RATE:
-            self.rate_button = QPushButton(_("Cargar cotización"))
-            self.rate_button.setObjectName("SmallButton")
-            self.rate_button.clicked.connect(self.rate_requested)
-            bottom.addWidget(self.rate_button)
-        self.body.addLayout(bottom)
-
-        install_row_actions(self, self.row_actions, open_on_click=DetailId.GOAL.open_text)
 
     def row_actions(self) -> list[RowAction]:
         goal = self.goal

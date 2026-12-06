@@ -143,24 +143,21 @@ class AccountRow(QWidget):
                 effect=Effect.OPEN,
             ),
         ]
-        if self.can_update_value:
-            result.append(
+        if self.can_update_value:  # also what a savings goal is filled with
+            result += [
                 RowAction(
                     _("Actualizar valor"),
                     lambda: self.value_update_requested.emit(account),
                     "trend",
                     effect=Effect.OPEN,
-                )
-            )
-        if self.can_update_value:  # what a savings goal is filled with
-            result.append(
+                ),
                 RowAction(
                     _("Usar en una meta…"),
                     lambda: self.goal_requested.emit(account),
                     "goal",
                     effect=Effect.OPEN,
-                )
-            )
+                ),
+            ]
         result.append(
             RowAction(
                 _("Editar"), lambda: self.edit_requested.emit(account), "pencil", effect=Effect.OPEN

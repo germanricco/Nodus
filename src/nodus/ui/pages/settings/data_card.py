@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date
+from pathlib import Path
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QPushButton, QSizePolicy
@@ -42,7 +43,21 @@ class DataCard(Card):
         self._event_bus = event_bus
         self._theme_manager = theme_manager
 
-        data_file = services.settings.data_file
+        rows = (
+            self._data_file_row(services.settings.data_file),
+            *self._backup_rows(),
+            self._export_row(),
+        )
+        for row in rows:
+            self.body.addWidget(row)
+
+        # Apart from the everyday actions, since it replaces all the data.
+        self.body.addSpacing(Space.XS)
+        self.body.addWidget(separator())
+        self.body.addWidget(self._restore_row())
+
+    def _data_file_row(self, data_file: Path) -> SettingRow:
+        """Where the data file is, to see, copy or open its folder."""
         data_row = SettingRow(_("Archivo de datos"), str(data_file))
         self.data_path_label = data_row.detail
         self.data_path_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
@@ -52,7 +67,10 @@ class DataCard(Card):
         self.data_path_label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.data_path_label.setToolTip(str(data_file))
         data_row.add(secondary_button(_("Abrir carpeta"), lambda: open_folder(data_file.parent)))
+        return data_row
 
+    def _backup_rows(self) -> tuple[SettingRow, ...]:
+        """The daily copy, one kept outside the PC, and the reminder to keep it."""
         self.backup_row = SettingRow(_("Copia de seguridad"))
         self.backup_row.setToolTip(
             _(
@@ -83,20 +101,18 @@ class DataCard(Card):
         )
         self.backup_reminder_input = reminder_row.add(ToggleSwitch())
         self.backup_reminder_input.clicked.connect(self._set_backup_reminder)
+        return self.backup_row, self.outside_row, reminder_row
 
+    def _export_row(self) -> SettingRow:
         export_row = SettingRow(
             _("Exportar transacciones"), _("Todas, en un archivo CSV para abrir en una planilla.")
         )
         self.export_all_button = export_row.add(
             secondary_button(_("Exportar CSV"), self.export_all)
         )
+        return export_row
 
-        for row in (data_row, self.backup_row, self.outside_row, reminder_row, export_row):
-            self.body.addWidget(row)
-
-        # Apart from the everyday actions, since it replaces all the data.
-        self.body.addSpacing(Space.XS)
-        self.body.addWidget(separator())
+    def _restore_row(self) -> SettingRow:
         restore_row = SettingRow(
             _("Restaurar una copia"),
             _(
@@ -107,7 +123,7 @@ class DataCard(Card):
         self.restore_button = restore_row.add(QPushButton(_("Restaurar copia…")))
         self.restore_button.setObjectName("DangerButton")
         self.restore_button.clicked.connect(self.restore_backup)
-        self.body.addWidget(restore_row)
+        return restore_row
 
     def refresh(self) -> None:
         """The state of the backups, with the error of the daily one if it failed."""

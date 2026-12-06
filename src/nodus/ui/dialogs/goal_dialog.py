@@ -186,9 +186,22 @@ class GoalDialog(FormDialog):
         self._today = today or date.today()
         self._hidden = services.settings.amounts_hidden()
 
+        currency = goal.currency if goal else services.settings.net_worth_currency()
+        self._create_fields(currency)
+        self._lay_out()
+        if goal:
+            self._load(goal)
+        else:
+            self.date_input.setEnabled(False)
+            row = self.shares_input.row_for(saved_id(account)) if account else None
+            if row is not None and row.check.isEnabled():
+                row.check.setChecked(True)
+        self._connect()
+        self._update_preview()
+
+    def _create_fields(self, currency: Currency) -> None:
         self.name_input = QLineEdit()
         self.name_input.setPlaceholderText(_("Ej.: Vacaciones, Fondo de emergencia"))
-        currency = goal.currency if goal else services.settings.net_worth_currency()
         self.target_input = AmountInput(currency)
         self.currency_input = ComboBox()
         for option in Currency:
@@ -200,7 +213,7 @@ class GoalDialog(FormDialog):
         self.dated_input = QCheckBox(_("Con fecha"))
         self.date_input = DateInput()
         self.date_input.set_day(Month.of(self._today).shifted(DEFAULT_MONTHS).end)
-        date_row = QWidget()
+        self._date_row = date_row = QWidget()
         date_layout = QHBoxLayout(date_row)
         date_layout.setContentsMargins(0, 0, 0, 0)
         date_layout.addWidget(self.dated_input)
@@ -209,10 +222,11 @@ class GoalDialog(FormDialog):
         self.shares_input = AccountShares(self._share_rows())
         self.summary_label = hint_label()
 
+    def _lay_out(self) -> None:
         self.form.addRow(_("Nombre"), self.name_input)
         self.form.addRow(_("Objetivo"), self.target_input)
         self.form.addRow(_("Moneda"), self.currency_input)
-        self.form.addRow(_("Fecha"), date_row)
+        self.form.addRow(_("Fecha"), self._date_row)
         self.form.addRow(_("Cuentas"), self.shares_input)
         self.form.addRow("", self.summary_label)
         self.bind_field(self.name_input, Field.NAME)
@@ -220,13 +234,8 @@ class GoalDialog(FormDialog):
         self.bind_field(self.date_input, Field.TARGET_DATE)
         self.bind_field(self.shares_input, Field.SHARES)
 
-        if goal:
-            self._load(goal)
-        else:
-            self.date_input.setEnabled(False)
-            row = self.shares_input.row_for(saved_id(account)) if account else None
-            if row is not None and row.check.isEnabled():
-                row.check.setChecked(True)
+    def _connect(self) -> None:
+        """Ticking an account suggests its share; every change updates the summary."""
         for row in self.shares_input.rows:
             row.check.toggled.connect(partial(self._suggest_if_ticked, row))
         self.target_input.changed.connect(self._suggest_again)
@@ -239,7 +248,6 @@ class GoalDialog(FormDialog):
             self.shares_input.changed,
         ):
             signal.connect(self._update_preview)
-        self._update_preview()
 
     def _share_rows(self) -> list[ShareRow]:
         """Every account that can fill a goal, plus those already in this one (an archived

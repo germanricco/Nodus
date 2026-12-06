@@ -76,6 +76,30 @@ class RecurringChargeDialog(FormDialog):
         self._event_bus = event_bus
         self._charge = charge
 
+        self._create_fields(services, charge)
+
+        self.form.addRow(_("Nombre"), self.name_input)
+        self.form.addRow(_("Monto"), self.amount_input)
+        self.form.addRow("", self.dollars_input)
+        self.form.addRow(_("Cuenta"), self.account_input)
+        self.form.addRow(_("Categoría"), self.category_input)
+        self.form.addRow(_("Frecuencia"), self.frequency_input)
+        self.form.addRow(_("Próximo cobro"), self.due_input)
+        self.form.addRow(_("Nota"), self.note_input)
+        self.bind_field(self.name_input, Field.NAME)
+        self.bind_field(self.amount_input, Field.AMOUNT)
+        self.bind_field(self.account_input, Field.ACCOUNT_ID)
+        self.bind_field(self.category_input, Field.CATEGORY_ID)
+
+        self.account_input.currentIndexChanged.connect(self._follow_currency)
+        self.dollars_input.toggled.connect(self._follow_currency)
+        if charge:
+            self._load(charge)
+        else:
+            self.account_input.offer(services.settings.last_account_id())
+        self._follow_currency()
+
+    def _create_fields(self, services: Services, charge: RecurringCharge | None) -> None:
         self.name_input = QLineEdit()
         self.name_input.setPlaceholderText(_("Por ejemplo, Netflix o Alquiler"))
         self.amount_input = AmountInput(HOME_CURRENCY)
@@ -101,27 +125,6 @@ class RecurringChargeDialog(FormDialog):
                 " los pesos que salieron"
             )
         )
-
-        self.form.addRow(_("Nombre"), self.name_input)
-        self.form.addRow(_("Monto"), self.amount_input)
-        self.form.addRow("", self.dollars_input)
-        self.form.addRow(_("Cuenta"), self.account_input)
-        self.form.addRow(_("Categoría"), self.category_input)
-        self.form.addRow(_("Frecuencia"), self.frequency_input)
-        self.form.addRow(_("Próximo cobro"), self.due_input)
-        self.form.addRow(_("Nota"), self.note_input)
-        self.bind_field(self.name_input, Field.NAME)
-        self.bind_field(self.amount_input, Field.AMOUNT)
-        self.bind_field(self.account_input, Field.ACCOUNT_ID)
-        self.bind_field(self.category_input, Field.CATEGORY_ID)
-
-        self.account_input.currentIndexChanged.connect(self._follow_currency)
-        self.dollars_input.toggled.connect(self._follow_currency)
-        if charge:
-            self._load(charge)
-        else:
-            self.account_input.offer(services.settings.last_account_id())
-        self._follow_currency()
 
     def _follow_currency(self) -> None:
         """Only a peso account offers dollars; the amount is in the currency chosen."""

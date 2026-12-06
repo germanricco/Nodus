@@ -66,6 +66,18 @@ class TransactionsPage(Page):
         self.export_button = self.add_header_button(_("Exportar"))
         self.export_button.setToolTip(_("Guarda en un archivo CSV los movimientos que se ven"))
         self.export_button.clicked.connect(self.export_shown)
+        self._add_filters()
+        self._add_list(services, event_bus, theme_manager)
+        self.period_selector.period_changed.connect(self.reload)
+        self.account_filter.currentIndexChanged.connect(self.reload)
+        self.category_filter.currentIndexChanged.connect(self.reload)
+        self.payee_filter.currentIndexChanged.connect(self.reload)
+        self.tag_filter.currentIndexChanged.connect(self.reload)
+        self.type_filter.currentIndexChanged.connect(self.reload)
+        self.search_input.textChanged.connect(self.reload)
+
+    def _add_filters(self) -> None:
+        """The lists that narrow the movements, the search and «Limpiar filtros»."""
         self.account_filter = AccountComboBox()
         self.category_filter = CategoryComboBox()
         self.payee_filter = PayeeComboBox()
@@ -98,6 +110,9 @@ class TransactionsPage(Page):
         filters.addWidget(self.clear_filters_button)
         self.content_layout.addWidget(filters_row)
 
+    def _add_list(
+        self, services: Services, event_bus: EventBus, theme_manager: ThemeManager
+    ) -> None:
         self.list_view = TransactionListView(services, event_bus, theme_manager, self)
         self.list_view.record_requested.connect(self.record_requested)
         self.content_layout.addWidget(self.list_view, stretch=1)
@@ -108,14 +123,6 @@ class TransactionsPage(Page):
         self.edit_button, self.delete_button = view.edit_button, view.delete_button
         self.row_actions, self.selected_items = view.row_actions, view.selected_items
         self.delete_selected = view.delete_selected
-
-        self.period_selector.period_changed.connect(self.reload)
-        self.account_filter.currentIndexChanged.connect(self.reload)
-        self.category_filter.currentIndexChanged.connect(self.reload)
-        self.payee_filter.currentIndexChanged.connect(self.reload)
-        self.tag_filter.currentIndexChanged.connect(self.reload)
-        self.type_filter.currentIndexChanged.connect(self.reload)
-        self.search_input.textChanged.connect(self.reload)
 
     def refresh(self) -> None:
         """Reloads the filter choices (keeping the selection) and then the movements."""
