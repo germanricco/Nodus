@@ -1,6 +1,6 @@
 """Shorthands for building test data."""
 
-from datetime import date
+from datetime import date, datetime
 
 from PySide6.QtWidgets import QApplication, QFormLayout, QLabel
 
@@ -12,6 +12,7 @@ from nodus.models.money import Money
 from nodus.models.recurring_charge import Frequency
 from nodus.models.transaction import Transaction, TransactionType
 from nodus.services.container import Services
+from nodus.services.external.clock import Clock
 from nodus.services.external.release_manifest import InstallerFile, ReleaseManifest
 from nodus.services.transactions.recurring_charge_service import RecurringChargeDraft
 from nodus.services.transactions.transaction_service import TransactionDraft
@@ -166,9 +167,23 @@ def table_rows(database, *tables: str) -> dict[str, list[tuple]]:
     return rows
 
 
-def services_for(database: Database) -> Services:
-    """The services on ``database``, with their copies in a folder next to it, as in the app."""
-    return Services.create(database, AppPaths(database.path.parent).backups_dir)
+class StoppedClock(Clock):
+    """A clock stopped at ``now``: the day and time a test decides by."""
+
+    def __init__(self, now: datetime) -> None:
+        self._now = now
+
+    def today(self) -> date:
+        return self._now.date()
+
+    def now(self) -> datetime:
+        return self._now
+
+
+def services_for(database: Database, clock: Clock | None = None) -> Services:
+    """The services on ``database``, with their copies in a folder next to it, as in the
+    app; on ``clock`` when given, on the system's otherwise."""
+    return Services.create(database, AppPaths(database.path.parent).backups_dir, clock)
 
 
 def in_view(page, event_bus: EventBus, theme_manager: ThemeManager | None = None):

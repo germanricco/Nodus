@@ -20,6 +20,7 @@ from nodus.links import release_file_url, release_page
 from nodus.models.version import parse_version
 from nodus.services.app.changelog import notes_in
 from nodus.services.errors import UpdateError
+from nodus.services.external.clock import Clock
 from nodus.services.external.http import Fetch, Stream, downloader, streamer
 from nodus.services.external.process import launch_detached
 from nodus.services.external.release_manifest import (
@@ -101,7 +102,7 @@ class UpdateCheck:
         return self.retry_in if self.retry_in is not None else CHECK_EVERY
 
 
-def retry_delay(error: Exception, now: datetime | None = None) -> timedelta:
+def retry_delay(error: Exception, now: datetime) -> timedelta:
     """How long to wait after ``error`` before checking again: until GitHub's limit
     resets, when it says so (``X-RateLimit-Reset``, as it answers a connection shared
     by many), otherwise ``RETRY_AFTER_FAILURE``; never less than ``RETRY_MARGIN``."""
@@ -109,8 +110,7 @@ def retry_delay(error: Exception, now: datetime | None = None) -> timedelta:
     reset = headers.get("X-RateLimit-Reset") if headers is not None else None
     if reset is None or not str(reset).isdigit():
         return RETRY_AFTER_FAILURE
-    now = now or datetime.now().astimezone()
-    until = datetime.fromtimestamp(int(reset)).astimezone() - now
+    until = datetime.fromtimestamp(int(reset)).astimezone() - now.astimezone()
     return max(until, timedelta()) + RETRY_MARGIN
 
 
@@ -131,8 +131,10 @@ class UpdateService:
         downloads_dir: Path | None = None,
         launch: Callable[[list[str]], None] | None = None,
         appimage: Path | None = None,
+        clock: Clock | None = None,
     ) -> None:
         self.current_version = current_version
+        self._clock = clock or Clock()
         self._appimage = appimage
         self._fetch = fetch or downloader(USER_AGENT)
         self._stream = stream or streamer(USER_AGENT)
@@ -140,15 +142,15 @@ class UpdateService:
         self._launch = launch
 
     @classmethod
-    def for_this_program(cls, current_version: str) -> UpdateService:
+    def for_this_program(cls, current_version: str, clock: Clock | None = None) -> UpdateService:
         """Installs updates only when running as the installed program on Windows or the
         AppImage on Linux; run from the source code there is nothing to replace, so the
         release page opens."""
         if not is_installed():
-            return cls(current_version)
+            return cls(current_version, clock=clock)
         if sys.platform == "win32":
-            return cls(current_version, launch=launch_detached)
-        return cls(current_version, appimage=Path(program_path()))
+            return cls(current_version, launch=launch_detached, clock=clock)
+        return cls(current_version, appimage=Path(program_path()), clock=clock)
 
     @property
     def reopens_by_itself(self) -> bool:
@@ -168,7 +170,7 @@ class UpdateService:
             latest = release_from(manifest)
             is_newer = parse_version(latest.version) > parse_version(self.current_version)
         except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
-            retry_in = retry_delay(error)
+            retry_in = retry_delay(error, self._clock.now())
             minutes = round(retry_in.total_seconds() / 60)
             logger.warning("Update check failed: %s; again in %d min", describe(error), minutes)
             return UpdateCheck(retry_in=retry_in)

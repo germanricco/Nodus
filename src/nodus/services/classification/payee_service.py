@@ -23,6 +23,7 @@ from nodus.services.classification.category_service import CategoryService
 from nodus.services.classification.named_records import NamedRecordService
 from nodus.services.conversion import PeriodTotals, counted, period_totals
 from nodus.services.errors import clean_name, require_free_name
+from nodus.services.external.clock import Clock
 from nodus.services.sorting import name_sort_key, rank_matches
 from nodus.services.transactions.transaction_service import TransactionService
 
@@ -80,8 +81,10 @@ class PayeeService(NamedRecordService[Payee]):
         categories: CategoryService,
         exchange_rates: ExchangeRateService,
         undo: UndoService,
+        clock: Clock,
     ) -> None:
         super().__init__(database, payees)
+        self._clock = clock
         self._payees = payees
         self._undo = undo
         self._transactions = transactions
@@ -121,7 +124,7 @@ class PayeeService(NamedRecordService[Payee]):
         return used[: self.FREQUENT_COUNT]
 
     def _usage(self, kind: TransactionType, days: int, today: date | None) -> dict[int, PayeeUsage]:
-        until = today or date.today()
+        until = today or self._clock.today()
         return self._payees.usage(kind, until - timedelta(days=days), until)
 
     def create(self, name: str, default_category_id: int | None = None) -> Payee:
@@ -242,7 +245,7 @@ class PayeeService(NamedRecordService[Payee]):
             top_category=categories[top[0][0]] if top else None,
             first_on=min((t.occurred_on for t in transactions), default=None),
             last_on=max((t.occurred_on for t in transactions), default=None),
-            latest_on=latest_until((t.occurred_on for t in transactions), date.today()),
+            latest_on=latest_until((t.occurred_on for t in transactions), self._clock.today()),
         )
 
     def _checked(self, payee: Payee) -> Payee:

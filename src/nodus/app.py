@@ -4,7 +4,6 @@ import ctypes
 import logging
 import sys
 from collections.abc import Callable
-from datetime import date, datetime
 
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication
@@ -25,6 +24,7 @@ from nodus.links import DOWNLOAD_URL
 from nodus.services.app.settings_service import SettingsService
 from nodus.services.backups.recovery import DataRecovery
 from nodus.services.container import Services
+from nodus.services.external.clock import Clock
 from nodus.services.external.desktop_entry import DesktopEntry
 from nodus.services.external.process import launch_detached, restart_command
 from nodus.smoke_test import FLAG as SMOKE_TEST_FLAG
@@ -84,10 +84,11 @@ class NodusApp:
         paths: AppPaths | None = None,
         qt_app: QApplication | None = None,
         qt_language: QtLanguage | None = None,
+        clock: Clock | None = None,
     ) -> None:
         """``launch`` starts a new Nodus after a restart. A caller that already has a Qt
-        application, its language or a data folder hands them in; otherwise Nodus makes
-        its own, the data folder as the environment says."""
+        application, its language, a data folder or a clock hands them in; otherwise
+        Nodus makes its own, the data folder as the environment says."""
         if qt_app is None:
             # Must be set before AppPaths, which derives the data folder from it.
             QApplication.setApplicationName(self.APPLICATION_NAME)
@@ -105,6 +106,7 @@ class NodusApp:
         if paths is None:
             paths = self._smoke_test.paths if self._smoke_test else AppPaths.from_environment()
         self._paths = paths
+        self._clock = clock or Clock()
 
     def run(self) -> int:
         """Runs the event loop and returns the process exit code.
@@ -166,7 +168,9 @@ class NodusApp:
         try:
             try:
                 self._speak_the_data_language(database)
-                window = self._open_window(Services.create(database, self._paths.backups_dir))
+                window = self._open_window(
+                    Services.create(database, self._paths.backups_dir, self._clock)
+                )
             except Exception as error:  # noqa: BLE001 - shown instead of a silent exit
                 logger.error("Nodus could not start", exc_info=error)
                 reporter.show(error)
@@ -227,7 +231,7 @@ class NodusApp:
             return None
         assert copy is not None
         try:
-            recovery.recover(copy, datetime.now())
+            recovery.recover(copy, self._clock.now())
             return Database.open(self._paths.database_path)
         except (OSError, DatabaseError) as again:
             logger.error("The data could not be recovered", exc_info=again)
@@ -239,7 +243,7 @@ class NodusApp:
 
     def _open_window(self, services: Services) -> MainWindow:
         """Tidies the data up, opens the window and starts what runs behind it."""
-        services.backups.create_if_due(date.today())
+        services.backups.create_if_due(services.clock.today())
         if self._smoke_test is None:  # Windows' start-up entry is the real program's
             services.startup.repair()
         services.updates.clean()

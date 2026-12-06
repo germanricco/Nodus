@@ -8,7 +8,6 @@ from collections import defaultdict
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import datetime
 from typing import Any
 
 from nodus.database.database import Database
@@ -27,6 +26,7 @@ from nodus.services.errors import (
     require_found,
     require_unique_name,
 )
+from nodus.services.external.clock import Clock
 from nodus.services.sorting import name_sort_key
 
 DUPLICATE_TEXT = N_("Ya existe una categoría con ese nombre.")
@@ -58,11 +58,13 @@ class CategoryService:
         categories: CategoryRepository,
         backups: BackupService,
         undo: UndoService,
+        clock: Clock,
     ) -> None:
         self._database = database
         self._categories = categories
         self._backups = backups
         self._undo = undo
+        self._clock = clock
 
     def name_defaults(self) -> None:
         """Gives the categories the first migration created the names of the language
@@ -147,7 +149,7 @@ class CategoryService:
         transactions going to the «Otros» of its kind, after one copy of the data. A
         subcategory chosen along with its parent goes with it."""
         categories = [self._require_editable(category_id) for category_id in category_ids]
-        self._backups.create_before_delete(datetime.now())
+        self._backups.create_before_delete(self._clock.now())
         chosen = set(category_ids)
         with self._database.transaction():
             for category in categories:
@@ -209,7 +211,7 @@ class CategoryService:
             )
             for source_id in sources
         ]
-        self._backups.create_before_delete(datetime.now())
+        self._backups.create_before_delete(self._clock.now())
         # A target without a budget takes the first one among the others, which deleting
         # them would lose otherwise.
         heir = None

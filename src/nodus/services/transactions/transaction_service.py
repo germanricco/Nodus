@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import dataclasses
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date
 
 from nodus.database.database import Database
 from nodus.database.repositories.account_repository import AccountRepository
@@ -27,6 +27,7 @@ from nodus.models.tag import Tag
 from nodus.models.transaction import Transaction, TransactionType, transfer_id_of
 from nodus.services.backups.backup_service import LARGE_DELETE, BackupService
 from nodus.services.errors import Field, ValidationError, require_found, require_in_calendar
+from nodus.services.external.clock import Clock
 from nodus.services.transactions.account_rules import active_account, require_amount_for
 from nodus.services.transactions.labels import MovementLabels
 from nodus.services.transactions.refund_service import RefundService
@@ -79,8 +80,10 @@ class TransactionService:
         labels: MovementLabels,
         refunds: RefundService,
         backups: BackupService,
+        clock: Clock,
     ) -> None:
         self._backups = backups
+        self._clock = clock
         self._database = database
         self._transactions = transactions
         self._accounts = accounts
@@ -188,7 +191,7 @@ class TransactionService:
         """
         transactions = [self.get(transaction_id) for transaction_id in transaction_ids]
         if len(transactions) >= LARGE_DELETE:
-            self._backups.create_before_delete(datetime.now())
+            self._backups.create_before_delete(self._clock.now())
         transfer_ids = {transfer_id_of(t) for t in transactions if t.is_transfer}
         plan_ids = {t.installment.plan_id for t in transactions if t.installment}
         with self._database.transaction():
@@ -253,7 +256,7 @@ class TransactionService:
         span = self.date_range(TransactionFilter())
         if span is None:
             return []
-        return period.months_since(span[0], today or date.today())
+        return period.months_since(span[0], today or self._clock.today())
 
     def get_many(self, transaction_ids: list[int]) -> dict[int, Transaction]:
         """The transactions with these ids, by id, read together: a list shows many."""

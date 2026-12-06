@@ -22,6 +22,7 @@ from nodus.services.app.undo_service import UndoService
 from nodus.services.classification.named_records import NamedRecordService
 from nodus.services.conversion import PeriodTotals, counted, period_totals
 from nodus.services.errors import clean_name, require_free_name
+from nodus.services.external.clock import Clock
 from nodus.services.sorting import name_sort_key, rank_matches
 from nodus.services.transactions.transaction_service import TransactionService
 
@@ -56,8 +57,10 @@ class TagService(NamedRecordService[Tag]):
         transactions: TransactionService,
         exchange_rates: ExchangeRateService,
         undo: UndoService,
+        clock: Clock,
     ) -> None:
         super().__init__(database, tags)
+        self._clock = clock
         self._tags = tags
         self._undo = undo
         self._transactions = transactions
@@ -169,7 +172,7 @@ class TagService(NamedRecordService[Tag]):
             period_totals(tagged, period, self._exchange_rates),
             min(dates, default=None),
             max(dates, default=None),
-            latest_until(dates, date.today()),
+            latest_until(dates, self._clock.today()),
         )
 
     def _checked(self, tag: Tag) -> Tag:

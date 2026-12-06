@@ -33,6 +33,7 @@ from nodus.services.backups.backup_service import BackupService
 from nodus.services.classification.category_service import CategoryService
 from nodus.services.classification.payee_service import PayeeService
 from nodus.services.classification.tag_service import TagService
+from nodus.services.external.clock import Clock
 from nodus.services.external.http import downloader
 from nodus.services.external.rate_feed_service import RateFeedService
 from nodus.services.external.startup_service import StartupService
@@ -89,19 +90,23 @@ class Services:
     news: NewsService
     tour: TourService
     undo: UndoService
+    clock: Clock
 
     @classmethod
-    def create(cls, database: Database, backups_dir: Path) -> Services:
+    def create(cls, database: Database, backups_dir: Path, clock: Clock | None = None) -> Services:
+        """Builds every service over ``database``, deciding by ``clock`` (the system's
+        when None)."""
+        clock = clock or Clock()
         undo = UndoService(database)
         settings = SettingsService(database, SettingsRepository(database))
         backups = BackupService(database, backups_dir, settings, undo)
         account_repository = AccountRepository(database)
         category_repository = CategoryRepository(database)
         accounts = AccountService(
-            database, account_repository, ValueAdjustmentRepository(database), backups
+            database, account_repository, ValueAdjustmentRepository(database), backups, clock
         )
         exchange_rates = ExchangeRateService(database, ExchangeRateRepository(database))
-        categories = CategoryService(database, category_repository, backups, undo)
+        categories = CategoryService(database, category_repository, backups, undo, clock)
         if database.created:
             categories.name_defaults()
         transaction_repository = TransactionRepository(database)
@@ -118,9 +123,10 @@ class Services:
             labels,
             refunds,
             backups,
+            clock,
         )
         payees = PayeeService(
-            database, payee_repository, transactions, categories, exchange_rates, undo
+            database, payee_repository, transactions, categories, exchange_rates, undo, clock
         )
         seen = SeenService(settings)
         recurring = RecurringChargeService(
@@ -165,7 +171,7 @@ class Services:
             net_worth=NetWorthService(accounts, transactions, exchange_rates),
             settings=settings,
             dashboard=dashboard,
-            updates=UpdateService.for_this_program(__version__),
+            updates=UpdateService.for_this_program(__version__, clock),
             backups=backups,
             export=ExportService(accounts, categories, payees, transactions),
             rate_feed=RateFeedService(exchange_rates, settings, accounts, downloader(USER_AGENT)),
@@ -183,9 +189,10 @@ class Services:
             payees=payees,
             analysis=AnalysisService(transactions, categories, payees, exchange_rates),
             category_report=CategoryReportService(categories, transactions, exchange_rates),
-            tags=TagService(database, tag_repository, transactions, exchange_rates, undo),
+            tags=TagService(database, tag_repository, transactions, exchange_rates, undo, clock),
             startup=StartupService.for_this_program(),
             news=NewsService(settings, __version__, first_start=database.created),
             tour=TourService(accounts, settings),
             undo=undo,
+            clock=clock,
         )

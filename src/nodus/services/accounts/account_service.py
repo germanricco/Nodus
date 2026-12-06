@@ -5,7 +5,7 @@ from __future__ import annotations
 import dataclasses
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date
 
 from nodus.database.database import Database
 from nodus.database.repositories.account_repository import AccountRepository
@@ -29,6 +29,7 @@ from nodus.services.errors import (
     require_storable,
     require_unique_name,
 )
+from nodus.services.external.clock import Clock
 from nodus.services.sorting import name_sort_key
 
 
@@ -60,11 +61,13 @@ class AccountService:
         accounts: AccountRepository,
         adjustments: ValueAdjustmentRepository,
         backups: BackupService,
+        clock: Clock,
     ) -> None:
         self._database = database
         self._accounts = accounts
         self._adjustments = adjustments
         self._backups = backups
+        self._clock = clock
 
     def create(
         self,
@@ -128,7 +131,7 @@ class AccountService:
         other account's balance changes too; archiving is the way to keep the history.
         The data is copied first, and the copy kept for a month."""
         account = self.get(account_id)
-        self._backups.create_before_delete(datetime.now())
+        self._backups.create_before_delete(self._clock.now())
         with self._database.transaction():
             self._accounts.delete(saved_id(account))
 
@@ -196,9 +199,10 @@ class AccountService:
         each one comes off the balance on its own day, as it does in the bank.
         """
         currencies = {a.id: a.currency for a in self._accounts.list(include_archived=True)}
+        cents_by_account = self._accounts.balances_cents(on or self._clock.today())
         return {
             account_id: Money(cents, currencies[account_id])
-            for account_id, cents in self._accounts.balances_cents(on or date.today()).items()
+            for account_id, cents in cents_by_account.items()
         }
 
     def balance(self, account_id: int, on: date | None = None) -> Money:
@@ -214,7 +218,7 @@ class AccountService:
         movements being edited: what they already did to today's balance comes off first,
         so a movement is never counted twice."""
         now = self.balance(account_id)
-        today = date.today()
+        today = self._clock.today()
         already = sum(
             (
                 movement.signed_amount
