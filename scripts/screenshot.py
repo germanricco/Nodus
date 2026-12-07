@@ -26,6 +26,7 @@ from PySide6.QtWidgets import QApplication, QDialog, QScrollArea, QWidget  # noq
 
 from nodus import APP_NAME  # noqa: E402
 from nodus.config.paths import AppPaths  # noqa: E402
+from nodus.database.data_check import ProblemRow  # noqa: E402
 from nodus.database.database import Database  # noqa: E402
 from nodus.i18n import Language, _, install  # noqa: E402
 from nodus.models.currency import Currency  # noqa: E402
@@ -34,6 +35,7 @@ from nodus.models.money import Money  # noqa: E402
 from nodus.models.period import Month, Period  # noqa: E402
 from nodus.models.transaction import Transaction, TransactionType  # noqa: E402
 from nodus.models.transaction_filter import TransactionFilter  # noqa: E402
+from nodus.services.backups.data_check import RULES, DataProblem  # noqa: E402
 from nodus.services.backups.recovery import RecoveryCopy  # noqa: E402
 from nodus.services.container import Services  # noqa: E402
 from nodus.services.external.update_service import Installer, Release  # noqa: E402
@@ -42,6 +44,7 @@ from nodus.ui.dialogs.account_dialog import AccountDialog  # noqa: E402
 from nodus.ui.dialogs.budget_dialog import BudgetDialog  # noqa: E402
 from nodus.ui.dialogs.bulk_edit_dialog import BulkEditDialog  # noqa: E402
 from nodus.ui.dialogs.category_dialog import CategoryDialog  # noqa: E402
+from nodus.ui.dialogs.data_check_dialog import DataCheckDialog  # noqa: E402
 from nodus.ui.dialogs.goal_dialog import GoalDialog  # noqa: E402
 from nodus.ui.dialogs.recovery_dialog import DAMAGED, RESTORE, recovery_text  # noqa: E402
 from nodus.ui.dialogs.refund_extra_dialog import RefundExtraDialog  # noqa: E402
@@ -109,7 +112,15 @@ DIALOGS = {
     "bulk-edit-dialog": lambda services, event_bus, window: bulk_edit_dialog(
         services, event_bus, window
     ),
+    "data-check-dialog": lambda services, event_bus, window: data_check_dialog(services, window),
 }
+
+
+def data_check_dialog(services: Services, window: QWidget) -> QWidget:
+    """What «Revisar datos» shows for two payees that searching would miss, named after
+    demo rows, without breaking the demo data the other captures use."""
+    rows = [ProblemRow("payees", p.id, p.name) for p in services.payees.list_payees()[:2]]
+    return DataCheckDialog([DataProblem(RULES["stale_names"], rows)], parent=window)
 
 
 def bulk_edit_dialog(services: Services, event_bus: EventBus, window: QWidget) -> QWidget:

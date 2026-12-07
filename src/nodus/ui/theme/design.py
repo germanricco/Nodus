@@ -252,6 +252,7 @@ class Layout:
     TITLE_BAR_BUTTONS = 112  # what GNOME's buttons take on each side of a centered title
     COACH_BUBBLE_WIDTH = 340  # the guided tour's bubble beside what it points at
     ERROR_DETAIL_HEIGHT = 120  # the unfolded technical text of an error; it scrolls
+    PROBLEM_LIST_MAX_HEIGHT = 320  # what «Revisar datos» found; it scrolls
     NEWS_SIZE = (560, 520)
     HELP_PANEL_WIDTH = 340  # Ayuda, at the right of the window
     PICKER_MIN_SIZE = (780, 520)  # a dialog built around a table, such as the refund's

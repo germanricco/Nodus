@@ -30,6 +30,7 @@ from nodus.services.app.settings_service import SettingsService
 from nodus.services.app.tour_service import TourService
 from nodus.services.app.undo_service import UndoService
 from nodus.services.backups.backup_service import BackupService
+from nodus.services.backups.data_check import DataCheckService
 from nodus.services.classification.category_service import CategoryService
 from nodus.services.classification.payee_service import PayeeService
 from nodus.services.classification.tag_service import TagService
@@ -76,6 +77,7 @@ class Services:
     dashboard: DashboardService
     updates: UpdateService
     backups: BackupService
+    data_check: DataCheckService
     export: ExportService
     rate_feed: RateFeedService
     notifications: NotificationService
@@ -173,6 +175,7 @@ class Services:
             dashboard=dashboard,
             updates=UpdateService.for_this_program(__version__, clock),
             backups=backups,
+            data_check=DataCheckService(database),
             export=ExportService(accounts, categories, payees, transactions),
             rate_feed=RateFeedService(exchange_rates, settings, accounts, downloader(USER_AGENT)),
             notifications=NotificationService(

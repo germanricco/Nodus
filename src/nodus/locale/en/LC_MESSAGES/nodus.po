@@ -113,7 +113,8 @@ msgstr "You can't divide by zero."
 msgid "Otros"
 msgstr "Other"
 
-#: nodus/models/category.py nodus/ui/pages/transactions_page.py nodus/ui/text/help_texts.py
+#: nodus/models/category.py nodus/services/backups/data_check.py nodus/ui/pages/transactions_page.py
+#: nodus/ui/text/help_texts.py
 msgid "Reembolsos"
 msgstr "Refunds"
 
@@ -493,6 +494,155 @@ msgid ""
 msgstr ""
 "Today's backup could not be made. Check there's room left on the disk and click “Back up now” in "
 "Settings."
+
+#: nodus/services/backups/data_check.py
+msgid "Ábrelo desde su página y corrígelo o elimínalo."
+msgstr "Open it from its page and correct it or delete it."
+
+#: nodus/services/backups/data_check.py
+msgid "Si no sabes de dónde salió, restaura una copia de antes de que pasara."
+msgstr "If you don't know where it came from, restore a backup from before it happened."
+
+#: nodus/services/backups/data_check.py
+msgid "El archivo de datos está dañado"
+msgstr "The data file is damaged"
+
+#: nodus/services/backups/data_check.py
+msgid "Restaura la copia más reciente desde «Restaurar copia…»."
+msgstr "Restore the most recent backup with “Restore backup…”."
+
+#: nodus/services/backups/data_check.py
+msgid "Registros que apuntan a algo que ya no existe"
+msgstr "Records that point to something that no longer exists"
+
+#: nodus/services/backups/data_check.py
+msgid "Montos demasiado grandes o con centavos de más"
+msgstr "Amounts too large, or with cents their currency lacks"
+
+#: nodus/services/backups/data_check.py
+msgid "Fechas que no son válidas"
+msgstr "Dates that are not valid"
+
+#: nodus/services/backups/data_check.py
+msgid "Gastos en una categoría de ingresos, o al revés"
+msgstr "Expenses in an income category, or the other way around"
+
+#: nodus/services/backups/data_check.py
+msgid "Edítalo y elige una categoría de su tipo."
+msgstr "Edit it and choose a category of its kind."
+
+#: nodus/services/backups/data_check.py
+msgid "Reembolsos de algo que no es un gasto"
+msgstr "Refunds of something that is not an expense"
+
+#: nodus/services/backups/data_check.py
+msgid "Gastos con más reembolsos que su monto"
+msgstr "Expenses with more refunded than their amount"
+
+#: nodus/services/backups/data_check.py
+msgid "Revisa sus reembolsos: corrige el monto de alguno o elimina el que sobra."
+msgstr "Check its refunds: correct the amount of one or delete the one too many."
+
+#: nodus/services/backups/data_check.py
+msgid "Transferencias incompletas"
+msgstr "Incomplete transfers"
+
+#: nodus/services/backups/data_check.py
+msgid "Elimínala y vuelve a anotarla."
+msgstr "Delete it and record it again."
+
+#: nodus/services/backups/data_check.py
+msgid "Transferencias que sacan un monto y ponen otro en la misma moneda"
+msgstr "Transfers that take out one amount and put in another in the same currency"
+
+#: nodus/services/backups/data_check.py
+msgid "Edítala y corrige el monto."
+msgstr "Edit it and correct the amount."
+
+#: nodus/services/backups/data_check.py
+msgid "Transferencias con beneficiario, reembolso o cuota"
+msgstr "Transfers with a payee, a refund or an installment"
+
+#: nodus/services/backups/data_check.py
+msgid "Compras en cuotas cuyas cuotas no suman el total"
+msgstr "Purchases in installments whose installments don't add up to the total"
+
+#: nodus/services/backups/data_check.py
+msgid "Edita la compra desde cualquiera de sus cuotas y guárdala de nuevo."
+msgstr "Edit the purchase from any of its installments and save it again."
+
+#: nodus/services/backups/data_check.py
+msgid "Categorías en un lugar que no corresponde"
+msgstr "Categories in a place they don't belong"
+
+#: nodus/services/backups/data_check.py
+msgid "En Categorías, edítala y elige otra categoría principal, o ninguna."
+msgstr "In Categories, edit it and choose another main category, or none."
+
+#: nodus/services/backups/data_check.py
+msgid "Falta una categoría que Nodus necesita"
+msgstr "A category Nodus needs is missing"
+
+#: nodus/services/backups/data_check.py
+msgid "Nombres repetidos"
+msgstr "Repeated names"
+
+#: nodus/services/backups/data_check.py
+msgid "Cambia el nombre de uno de los dos."
+msgstr "Rename one of the two."
+
+#: nodus/services/backups/data_check.py
+msgid "Beneficiarios, etiquetas o grupos que no se encuentran al buscarlos"
+msgstr "Payees, tags or groups that searching doesn't find"
+
+#: nodus/services/backups/data_check.py
+msgid "Edítalo y guárdalo de nuevo, con un nombre que tenga letras o números."
+msgstr "Edit it and save it again, with a name that has letters or numbers."
+
+#: nodus/services/backups/data_check.py
+msgid "Presupuestos en una subcategoría o en una categoría de ingresos"
+msgstr "Budgets on a subcategory or on an income category"
+
+#: nodus/services/backups/data_check.py
+msgid "En Presupuestos, quítalo y ponlo en una categoría principal de gastos."
+msgstr "In Budgets, remove it and set it on a main expense category."
+
+#: nodus/services/backups/data_check.py
+#, python-format
+msgid "Metas sin cuentas, con una tarjeta o con más del 100 % de una cuenta"
+msgstr "Goals without accounts, with a credit card or with over 100% of an account"
+
+#: nodus/services/backups/data_check.py
+msgid "Edita la meta y revisa sus cuentas y porcentajes."
+msgstr "Edit the goal and check its accounts and percentages."
+
+#: nodus/services/backups/data_check.py
+msgid "Cambios de valor en una cuenta que no es de ahorro ni de inversión"
+msgstr "Value changes on an account that is neither savings nor investment"
+
+#: nodus/services/backups/data_check.py
+msgid "Recurrentes con una categoría de ingresos o en otra moneda que su cuenta"
+msgstr "Recurring charges with an income category or in another currency than their account"
+
+#: nodus/services/backups/data_check.py
+msgid "En Recurrentes, edítalo y corrige la categoría o la cuenta."
+msgstr "In Recurring, edit it and correct the category or the account."
+
+#: nodus/services/backups/data_check.py
+msgid "Cotizaciones que no son un número mayor que cero"
+msgstr "Exchange rates that are not a number above zero"
+
+#: nodus/services/backups/data_check.py
+msgid "Vuelve a cargar la cotización de ese día."
+msgstr "Enter that day's rate again."
+
+#: nodus/services/backups/data_check.py
+msgid "Otros (gastos)"
+msgstr "Other (expenses)"
+
+#: nodus/services/backups/data_check.py
+msgid "Otros (ingresos)"
+msgstr "Other (income)"
 
 #: nodus/services/backups/restore.py
 msgid "El archivo no es una copia de Nodus."
@@ -1527,6 +1677,21 @@ msgstr "Move “{name}”"
 msgid "Mover"
 msgstr "Move"
 
+#: nodus/ui/dialogs/balance_hint.py
+#, python-brace-format
+msgid "Saldo: {now}"
+msgstr "Balance: {now}"
+
+#: nodus/ui/dialogs/balance_hint.py
+#, python-brace-format
+msgid "Saldo: {now} → quedará {after}"
+msgstr "Balance: {now} → will be {after}"
+
+#: nodus/ui/dialogs/balance_hint.py
+#, python-brace-format
+msgid "Saldo: {now} → {after}"
+msgstr "Balance: {now} → {after}"
+
 #: nodus/ui/dialogs/budget_dialog.py nodus/ui/pages/budgets_page.py
 msgid "Cambiar límite"
 msgstr "Change limit"
@@ -1649,6 +1814,35 @@ msgstr "Cancel"
 #: nodus/ui/dialogs/confirm.py nodus/ui/dialogs/news_dialog.py
 msgid "Entendido"
 msgstr "Got it"
+
+#: nodus/ui/dialogs/data_check_dialog.py
+msgid "Hay problemas en tus datos"
+msgstr "There are problems in your data"
+
+#: nodus/ui/dialogs/data_check_dialog.py
+msgid ""
+"Nodus no cambió nada. Abajo está qué encontró y cómo arreglarlo. Si no sabes de dónde salió, "
+"envía el reporte: dice qué reglas fallaron, nunca tus datos."
+msgstr ""
+"Nodus changed nothing. Below is what it found and how to fix it. If you don't know where it came "
+"from, send the report: it says which rules failed, never your data."
+
+#: nodus/ui/dialogs/data_check_dialog.py
+#, python-brace-format
+msgid "y {count} más"
+msgstr "and {count} more"
+
+#: nodus/ui/dialogs/data_check_dialog.py nodus/ui/pages/settings/data_card.py
+msgid "Revisar datos"
+msgstr "Check data"
+
+#: nodus/ui/dialogs/data_check_dialog.py nodus/ui/dialogs/user_error.py
+msgid "Enviar reporte"
+msgstr "Send report"
+
+#: nodus/ui/dialogs/data_check_dialog.py nodus/ui/dialogs/user_error.py
+msgid "Abre el formulario de comentarios con el reporte; lo lees antes de enviarlo"
+msgstr "Opens the feedback form with the report; you read it before sending"
 
 #: nodus/ui/dialogs/date_range_dialog.py
 msgid "Elegir fechas"
@@ -2060,6 +2254,14 @@ msgid "Agregar cargo"
 msgstr "Add charge"
 
 #: nodus/ui/dialogs/recurring_charge_dialog.py
+msgid "Frecuencia"
+msgstr "Frequency"
+
+#: nodus/ui/dialogs/recurring_charge_dialog.py
+msgid "Próximo cobro"
+msgstr "Next charge"
+
+#: nodus/ui/dialogs/recurring_charge_dialog.py
 msgid "Por ejemplo, Netflix o Alquiler"
 msgstr "For example, Netflix or Rent"
 
@@ -2075,14 +2277,6 @@ msgstr "Charged in dollars"
 #: nodus/ui/dialogs/recurring_charge_dialog.py
 msgid "Para una suscripción en dólares que se paga con pesos: al pagarla, anotas los pesos que salieron"
 msgstr "For a subscription in dollars paid with pesos: when you pay it, you enter the pesos you paid"
-
-#: nodus/ui/dialogs/recurring_charge_dialog.py
-msgid "Frecuencia"
-msgstr "Frequency"
-
-#: nodus/ui/dialogs/recurring_charge_dialog.py
-msgid "Próximo cobro"
-msgstr "Next charge"
 
 #: nodus/ui/dialogs/recurring_charge_dialog.py
 #, python-brace-format
@@ -2296,7 +2490,7 @@ msgstr "New transaction"
 
 #: nodus/ui/dialogs/transaction_dialog.py nodus/ui/pages/account_detail_page.py
 #: nodus/ui/pages/base/summary_detail_page.py nodus/ui/pages/transactions_page.py
-#: nodus/ui/shell/main_window.py nodus/ui/shell/top_bar.py nodus/ui/shell/tour.py
+#: nodus/ui/shell/top_bar.py nodus/ui/shell/tour.py nodus/ui/shell/window_commands.py
 msgid "Agregar transacción"
 msgstr "Add transaction"
 
@@ -2332,21 +2526,6 @@ msgstr "Installment"
 #: nodus/ui/dialogs/transaction_dialog.py
 msgid "Sale"
 msgstr "Sent"
-
-#: nodus/ui/dialogs/transaction_dialog.py
-#, python-brace-format
-msgid "Saldo: {now}"
-msgstr "Balance: {now}"
-
-#: nodus/ui/dialogs/transaction_dialog.py
-#, python-brace-format
-msgid "Saldo: {now} → quedará {after}"
-msgstr "Balance: {now} → will be {after}"
-
-#: nodus/ui/dialogs/transaction_dialog.py
-#, python-brace-format
-msgid "Saldo: {now} → {after}"
-msgstr "Balance: {now} → {after}"
 
 #: nodus/ui/dialogs/transaction_dialog.py
 #, python-brace-format
@@ -2431,14 +2610,6 @@ msgstr "Open logs"
 #: nodus/ui/dialogs/user_error.py
 msgid "La carpeta donde Nodus anota lo que pasó"
 msgstr "The folder where Nodus records what happened"
-
-#: nodus/ui/dialogs/user_error.py
-msgid "Enviar reporte"
-msgstr "Send report"
-
-#: nodus/ui/dialogs/user_error.py
-msgid "Abre el formulario de comentarios con el reporte; lo lees antes de enviarlo"
-msgstr "Opens the feedback form with the report; you read it before sending"
 
 #: nodus/ui/dialogs/value_adjustment_dialog.py
 #, python-brace-format
@@ -2933,14 +3104,14 @@ msgid_plural "{count} cuentas"
 msgstr[0] "{count} account"
 msgstr[1] "{count} accounts"
 
+#: nodus/ui/pages/base/net_worth_card.py nodus/ui/pages/goals_page.py
+msgid "Cargar cotización"
+msgstr "Add exchange rate"
+
 #: nodus/ui/pages/goals_page.py
 #, python-brace-format
 msgid "de {amount}"
 msgstr "of {amount}"
-
-#: nodus/ui/pages/base/net_worth_card.py nodus/ui/pages/goals_page.py
-msgid "Cargar cotización"
-msgstr "Add exchange rate"
 
 #: nodus/ui/pages/payee_detail_page.py nodus/ui/pages/payees_page.py
 msgid "Categoría habitual"
@@ -3534,6 +3705,14 @@ msgid "Exportar CSV"
 msgstr "Export CSV"
 
 #: nodus/ui/pages/settings/data_card.py
+msgid "Busca registros que no cumplen las reglas de Nodus. Solo mira: no cambia nada."
+msgstr "Looks for records that break Nodus's rules. It only looks: it changes nothing."
+
+#: nodus/ui/pages/settings/data_card.py
+msgid "Revisar"
+msgstr "Check"
+
+#: nodus/ui/pages/settings/data_card.py
 msgid "Restaurar una copia"
 msgstr "Restore a backup"
 
@@ -3567,6 +3746,14 @@ msgstr "Couldn't make the backup."
 #: nodus/ui/pages/settings/data_card.py
 msgid "Copia guardada."
 msgstr "Backup saved."
+
+#: nodus/ui/pages/settings/data_card.py
+msgid "Revisando…"
+msgstr "Checking…"
+
+#: nodus/ui/pages/settings/data_card.py
+msgid "Tus datos están en orden."
+msgstr "Your data is in order."
 
 #: nodus/ui/pages/settings/general_card.py
 msgid "Claro"
@@ -3821,26 +4008,6 @@ msgid "Ahora no"
 msgstr "Not now"
 
 #: nodus/ui/shell/main_window.py
-msgid "Buscar en Transacciones"
-msgstr "Search Transactions"
-
-#: nodus/ui/shell/main_window.py
-msgid "Ocultar o mostrar los montos"
-msgstr "Hide or show amounts"
-
-#: nodus/ui/shell/main_window.py
-msgid "Abrir la Ayuda"
-msgstr "Open Help"
-
-#: nodus/ui/shell/main_window.py nodus/ui/text/labels.py
-msgid "Ver el recorrido"
-msgstr "Take the tour"
-
-#: nodus/ui/shell/main_window.py
-msgid "Repetir el último gasto"
-msgstr "Repeat the last expense"
-
-#: nodus/ui/shell/main_window.py
 msgid "Primero, una cuenta"
 msgstr "First, an account"
 
@@ -4016,6 +4183,26 @@ msgid ""
 msgstr ""
 "Payments coming due, budgets over their limit, goals reached and new versions. To see this tour "
 "again, look for it in Help or in Settings."
+
+#: nodus/ui/shell/window_commands.py
+msgid "Buscar en Transacciones"
+msgstr "Search Transactions"
+
+#: nodus/ui/shell/window_commands.py
+msgid "Ocultar o mostrar los montos"
+msgstr "Hide or show amounts"
+
+#: nodus/ui/shell/window_commands.py
+msgid "Abrir la Ayuda"
+msgstr "Open Help"
+
+#: nodus/ui/shell/window_commands.py nodus/ui/text/labels.py
+msgid "Ver el recorrido"
+msgstr "Take the tour"
+
+#: nodus/ui/shell/window_commands.py
+msgid "Repetir el último gasto"
+msgstr "Repeat the last expense"
 
 #: nodus/ui/text/error_report.py
 msgid "¿Qué estabas haciendo cuando apareció el error?"
@@ -4684,6 +4871,16 @@ msgid ""
 msgstr ""
 "If your data file gets damaged, Nodus offers, when it opens, to go back to the last healthy "
 "backup, and keeps the damaged file aside."
+
+#: nodus/ui/text/help_texts.py
+msgid ""
+"«Revisar datos», en Ajustes, busca registros que no cumplen las reglas de Nodus, como una "
+"transferencia incompleta o dos cuentas con el mismo nombre, y te dice cómo arreglar cada uno. "
+"Solo mira: no cambia nada."
+msgstr ""
+"“Check data”, in Settings, looks for records that break Nodus's rules, such as an incomplete "
+"transfer or two accounts with the same name, and tells you how to fix each one. It only looks: it"
+" changes nothing."
 
 #: nodus/ui/text/help_texts.py
 msgid "Pasar Nodus a otra computadora"

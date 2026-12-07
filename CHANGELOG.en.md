@@ -4,6 +4,7 @@ What each version brings, newest first. To update, click “Update” when Nodus
 
 ## 1.12.4
 
+- “Check data”, in Settings → Your data, looks for records that break Nodus's rules (an incomplete transfer, installments that don't add up to the total, two accounts with the same name) and tells you where they are and how to fix them. It only looks: it changes nothing.
 - Fix: an amount or a percentage no longer splits across two lines: in a narrow window, “-$772,689.15” moves whole to the next line instead of leaving “-$” alone at the end of one.
 
 ## 1.12.3 — 2026-12-07

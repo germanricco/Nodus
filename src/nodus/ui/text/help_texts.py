@@ -516,6 +516,11 @@ HELP_TOPICS = [
                 "Si el archivo de tus datos se daña, al abrirse Nodus te ofrece volver a la última"
                 " copia sana, y guarda aparte el archivo dañado."
             ),
+            N_(
+                "«Revisar datos», en Ajustes, busca registros que no cumplen las reglas de Nodus,"
+                " como una transferencia incompleta o dos cuentas con el mismo nombre, y te dice"
+                " cómo arreglar cada uno. Solo mira: no cambia nada."
+            ),
         ),
         ("moving", "privacy"),
         icon="backup",

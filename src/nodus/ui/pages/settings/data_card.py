@@ -13,6 +13,7 @@ from nodus.services.backups.retention import DAILY, MONTHLY, WEEKLY
 from nodus.services.container import Services
 from nodus.services.errors import BackupError
 from nodus.ui.browser import open_folder
+from nodus.ui.dialogs.data_check_dialog import DataCheckDialog
 from nodus.ui.dialogs.export import all_transactions_filename, export_transactions
 from nodus.ui.dialogs.external_backup import save_copy_outside
 from nodus.ui.dialogs.restore_copy import restore_copy
@@ -46,6 +47,7 @@ class DataCard(Card):
             self._data_file_row(services.settings.data_file),
             *self._backup_rows(),
             self._export_row(),
+            self._check_row(),
         )
         for row in rows:
             self.body.addWidget(row)
@@ -110,6 +112,14 @@ class DataCard(Card):
             secondary_button(_("Exportar CSV"), self.export_all)
         )
         return export_row
+
+    def _check_row(self) -> SettingRow:
+        check_row = SettingRow(
+            _("Revisar datos"),
+            _("Busca registros que no cumplen las reglas de Nodus. Solo mira: no cambia nada."),
+        )
+        self.check_button = check_row.add(secondary_button(_("Revisar"), self.check_data))
+        return check_row
 
     def _restore_row(self) -> SettingRow:
         restore_row = SettingRow(
@@ -180,6 +190,15 @@ class DataCard(Card):
             all_transactions_filename(self._services.clock.today()),
             button=self.export_all_button,
         )
+
+    def check_data(self) -> None:
+        """Checks the saved data against the rules Nodus keeps, and tells what it found."""
+        with busy(self.check_button, _("Revisando…")):
+            problems = self._services.data_check.run()
+        if problems:
+            DataCheckDialog(problems, self.window()).exec()
+        else:
+            show_toast(self, _("Tus datos están en orden."))
 
     def _open_backups_folder(self) -> None:
         open_folder(self._services.backups.backups_dir)

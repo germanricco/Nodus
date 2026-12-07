@@ -420,6 +420,11 @@ QTextBrowser#NewsText {
     border-left: $line_thin solid $border;
 }
 
+/* What «Revisar datos» found shows on the dialog's surface, not the viewport's own color. */
+#ProblemList {
+    background: transparent;
+}
+
 /* Its scrolling bodies show the panel's surface, not the viewport's own color. */
 #HelpPanel QScrollArea > QWidget, #HelpBody {
     background: transparent;
