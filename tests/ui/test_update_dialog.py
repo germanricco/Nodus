@@ -1,4 +1,3 @@
-import dataclasses
 import hashlib
 import threading
 
@@ -8,7 +7,8 @@ from PySide6.QtWidgets import QDialog
 from nodus.services.external.update_service import Installer, Release, UpdateService
 from nodus.ui import browser
 from nodus.ui.dialogs.update_dialog import UpdateDialog, megabytes
-from nodus.ui.shell import main_window
+from nodus.ui.shell import update_checker
+from nodus.ui.shell.update_checker import start_update
 
 pytestmark = pytest.mark.usefixtures("as_on_windows")  # the release file is the installer
 
@@ -119,7 +119,7 @@ def test_cancel_stops_the_download_and_installs_nothing(qtbot, tmp_path, launche
 
 
 class FakeUpdateDialog:
-    """Stands in for the download, so the window's part is tested on its own."""
+    """Stands in for the download, so what follows it is tested on its own."""
 
     def __init__(self, _updates, _release, parent=None) -> None:
         self.installing = True
@@ -128,30 +128,25 @@ class FakeUpdateDialog:
         return QDialog.DialogCode.Accepted
 
 
-def test_window_closes_nodus_once_the_installer_runs(
-    window, services, tmp_path, launched, monkeypatch
-):
+def test_nodus_closes_once_the_installer_runs(window, tmp_path, launched, monkeypatch):
     quit_calls = []
-    monkeypatch.setattr(main_window.QApplication, "quit", lambda: quit_calls.append(True))
-    monkeypatch.setattr(main_window, "UpdateDialog", FakeUpdateDialog)
-    installable = dataclasses.replace(services, updates=updates_with(tmp_path, launched))
-    monkeypatch.setattr(window, "_services", installable)
+    monkeypatch.setattr(update_checker.QApplication, "quit", lambda: quit_calls.append(True))
+    monkeypatch.setattr(update_checker, "UpdateDialog", FakeUpdateDialog)
 
-    window.start_update(RELEASE)
+    start_update(RELEASE, updates_with(tmp_path, launched), window)
 
     assert quit_calls == [True]
 
 
-def test_window_restarts_nodus_over_the_new_appimage(window, services, tmp_path, monkeypatch):
+def test_nodus_restarts_over_the_new_appimage(window, tmp_path, monkeypatch):
     """The AppImage is replaced in place and nothing reopens it: Nodus restarts itself."""
     restarts = []
-    monkeypatch.setattr(main_window, "restart", lambda: restarts.append(True))
-    monkeypatch.setattr(main_window.QApplication, "quit", lambda: restarts.append("quit"))
-    monkeypatch.setattr(main_window, "UpdateDialog", FakeUpdateDialog)
+    monkeypatch.setattr(update_checker, "restart", lambda: restarts.append(True))
+    monkeypatch.setattr(update_checker.QApplication, "quit", lambda: restarts.append("quit"))
+    monkeypatch.setattr(update_checker, "UpdateDialog", FakeUpdateDialog)
     appimage = UpdateService("1.2.0", appimage=tmp_path / "Nodus.AppImage")
-    monkeypatch.setattr(window, "_services", dataclasses.replace(services, updates=appimage))
 
-    window.start_update(RELEASE)
+    start_update(RELEASE, appimage, window)
 
     assert restarts == [True]
 

@@ -9,7 +9,6 @@ from functools import partial
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QKeySequence, QResizeEvent, QShortcut, QShowEvent
 from PySide6.QtWidgets import (
-    QApplication,
     QDialog,
     QHBoxLayout,
     QMainWindow,
@@ -26,17 +25,11 @@ from nodus.links import feedback_url
 from nodus.models.period import Month
 from nodus.services.app.notification_service import Notice
 from nodus.services.container import Services
-from nodus.services.external.update_service import (
-    RETRY_AFTER_FAILURE,
-    Release,
-    UpdateCheck,
-)
-from nodus.ui.background import BackgroundCall
+from nodus.services.external.update_service import Release, UpdateCheck
 from nodus.ui.browser import open_url
 from nodus.ui.dialogs.confirm import ask, tell
 from nodus.ui.dialogs.news_dialog import NewsDialog
 from nodus.ui.dialogs.transaction_dialog import TransactionDialog, TransactionStart
-from nodus.ui.dialogs.update_dialog import UpdateDialog
 from nodus.ui.event_bus import EventBus
 from nodus.ui.navigation import DetailId, PageId, RecordLink, TransactionFocus
 from nodus.ui.pages.base.detail_page import DetailPage
@@ -45,7 +38,6 @@ from nodus.ui.pages.budgets_page import BudgetsPage
 from nodus.ui.pages.transactions_page import TransactionsPage
 from nodus.ui.rate_updater import shared_rate_updater, updated_text
 from nodus.ui.refresh import refresh_on_changes
-from nodus.ui.restart import restart
 from nodus.ui.shell.coach_marks import CoachMarks
 from nodus.ui.shell.command_palette import (
     ACTION,
@@ -62,6 +54,7 @@ from nodus.ui.shell.page_registry import DETAIL_OF_LIST, DETAIL_TYPES, PAGE_TYPE
 from nodus.ui.shell.sidebar import Sidebar
 from nodus.ui.shell.top_bar import TopBar
 from nodus.ui.shell.tour import TOUR_STEPS
+from nodus.ui.shell.update_checker import UpdateChecker, start_update
 from nodus.ui.shortcuts import (
     BACK,
     COMMAND_PALETTE,
@@ -92,7 +85,6 @@ class MainWindow(QMainWindow):
         self, services: Services, event_bus: EventBus, theme_manager: ThemeManager
     ) -> None:
         super().__init__()
-        self._checking_updates = False
         self._services = services
         self._event_bus = event_bus
         self.setWindowTitle(APP_NAME)
@@ -160,6 +152,10 @@ class MainWindow(QMainWindow):
         self.top_bar.feedback_requested.connect(lambda: open_url(feedback_url()))
         self.top_bar.set_amounts_hidden(services.settings.amounts_hidden())
         self.top_bar.hide_amounts_toggled.connect(self.toggle_amounts_hidden)
+        self._update_checker = UpdateChecker(
+            services.updates.check, services.settings.check_updates, self
+        )
+        self._update_checker.finished.connect(self._show_release)
         self._rate_updater = shared_rate_updater(services, event_bus)
         # Whoever asked for the rates, at the start of Nodus or from Ajustes.
         self._rate_updater.updated.connect(self._announce_rates)
@@ -220,23 +216,11 @@ class MainWindow(QMainWindow):
         undo(self, self._services, None, *self._event_bus.data_signals())
 
     def check_for_updates(self) -> None:
-        """Looks for a new version in the background, unless the user turned it off, and
-        again later on its own (``UpdateCheck.next_in``): soon after a failure, as when
-        GitHub limits a connection shared by many, and every few hours while Nodus stays
-        open. One check at a time.
+        """Looks for a new version in the background (``UpdateChecker``).
 
         Called by the app once the window is open, not on construction, so tests and
         screenshots never reach the network."""
-        if not self._services.settings.check_updates() or self._checking_updates:
-            return
-        self._checking_updates = True
-        self._update_check = BackgroundCall(self._services.updates.check, parent=self)
-        self._update_check.done.connect(self._show_release)
-        # Something nobody expected went wrong (it is in the log): try again later too.
-        self._update_check.failed.connect(
-            lambda: self._show_release(UpdateCheck(retry_in=RETRY_AFTER_FAILURE))
-        )
-        self._update_check.start()
+        self._update_checker.check()
 
     def update_exchange_rate(self) -> None:
         """Brings today's dollar rate in the background when the source is automatic.
@@ -369,14 +353,11 @@ class MainWindow(QMainWindow):
         return self.tour
 
     def _show_release(self, check: UpdateCheck) -> None:
-        """Shows what the check found, and plans the next one. A failed check leaves the
-        notice as it was: it found nothing, but a version found before still stands."""
-        self._checking_updates = False
+        """Shows what the check found. A failed check leaves the notice as it was: it
+        found nothing, but a version found before still stands."""
         if not check.failed:
             self._services.notifications.set_release(check.release)
             self.refresh_notifications()
-        milliseconds = int(check.next_in.total_seconds() * 1000)
-        QTimer.singleShot(milliseconds, self, self.check_for_updates)
         self.update_checked.emit(check)
 
     # Notifications
@@ -435,21 +416,8 @@ class MainWindow(QMainWindow):
             self.start_update(self._release)
 
     def start_update(self, release: Release) -> None:
-        """Downloads and installs ``release``, then closes Nodus for the installer, which
-        opens it again, or restarts it over the new AppImage. Run from the source code, or
-        without an installer attached, the release page opens instead."""
-        updates = self._services.updates
-        if not updates.can_install(release):
-            open_url(release.url)
-            return
-        dialog = UpdateDialog(updates, release, parent=self)
-        dialog.exec()
-        if not dialog.installing:
-            return
-        if updates.reopens_by_itself:
-            QApplication.quit()
-        else:
-            restart()
+        """Installs ``release`` (``update_checker.start_update``)."""
+        start_update(release, self._services.updates, self)
 
     def _dismiss_notice(self, notice: Notice) -> None:
         """Puts the notice away as its kind does; a kind that cannot be is left alone."""
