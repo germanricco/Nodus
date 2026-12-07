@@ -9,8 +9,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtCore import QEvent, Qt
+from PySide6.QtGui import QGuiApplication, QShowEvent
 from PySide6.QtWidgets import (
     QDialog,
     QHBoxLayout,
@@ -131,6 +131,27 @@ class UserErrorDialog(QDialog):
         main_button.setObjectName("PrimaryButton")
         main_button.setDefault(True)
         layout.addLayout(self.buttons)
+
+    def showEvent(self, event: QShowEvent) -> None:  # noqa: N802 - Qt's name
+        super().showEvent(event)
+        self._fit_height()
+
+    def event(self, event: QEvent) -> bool:
+        handled = super().event(event)
+        if event.type() == QEvent.Type.LayoutRequest:
+            self._fit_height()
+        return handled
+
+    def _fit_height(self) -> None:
+        """As tall as the texts need at the dialog's own width. Qt sizes a window from its
+        texts at a narrower guessed width, and the theme's fonts arrive after that, so
+        the height is set again each time the contents change size."""
+        layout = self.layout()
+        if layout is None or not self.isVisible():
+            return
+        height = layout.totalHeightForWidth(self.width())
+        if height > 0 and height != self.height():
+            self.resize(self.width(), height)
 
 
 class UnexpectedErrorDialog(UserErrorDialog):

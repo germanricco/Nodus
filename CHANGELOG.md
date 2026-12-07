@@ -6,6 +6,7 @@ Lo que trae cada versión, de la más nueva a la más vieja. Para actualizar, to
 
 - «Revisar datos», en Ajustes → Tus datos, busca registros que no cumplen las reglas de Nodus (una transferencia incompleta, cuotas que no suman el total, dos cuentas con el mismo nombre) y te dice dónde están y cómo arreglarlos. Solo mira: no cambia nada.
 - Arreglo: un monto o un porcentaje ya no se parte entre dos renglones: en una ventana angosta, «-$ 772.689,15» pasa entero al renglón siguiente en lugar de dejar «-$» solo al final de uno.
+- Arreglo: los avisos de error, de «Revisar datos» y de recuperar una copia ya no dejan un renglón vacío bajo el título, y al cerrar «Ver detalle» la ventana vuelve a su tamaño.
 
 ## 1.12.3 — 2026-12-07
 
