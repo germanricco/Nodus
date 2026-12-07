@@ -2,7 +2,7 @@
 
 Lo que trae cada versión, de la más nueva a la más vieja. Para actualizar, toca «Actualizar» cuando Nodus avise que hay una versión nueva: tus datos se conservan.
 
-## 1.12.3
+## 1.12.3 — 2026-12-07
 
 - Arreglo: al editar un movimiento sin cambiar el monto, el saldo bajo la cuenta se muestra una sola vez, en lugar de «Saldo: X → X».
 - Arreglo: al actualizar, Nodus deja de descargar en cuanto recibe más de lo que pesa la versión nueva, en lugar de seguir llenando el disco si la descarga viniera mal.

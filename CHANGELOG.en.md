@@ -2,7 +2,7 @@
 
 What each version brings, newest first. To update, click “Update” when Nodus tells you there's a new version: your data is kept. The versions before 1.10, when Nodus spoke only Spanish, are described in [CHANGELOG.md](CHANGELOG.md).
 
-## 1.12.3
+## 1.12.3 — 2026-12-07
 
 - Fix: when you edit a movement without changing its amount, the balance under the account shows once, instead of “Balance: X → X”.
 - Fix: when updating, Nodus stops downloading as soon as it receives more than the new version weighs, instead of filling the disk if the download came wrong.
