@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from functools import partial
 
 from PySide6.QtCore import Qt, QTimer, Signal
-from PySide6.QtGui import QKeySequence, QResizeEvent, QShortcut, QShowEvent
+from PySide6.QtGui import QResizeEvent, QShowEvent
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QMainWindow,
@@ -34,11 +33,7 @@ from nodus.ui.rate_updater import shared_rate_updater, updated_text
 from nodus.ui.refresh import refresh_on_changes
 from nodus.ui.shell.coach_marks import CoachMarks
 from nodus.ui.shell.command_palette import (
-    ACTION,
-    Command,
     CommandPalette,
-    page_commands,
-    record_commands,
 )
 from nodus.ui.shell.help_dock import HelpDock
 from nodus.ui.shell.help_panel import HelpPanel
@@ -49,17 +44,7 @@ from nodus.ui.shell.sidebar import Sidebar
 from nodus.ui.shell.top_bar import TopBar
 from nodus.ui.shell.tour import TOUR_STEPS
 from nodus.ui.shell.update_checker import UpdateChecker, start_update
-from nodus.ui.shortcuts import (
-    BACK,
-    COMMAND_PALETTE,
-    FORWARD,
-    HELP,
-    HIDE_AMOUNTS,
-    NEW_TRANSACTION,
-    SEARCH,
-    UNDO,
-    page_keys,
-)
+from nodus.ui.shell.window_commands import install_shortcuts, open_palette
 from nodus.ui.text.help_texts import HelpTopic
 from nodus.ui.text.labels import TOUR_LABEL
 from nodus.ui.theme.design import Layout
@@ -140,19 +125,7 @@ class MainWindow(QMainWindow):
         self.top_bar.add_transaction_requested.connect(self.open_new_transaction)
         self.top_bar.help_requested.connect(self.toggle_help)
         self._navigator.shown.connect(self._page_shown)
-        for shortcut, action in (
-            (HELP, self.toggle_help),
-            (UNDO, self.undo_last),
-            (NEW_TRANSACTION, self.open_new_transaction),
-            (SEARCH, self.focus_search),
-            (HIDE_AMOUNTS, self.toggle_amounts_hidden),
-            (BACK, self.go_back),
-            (FORWARD, self.go_forward),
-            (COMMAND_PALETTE, self.open_palette),
-        ):
-            QShortcut(shortcut.sequence, self, action)
-        for page_id, keys in page_keys().items():
-            QShortcut(QKeySequence(keys), self, partial(self.show_page, page_id))
+        install_shortcuts(self)
         self.top_bar.notifications_requested.connect(self.open_notifications)
         self.top_bar.feedback_requested.connect(lambda: open_url(feedback_url()))
         self.top_bar.set_amounts_hidden(services.settings.amounts_hidden())
@@ -372,54 +345,8 @@ class MainWindow(QMainWindow):
         self._navigator.focus_search()
 
     def open_palette(self) -> CommandPalette:
-        """Ctrl+K: the palette over the window, with the ones chosen last first."""
-        settings = self._services.settings
-        palette = CommandPalette(
-            [
-                *page_commands(self.show_page),
-                *self._action_commands(),
-                *record_commands(self._services, self.open_record),
-            ],
-            settings.recent_commands(),
-            self._run_command,
-            self,
-        )
-        palette.open_over(self)
-        return palette
-
-    def _action_commands(self) -> list[Command]:
-        """What the window does, with the keys that also do it."""
-        action = _(ACTION)
-        return [
-            Command("action:new", _("Agregar transacción"), action, self.open_new_transaction,
-                    NEW_TRANSACTION.label),
-            Command("action:find", _("Buscar en Transacciones"), action, self.focus_search,
-                    SEARCH.label),
-            Command("action:amounts", _("Ocultar o mostrar los montos"), action,
-                    self.toggle_amounts_hidden, HIDE_AMOUNTS.label),
-            Command("action:help", _("Abrir la Ayuda"), action, self.show_help, HELP.label),
-            Command("action:tour", _("Ver el recorrido"), action, self.start_tour),
-            *self._repeat_commands(action),
-        ]  # fmt: skip
-
-    def _repeat_commands(self, section: str) -> list[Command]:
-        """«Repetir el último gasto», with what it was, when there is one to repeat."""
-        last = self._services.transactions.last_expense()
-        if last is None:
-            return []
-        start = TransactionStart(copy_of=last)
-        return [
-            Command(
-                "action:repeat",
-                _("Repetir el último gasto"),
-                section,
-                lambda: self.open_new_transaction(start),
-            )
-        ]
-
-    def _run_command(self, command: Command) -> None:
-        self._services.settings.add_recent_command(command.key)
-        command.run()
+        """Ctrl+K (``window_commands.open_palette``)."""
+        return open_palette(self)
 
     def open_new_transaction(self, start: TransactionStart | None = None) -> None:
         """Opens the transaction dialog, filled with what ``start`` knows, or leads to
