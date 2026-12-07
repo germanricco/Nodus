@@ -20,7 +20,9 @@ class LanguageFormat:
 
     decimal: str  # between units and cents
     thousands: str  # groups the units by three
-    space: str  # between a symbol and its number, and between a number and «%»
+    # Between a symbol and its number, and between a number and «%»; a no-break space,
+    # so a wrapped text never leaves «$» at the end of one line and the number on the next.
+    space: str
     thousand_suffix: str  # «15 k» or «15K», on chart axes
     date: str  # the whole date, for strftime
     day_month: str  # where the year goes without saying
@@ -35,7 +37,7 @@ FORMATS = {
     Language.SPANISH: LanguageFormat(
         decimal=",",
         thousands=".",
-        space=" ",
+        space="\N{NO-BREAK SPACE}",
         thousand_suffix="k",
         date="%d/%m/%Y",
         day_month="%d/%m",

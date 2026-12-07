@@ -118,8 +118,8 @@ class TestAmountField:
     @pytest.mark.parametrize(
         ("text", "shown"),
         [
-            ("1.500+2.300", "= $ 3.800,00"),
-            ("36000/3", "= $ 12.000,00"),
+            ("1.500+2.300", "= $\xa03.800,00"),
+            ("36000/3", "= $\xa012.000,00"),
             ("1500", None),  # a plain amount needs no result
             ("1500+", None),  # nothing while it is being typed
         ],

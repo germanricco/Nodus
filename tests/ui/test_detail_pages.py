@@ -73,7 +73,7 @@ class TestAccountDetail:
         event_bus.transactions_changed.emit()
 
         assert detail.list_view.model.rowCount() == 1
-        assert detail.balance_label.text() == "$ 99.990,00"
+        assert detail.balance_label.text() == "$\xa099.990,00"
         assert detail.value_button.isHidden()  # a bank account does not change value
 
     def test_a_foreign_account_shows_its_value_in_pesos(self, window, pesos, dollars):
@@ -104,9 +104,9 @@ class TestAccountDetail:
         detail = window.detail(DetailId.ACCOUNT)
         detail.refresh()
 
-        assert detail.incoming_label.text() == "$ 5.000,00"
-        assert detail.outgoing_label.text() == "$ 300,00"
-        assert detail.balance_note.text() == "+$ 4.700,00 este mes"
+        assert detail.incoming_label.text() == "$\xa05.000,00"
+        assert detail.outgoing_label.text() == "$\xa0300,00"
+        assert detail.balance_note.text() == "+$\xa04.700,00 este mes"
 
     def test_its_payments_show_with_their_pay_button(self, services, window, pesos, dollars):
         services.recurring.create(charge_draft(services, pesos.id, ars("9000")))
@@ -178,7 +178,7 @@ class TestPayeeDetail:
         assert detail.title_label.text() == "Coto"
         figures = {caption: label.text() for caption, label in detail.figure_labels.items()}
         assert figures["Movimientos"] == "2"
-        assert figures["Total"] == "-$ 150,00"
+        assert figures["Total"] == "-$\xa0150,00"
         assert figures["Categoría habitual"] != "—"
         assert detail.list_view.model.rowCount() == 2
         assert not detail.merge_button.isEnabled()  # no other payee to merge with
@@ -275,8 +275,8 @@ class TestCategoryDetail:
         detail = self.open(window, vivienda.id)
 
         figures = {caption: label.text() for caption, label in detail.figure_labels.items()}
-        assert figures["Total"] == "$ 500,00"
-        assert figures["Este mes"] == "$ 500,00"
+        assert figures["Total"] == "$\xa0500,00"
+        assert figures["Este mes"] == "$\xa0500,00"
         assert figures["Movimientos"] == "2"
         assert len(detail.chart.bars()) == 1  # Nodus has movements only this month
         # Its subcategories are in «Por subcategoría», with their amounts, not in a line.
@@ -293,7 +293,7 @@ class TestCategoryDetail:
         november = detail.chart.bars()[-1]
         assert [segment.value for segment in november.segments] == [40000, 10000]
         assert november.tooltip_lines == (
-            "Total $ 500,00", "Alquiler $ 400,00", "Sin subcategoría $ 100,00",
+            "Total $\xa0500,00", "Alquiler $\xa0400,00", "Sin subcategoría $\xa0100,00",
         )  # fmt: skip
         assert detail.parts_card.isVisibleTo(detail)
         lines = detail.part_lines
@@ -360,9 +360,9 @@ class TestCategoryDetail:
 
         badge = self.open(window, ocio).change_badge
 
-        assert badge.text() == "↗ 50 %"
+        assert badge.text() == "↗ 50\xa0%"
         assert badge.property("tone") == "bad"  # more spending
-        assert badge.toolTip() == "Mes anterior: $ 100,00"
+        assert badge.toolTip() == "Mes anterior: $\xa0100,00"
 
     def test_new_this_month_or_nothing_to_compare(self, services, window, vivienda):
         assert self.open(window, vivienda.id).change_badge.text() == "Nueva"

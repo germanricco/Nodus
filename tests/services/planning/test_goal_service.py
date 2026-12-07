@@ -53,7 +53,7 @@ class TestRules:
         assert goals.free_percent(savings.id) == 40
 
         with pytest.raises(
-            ValidationError, match="«Ahorro» ya tiene 60 % en «Vacaciones»: quedan 40 %."
+            ValidationError, match="«Ahorro» ya tiene 60\xa0% en «Vacaciones»: quedan 40\xa0%."
         ):
             goals.create(draft((savings, 41), name="Auto"), TODAY)
         goals.create(draft((savings, 40), name="Auto"), TODAY)

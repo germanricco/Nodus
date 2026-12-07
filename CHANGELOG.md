@@ -2,6 +2,10 @@
 
 Lo que trae cada versión, de la más nueva a la más vieja. Para actualizar, toca «Actualizar» cuando Nodus avise que hay una versión nueva: tus datos se conservan.
 
+## 1.12.4
+
+- Arreglo: un monto o un porcentaje ya no se parte entre dos renglones: en una ventana angosta, «-$ 772.689,15» pasa entero al renglón siguiente en lugar de dejar «-$» solo al final de uno.
+
 ## 1.12.3 — 2026-12-07
 
 - Arreglo: al editar un movimiento sin cambiar el monto, el saldo bajo la cuenta se muestra una sola vez, en lugar de «Saldo: X → X».

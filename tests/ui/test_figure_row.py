@@ -25,7 +25,7 @@ def room(tile: FigureTile) -> int:
 def figures(qtbot) -> FigureRow:
     row = FigureRow()
     for caption in ("Objetivo", "Ahorrado", "Falta", "Por mes", "Ritmo"):
-        row.add_tile(FigureTile(caption, QLabel("US$ 12.345.678,90")))
+        row.add_tile(FigureTile(caption, QLabel("US$\xa012.345.678,90")))
     qtbot.addWidget(row)
     row.show()
     return row
@@ -60,12 +60,12 @@ def test_a_badge_beside_its_figure_wraps_the_row_rather_than_being_cut(qtbot):
     qtbot.addWidget(row)
     badge = ChangeBadge()
     tiles = [FigureTile("Movimientos", QLabel("12")),
-             FigureTile("Este mes", QLabel("$ 12.345.678,90"), badge, badge_beside=True),
-             FigureTile("Promedio por mes", QLabel("$ 12.345.678,90"))]  # fmt: skip
+             FigureTile("Este mes", QLabel("$\xa012.345.678,90"), badge, badge_beside=True),
+             FigureTile("Promedio por mes", QLabel("$\xa012.345.678,90"))]  # fmt: skip
     for tile in tiles:
         row.add_tile(tile)
     badge.set_change(3.0)
-    assert badge.text() == "↗ 300 %"
+    assert badge.text() == "↗ 300\xa0%"
     row.show()
     narrow = 2 * tiles[1].sizeHint().width() + FigureRow.SPACING
 

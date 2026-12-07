@@ -77,11 +77,11 @@ class TestFormat:
     @pytest.mark.parametrize(
         ("money", "expected"),
         [
-            (Money(123456, ARS), "$ 1.234,56"),
-            (Money(1000, USD), "US$ 10,00"),
-            (Money(-5, ARS), "-$ 0,05"),
-            (Money(0, ARS), "$ 0,00"),
-            (Money(123456789012, USD), "US$ 1.234.567.890,12"),
+            (Money(123456, ARS), "$\xa01.234,56"),
+            (Money(1000, USD), "US$\xa010,00"),
+            (Money(-5, ARS), "-$\xa00,05"),
+            (Money(0, ARS), "$\xa00,00"),
+            (Money(123456789012, USD), "US$\xa01.234.567.890,12"),
         ],
     )
     def test_format(self, money, expected):
@@ -99,11 +99,11 @@ class TestCurrencyWithoutCents:
     def test_formats_without_decimals(self):
         money = Money.from_decimal("-1234567", Currency.CLP)
 
-        assert money.format() == "-CLP$ 1.234.567"
+        assert money.format() == "-CLP$\xa01.234.567"
         assert money.format_plain() == "-1234567"
 
     def test_euro_keeps_its_cents(self):
-        assert Money.from_decimal("10.5", Currency.EUR).format() == "€ 10,50"
+        assert Money.from_decimal("10.5", Currency.EUR).format() == "€\xa010,50"
 
 
 def test_in_english_amounts_have_a_decimal_point_and_no_space(english):

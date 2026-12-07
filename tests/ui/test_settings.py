@@ -52,7 +52,7 @@ def test_saving_rate_adds_it_to_history(qtbot, services, event_bus, page):
 
     assert services.exchange_rates.rate_on(date.today()).rate == Decimal("1215.50")
     assert [row.rate.rate for row in rate_rows(page)] == [Decimal("1215.50")]
-    assert page.rates.current_rate_label.text() == "US$ 1 = $ 1.215,50"
+    assert page.rates.current_rate_label.text() == "US$\xa01 = $\xa01.215,50"
     assert page.rates.rate_value_input.line_edit.text() == ""
 
 
@@ -229,7 +229,7 @@ class TestOtherCurrencies:
 
         page.rates.rate_currency_input.set_index(FOREIGN_CURRENCIES.index(Currency.EUR))
         assert rate_rows(page) == []
-        assert page.rates.rate_unit_label.text() == "€ 1 ="
+        assert page.rates.rate_unit_label.text() == "€\xa01 ="
         assert page.rates.rate_value_input.line_edit.placeholderText() == "Pesos por euro"
         page.rates.rate_value_input.line_edit.setText("1.738,25")
         with qtbot.waitSignal(event_bus.exchange_rates_changed):
@@ -238,7 +238,7 @@ class TestOtherCurrencies:
         assert services.exchange_rates.rate_on(date.today(), Currency.EUR).rate == Decimal(
             "1738.25"
         )
-        assert page.rates.current_rate_label.text() == "€ 1 = $ 1.738,25"
+        assert page.rates.current_rate_label.text() == "€\xa01 = $\xa01.738,25"
         assert [row.rate.rate for row in rate_rows(page)] == [Decimal("1738.25")]
 
 

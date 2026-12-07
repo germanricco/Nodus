@@ -184,7 +184,7 @@ class TestDollarChargesPaidInPesos:
 
         paid = services.recurring.pay(subscription.id, ars("165000"), TODAY, pesos.id)
 
-        assert (paid.amount, paid.note) == (ars("165000"), "Suscripción (US$ 100,00)")
+        assert (paid.amount, paid.note) == (ars("165000"), "Suscripción (US$\xa0100,00)")
         charge = services.recurring.get(subscription.id)
         assert charge.amount == usd("100")
         assert charge.last_paid_rate == Decimal("1650")

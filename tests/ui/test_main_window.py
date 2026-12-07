@@ -75,8 +75,8 @@ def test_sidebar_lists_accounts_with_balances(window, qtbot, pesos, dollars):
     # Qt shows widgets added to a visible parent on the next event loop pass.
     qtbot.waitUntil(lambda: "Banco" in sidebar_texts(window))
     texts = sidebar_texts(window)
-    assert "$ 100.000,00" in texts
-    assert "US$ 500,00" in texts
+    assert "$\xa0100.000,00" in texts
+    assert "US$\xa0500,00" in texts
     assert "Todavía no hay cuentas" not in texts
 
 
@@ -87,7 +87,7 @@ def test_sidebar_refreshes_when_data_changes(window, services, event_bus, qtbot,
 
     event_bus.transactions_changed.emit()
 
-    qtbot.waitUntil(lambda: "$ 97.500,00" in sidebar_texts(window))
+    qtbot.waitUntil(lambda: "$\xa097.500,00" in sidebar_texts(window))
     assert "Efectivo" in sidebar_texts(window)
 
 
@@ -118,12 +118,12 @@ def test_collapsed_the_accounts_button_tells_the_balances(window, services, peso
     window.sidebar.collapse_button.click()
     button = window.sidebar.nav_button(PageId.ACCOUNTS)
 
-    assert button.toolTip() == "Cuentas (Ctrl+2)\n\nTotal: $ 100.000,00\nBanco: $ 100.000,00"
+    assert button.toolTip() == "Cuentas (Ctrl+2)\n\nTotal: $\xa0100.000,00\nBanco: $\xa0100.000,00"
 
     window.toggle_amounts_hidden()
 
     assert "100.000" not in button.toolTip()
-    assert "Banco: $ ••••" in button.toolTip()
+    assert "Banco: $\xa0••••" in button.toolTip()
 
 
 def test_eye_hides_balances_and_net_worth_and_remembers_it(
@@ -135,13 +135,13 @@ def test_eye_hides_balances_and_net_worth_and_remembers_it(
 
     window.top_bar.hide_amounts_button.click()
 
-    qtbot.waitUntil(lambda: "$ ••••" in sidebar_texts(window))
-    assert "$ 100.000,00" not in sidebar_texts(window)
+    qtbot.waitUntil(lambda: "$\xa0••••" in sidebar_texts(window))
+    assert "$\xa0100.000,00" not in sidebar_texts(window)
     balances = [label.text() for label in accounts.findChildren(QLabel) if label.isVisible()]
-    assert "$ 100.000,00" not in balances
-    assert accounts.net_worth_card.total_label.text() == "$ ••••"
+    assert "$\xa0100.000,00" not in balances
+    assert accounts.net_worth_card.total_label.text() == "$\xa0••••"
     window.show_page(PageId.DASHBOARD)
-    assert window.page(PageId.DASHBOARD).net_worth_card.total_label.text() == "$ ••••"
+    assert window.page(PageId.DASHBOARD).net_worth_card.total_label.text() == "$\xa0••••"
     assert window.top_bar.hide_amounts_button.toolTip() == "Mostrar montos (Ctrl+H)"
     reopened = MainWindow(services, event_bus, theme_manager)
     qtbot.addWidget(reopened)
@@ -149,7 +149,7 @@ def test_eye_hides_balances_and_net_worth_and_remembers_it(
 
     window.top_bar.hide_amounts_button.click()
 
-    qtbot.waitUntil(lambda: "$ 100.000,00" in sidebar_texts(window))
+    qtbot.waitUntil(lambda: "$\xa0100.000,00" in sidebar_texts(window))
     assert not services.settings.amounts_hidden()
 
 
@@ -244,7 +244,7 @@ class TestSidebarGroups:
 
         qtbot.waitUntil(lambda: "▸  Bancos" in sidebar_texts(window))
         texts = sidebar_texts(window)
-        assert "$ 100.000,00" in texts
+        assert "$\xa0100.000,00" in texts
         assert "Banco" not in texts
         assert services.settings.folded_groups() == {bancos.id}
 
@@ -256,7 +256,7 @@ class TestSidebarGroups:
         bancos = services.account_groups.create("Bancos")
         services.account_groups.move_account(account.id, bancos.id)
         event_bus.accounts_changed.emit()
-        qtbot.waitUntil(lambda: "$ 12.345.678,90" in sidebar_texts(window))
+        qtbot.waitUntil(lambda: "$\xa012.345.678,90" in sidebar_texts(window))
 
         row = window.sidebar.findChild(SidebarAccountRow)
         assert row.amount_label.width() >= row.amount_label.sizeHint().width()
@@ -271,11 +271,11 @@ class TestSidebarGroups:
             services.account_groups.move_account(account.id, todo.id)
         services.settings.set_folded_groups({todo.id})
         event_bus.accounts_changed.emit()
-        qtbot.waitUntil(lambda: "≈ $ 600.000,00" in sidebar_texts(window))
+        qtbot.waitUntil(lambda: "≈ $\xa0600.000,00" in sidebar_texts(window))
 
         window.page(PageId.DASHBOARD).net_worth_card.currency_input.buttons[1].click()
 
-        qtbot.waitUntil(lambda: "≈ US$ 600,00" in sidebar_texts(window))
+        qtbot.waitUntil(lambda: "≈ US$\xa0600,00" in sidebar_texts(window))
 
 
 class TestPagesOnDemand:

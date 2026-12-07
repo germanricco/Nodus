@@ -71,7 +71,7 @@ class TestDialog:
         qtbot.addWidget(dialog)
 
         assert dialog.amount_input.money() == ars("30000")
-        assert dialog.suggestion_hint.text() == "Promedio de los últimos 3 meses: $ 30.000,00"
+        assert dialog.suggestion_hint.text() == "Promedio de los últimos 3 meses: $\xa030.000,00"
         assert dialog.windowTitle() == "Nuevo presupuesto"
 
     def test_after_one_month_of_use_suggests_that_month(self, qtbot, services, event_bus, pesos):
@@ -82,7 +82,7 @@ class TestDialog:
         qtbot.addWidget(dialog)
 
         assert dialog.amount_input.money() == ars("30000")
-        assert dialog.suggestion_hint.text() == "Lo gastado el mes pasado: $ 30.000,00"
+        assert dialog.suggestion_hint.text() == "Lo gastado el mes pasado: $\xa030.000,00"
 
     def test_changing_a_limit_starts_from_the_current_one(self, qtbot, services, event_bus):
         food = expense("Supermercado y comida", services)
@@ -113,9 +113,9 @@ class TestPage:
         over, ok = page.rows
         assert over.budget.category.name == "Ocio"
         assert over.budget.state is BudgetState.OVER
-        assert over.pill.text() == "Excedido en $ 50,00"
-        assert ok.pill.text() == "Quedan $ 800,00"
-        assert ok.pill.toolTip() == "20 % usado · $ 200,00 de $ 1.000,00"
+        assert over.pill.text() == "Excedido en $\xa050,00"
+        assert ok.pill.text() == "Quedan $\xa0800,00"
+        assert ok.pill.toolTip() == "20\xa0% usado · $\xa0200,00 de $\xa01.000,00"
         assert [line.name for line in page.unbudgeted_rows] == ["Transporte"]
 
     def test_the_header_answers_how_much_is_left(self, qtbot, services, event_bus, pesos, page):
@@ -131,12 +131,12 @@ class TestPage:
 
         event_bus.budgets_changed.emit()
 
-        assert page.remaining_label.text() == "$ 750,00"
-        assert page.per_day_label.text() == "Unos $ 28,84 por día"
-        assert page.share_label.text() == "32 % de $ 1.100,00"
+        assert page.remaining_label.text() == "$\xa0750,00"
+        assert page.per_day_label.text() == "Unos $\xa028,84 por día"
+        assert page.share_label.text() == "32\xa0% de $\xa01.100,00"
         assert page.total_bar.fraction == pytest.approx(350 / 1100)
-        assert page.over_label.text() == "Ocio se pasó $ 50,00"
-        assert page.unbudgeted_link.text() == "Transporte gastó $ 50,00 sin presupuesto ›"
+        assert page.over_label.text() == "Ocio se pasó $\xa050,00"
+        assert page.unbudgeted_link.text() == "Transporte gastó $\xa050,00 sin presupuesto ›"
         assert page.over_label.isVisibleTo(page) and page.unbudgeted_link.isVisibleTo(page)
 
     def test_the_warning_leads_down_to_the_categories_without_a_budget(
@@ -159,7 +159,9 @@ class TestPage:
         assert scroll.verticalScrollBar().value() > 0
         assert page.unbudgeted_card.property("attention") is True
         qtbot.waitUntil(lambda: page.unbudgeted_card.property("attention") is False, timeout=3000)
-        assert page.unbudgeted_link.text().endswith(" y 4 más gastaron $ 300,00 sin presupuesto ›")
+        assert page.unbudgeted_link.text().endswith(
+            " y 4 más gastaron $\xa0300,00 sin presupuesto ›"
+        )
 
     def test_the_header_says_only_what_happens(self, services, event_bus, pesos, page):
         """Nothing passed and nothing outside a budget: no warnings."""
@@ -179,7 +181,7 @@ class TestPage:
 
         event_bus.budgets_changed.emit()
 
-        assert page.remaining_label.text() == "-$ 30,00"
+        assert page.remaining_label.text() == "-$\xa030,00"
         assert not page.per_day_label.isVisibleTo(page)
 
     def test_each_month_shows_its_own_limit(self, services, event_bus, page):

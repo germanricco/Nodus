@@ -67,10 +67,10 @@ def test_lists_the_payees_of_each_side_most_used_first(services, page, populated
     assert [button.text() for button in page.kind_input.buttons] == ["Gastos", "Ingresos"]
     assert column(page, NAME) == ["Coto", "Kiosco"]
     assert column(page, COUNT) == ["3", "0"]
-    assert column(page, TOTAL) == ["-$ 350,00", "—"]
+    assert column(page, TOTAL) == ["-$\xa0350,00", "—"]
     page.kind_input.set_index(1)
     assert column(page, NAME) == ["Empresa"]
-    assert column(page, TOTAL) == ["$ 1.000,00"]
+    assert column(page, TOTAL) == ["$\xa01.000,00"]
 
 
 def test_each_name_has_its_initial_in_the_color_of_its_usual_category(services, page, populated):

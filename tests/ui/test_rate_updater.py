@@ -122,7 +122,7 @@ def test_updating_says_so_on_the_button_until_it_ends(qtbot, offline_services, o
     qtbot.waitUntil(button.isEnabled)
     assert button.text() == "Actualizar"
     assert [t.text for t in offline_window.toasts.toasts] == [
-        "Cotización actualizada: US$ 1 = $ 1.555,00"
+        "Cotización actualizada: US$\xa01 = $\xa01.555,00"
     ]
 
 

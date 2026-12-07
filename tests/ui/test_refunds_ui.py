@@ -129,7 +129,7 @@ def test_edited_expense_shows_what_was_refunded(qtbot, services, event_bus, peso
     dialog = transaction_dialog(qtbot, services, event_bus, shoes)
 
     assert dialog.mode_input.index() == EXPENSE_MODE
-    assert dialog.refunded_hint.text() == "Reembolsado $ 400,00 de $ 1.000,00"
+    assert dialog.refunded_hint.text() == "Reembolsado $\xa0400,00 de $\xa01.000,00"
     assert dialog.form.isRowVisible(dialog.refunded_hint)
 
 
@@ -187,7 +187,7 @@ def test_list_marks_both_sides_and_filters_them(services, pesos, shoes, page):
     assert model.index(rows["Devolución"], BADGE).data() == REFUND_MARK
     assert model.index(rows["Zapatillas"], BADGE).data() == "Z"
     assert model.index(rows["Zapatillas"], AMOUNT).data(SECOND_LINE_ROLE) == (
-        "Reembolsado $ 400,00"
+        "Reembolsado $\xa0400,00"
     )
     tooltip = model.index(rows["Devolución"], MOVEMENT).data(Qt.ItemDataRole.ToolTipRole)
     assert tooltip.startswith("Reembolso de «Zapatillas» del")
@@ -258,7 +258,7 @@ class TestRefundWithExtra:
         dialog = self.fill(monkeypatch, qtbot, services, event_bus, pesos, shoes, lambda extra: 0)
 
         assert not dialog.result()
-        assert "$ 600,00" in dialog.findChild(QLabel, FIELD_ERROR).text()
+        assert "$\xa0600,00" in dialog.findChild(QLabel, FIELD_ERROR).text()
         assert len(services.refunds.summary(shoes.id).refunds) == 1
 
 

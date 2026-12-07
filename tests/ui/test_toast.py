@@ -105,5 +105,5 @@ def test_a_new_transaction_is_announced(monkeypatch, window, pesos):
 def test_new_rates_are_announced_by_the_dollar():
     rates = {Currency.USD: Decimal("1215.50"), Currency.EUR: Decimal("1410")}
 
-    assert updated_text(rates) == "Cotización actualizada: US$ 1 = $ 1.215,50"
+    assert updated_text(rates) == "Cotización actualizada: US$\xa01 = $\xa01.215,50"
     assert updated_text({Currency.EUR: Decimal("1410")}) == "Cotizaciones actualizadas."

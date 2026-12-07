@@ -141,12 +141,12 @@ class TestDialog:
         fields = dialog.installment_fields
 
         assert not fields.amount_mode.isHidden()
-        assert hint_shown(dialog) == "6 cuotas de $ 12.500,00 · la última, el 10/04/2027"
+        assert hint_shown(dialog) == "6 cuotas de $\xa012.500,00 · la última, el 10/04/2027"
         assert label_of(dialog, dialog.amount_row) == "Total"
         assert label_of(dialog, dialog.date_input) == "Primera cuota"
 
         fields.amount_mode.set_index(PER_INSTALLMENT)
-        assert hint_shown(dialog) == "Total $ 450.000,00 · la última, el 10/04/2027"
+        assert hint_shown(dialog) == "Total $\xa0450.000,00 · la última, el 10/04/2027"
         assert label_of(dialog, dialog.amount_row) == "Cuota"
 
     def test_an_uneven_total_says_the_first_installment_takes_the_cents(
@@ -157,7 +157,7 @@ class TestDialog:
         fill(dialog, "100", 3)
 
         assert hint_shown(dialog) == (
-            "3 cuotas de $ 33,33 (la primera, $ 33,34) · la última, el 31/03/2026"
+            "3 cuotas de $\xa033,33 (la primera, $\xa033,34) · la última, el 31/03/2026"
         )
 
     def test_no_hint_while_the_amount_cannot_be_split(self, qtbot, services, event_bus, pesos):
@@ -223,7 +223,7 @@ class TestDialog:
         assert not hint_shown(dialog)
         qtbot.keyClicks(fields.other_input, "10")
 
-        assert hint_shown(dialog).startswith("10 cuotas de $ 7.500,00 · ")
+        assert hint_shown(dialog).startswith("10 cuotas de $\xa07.500,00 · ")
         dialog.category_input.setCurrentIndex(0)
         save(qtbot, dialog)
         assert len(all_transactions(services)) == 10
@@ -569,8 +569,8 @@ class TestRecurring:
         [row] = recurring.installment_rows
         assert row.title_label.text() == "Heladera"
         assert row.detail_label.text().startswith("1 de 6 · ")
-        assert row.amount_label.text() == "$ 12.500,00"
-        assert recurring.installments_label.text() == "$ 12.500,00"
+        assert row.amount_label.text() == "$\xa012.500,00"
+        assert recurring.installments_label.text() == "$\xa012.500,00"
 
     def test_its_menu_is_the_one_of_the_list(self, recurring, heladera):
         recurring.refresh()
@@ -607,9 +607,9 @@ class TestAccountDetail:
         detail = window.detail(DetailId.ACCOUNT)
 
         assert not detail.pending_tile.isHidden()
-        assert detail.pending_label.text() == "$ 62.500,00"
+        assert detail.pending_label.text() == "$\xa062.500,00"
         assert " cuotas · hasta " in detail.pending_note.text()
-        assert detail.balance_label.text() == "$ 87.500,00"
+        assert detail.balance_label.text() == "$\xa087.500,00"
         window.show_detail(DetailId.ACCOUNT, dollars.id)
         assert detail.pending_tile.isHidden()
 

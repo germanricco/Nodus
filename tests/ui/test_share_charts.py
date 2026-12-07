@@ -40,11 +40,11 @@ def test_resample_stretches_and_shrinks():
 @pytest.mark.parametrize(
     ("cents", "currency", "text"),
     [
-        (293_827_885, Currency.ARS, "$ 2,9 M"),
-        (1_500_000, Currency.USD, "US$ 15 k"),
-        (95_000, Currency.ARS, "$ 950"),
-        (-120_000_000, Currency.ARS, "-$ 1,2 M"),
-        (100_000_000, Currency.ARS, "$ 1 M"),
+        (293_827_885, Currency.ARS, "$\xa02,9\xa0M"),
+        (1_500_000, Currency.USD, "US$\xa015\xa0k"),
+        (95_000, Currency.ARS, "$\xa0950"),
+        (-120_000_000, Currency.ARS, "-$\xa01,2\xa0M"),
+        (100_000_000, Currency.ARS, "$\xa01\xa0M"),
     ],
 )
 def test_format_compact(cents, currency, text):
@@ -77,14 +77,15 @@ def test_change_directions_skip_unknown_values():
 
 
 @pytest.mark.parametrize(
-    ("change", "text"), [(0.12, "↗ 12 %"), (-0.095, "↘ 9,5 %"), (0, "→ 0 %"), (0.05, "↗ 5 %")]
+    ("change", "text"),
+    [(0.12, "↗ 12\xa0%"), (-0.095, "↘ 9,5\xa0%"), (0, "→ 0\xa0%"), (0.05, "↗ 5\xa0%")],
 )
 def test_format_change(change, text):
     assert format_change(change) == text
 
 
 def test_format_change_in_percentage_points():
-    assert format_change(-0.05, "pp") == "↘ 5 pp"
+    assert format_change(-0.05, "pp") == "↘ 5\xa0pp"
 
 
 # Widgets
@@ -96,8 +97,8 @@ def test_change_badge_tones(qtbot):
 
     expenses.set_change(0.2)
     assert expenses.property("tone") == "bad"
-    expenses.set_change(-0.2, "−$ 100")
-    assert (expenses.text(), expenses.property("tone")) == ("↘ 20 % · −$ 100", "good")
+    expenses.set_change(-0.2, "−$\xa0100")
+    assert (expenses.text(), expenses.property("tone")) == ("↘ 20\xa0% · −$\xa0100", "good")
     expenses.set_change(None)
     assert expenses.text() == "Nueva"
 
@@ -241,7 +242,7 @@ def test_hidden_chart_plays_its_transition_when_shown(qtbot, animations):
     chart = BarChart(LIGHT, compact_pesos)
     qtbot.addWidget(chart)
 
-    chart.set_groups([BarGroup("Nov", 100, 40, "Noviembre", ("+$ 1",))])
+    chart.set_groups([BarGroup("Nov", 100, 40, "Noviembre", ("+$\xa01",))])
 
     assert chart.progress == 0
     chart.show()
@@ -295,8 +296,8 @@ def test_animated_money_label_counts_to_the_new_amount(qtbot, animations):
 
     label.set_money(ars("300"))
 
-    assert label.text() != "$ 300,00" or label.money() == ars("300")
-    qtbot.waitUntil(lambda: label.text() == "$ 300,00", timeout=2000)
+    assert label.text() != "$\xa0300,00" or label.money() == ars("300")
+    qtbot.waitUntil(lambda: label.text() == "$\xa0300,00", timeout=2000)
     assert label.money() == ars("300")
 
 
@@ -304,13 +305,13 @@ def test_money_label_shortens_an_amount_that_does_not_fit(qtbot):
     label = make(qtbot, AnimatedMoneyLabel(compact_when_narrow=True), (60, 20))
     label.set_money(ars("8835000"))
 
-    assert label.text() == "$ 8,8 M"
-    assert label.toolTip() == "$ 8.835.000,00"
+    assert label.text() == "$\xa08,8\xa0M"
+    assert label.toolTip() == "$\xa08.835.000,00"
     # The layout still asks for room for the full figure.
     assert label.minimumSizeHint().width() > 60
 
     label.resize(400, 20)
-    assert label.text() == "$ 8.835.000,00"
+    assert label.text() == "$\xa08.835.000,00"
 
 
 def test_proportion_bar_parts_follow_their_key(qtbot):
@@ -342,7 +343,7 @@ def test_format_compact_in_english(english, cents, currency, text):
 
 def test_format_change_in_english(english):
     assert format_change(-0.095) == "↘ 9.5%"
-    assert format_change(-0.05, "pp") == "↘ 5 pp"
+    assert format_change(-0.05, "pp") == "↘ 5\xa0pp"
 
 
 def test_a_repeated_color_turns_into_a_shade_of_it():

@@ -164,7 +164,7 @@ class TestTransactionDialog:
         assert dialog.amount_in_input.isVisibleTo(dialog)
         assert dialog.rate_hint.isVisibleTo(dialog)
         assert not dialog.category_input.isVisibleTo(dialog)
-        assert dialog.rate_hint.text() == "Cotización implícita: US$ 1 = $ 1.215,50"
+        assert dialog.rate_hint.text() == "Cotización implícita: US$\xa01 = $\xa01.215,50"
 
         save(qtbot, dialog)
 
@@ -273,8 +273,8 @@ class TestTransactionsPage:
 
         page.refresh()
 
-        assert column(page, AMOUNT) == ["$ 121.550,00", "-$ 2.500,00", "+$ 900.000,00"]
-        assert page.model.index(0, AMOUNT).data(SECOND_LINE_ROLE) == "→ US$ 100,00"
+        assert column(page, AMOUNT) == ["$\xa0121.550,00", "-$\xa02.500,00", "+$\xa0900.000,00"]
+        assert page.model.index(0, AMOUNT).data(SECOND_LINE_ROLE) == "→ US$\xa0100,00"
         assert column(page, CATEGORY)[0] == "Transferencia"
         assert page.model.item(0).account_text == "Banco → Ahorro"
 
@@ -283,7 +283,7 @@ class TestTransactionsPage:
         page.refresh()
 
         page.type_filter.setCurrentText("Gastos")
-        assert column(page, AMOUNT) == ["-$ 2.500,00"]
+        assert column(page, AMOUNT) == ["-$\xa02.500,00"]
 
         page.type_filter.setCurrentText("Tipo")
         page.search_input.setText("viejo")
@@ -291,7 +291,7 @@ class TestTransactionsPage:
         assert page.empty_state.isVisibleTo(page)
 
         page.period_selector.set_period(Period.of_months(NOVEMBER.previous()))
-        assert column(page, AMOUNT) == ["-$ 99,00"]
+        assert column(page, AMOUNT) == ["-$\xa099,00"]
 
     def test_clear_filters_keeps_month_and_shows_everything(self, services, page, pesos, dollars):
         populate(services, pesos, dollars)
@@ -378,7 +378,7 @@ class TestTransactionsPage:
 
         page.account_filter.select(dollars.id)
 
-        assert column(page, AMOUNT) == ["$ 121.550,00"]
+        assert column(page, AMOUNT) == ["$\xa0121.550,00"]
 
     def test_delete_key_deletes_the_selected_row(
         self, qtbot, monkeypatch, services, event_bus, page, pesos, dollars
@@ -389,7 +389,7 @@ class TestTransactionsPage:
 
         qtbot.keyClick(page.table, Qt.Key.Key_Delete)  # nothing selected: nothing happens
         assert len(all_transactions(services)) == 5
-        page.table.selectRow(column(page, AMOUNT).index("-$ 2.500,00"))
+        page.table.selectRow(column(page, AMOUNT).index("-$\xa02.500,00"))
         with qtbot.waitSignal(event_bus.transactions_changed):
             qtbot.keyClick(page.table, Qt.Key.Key_Delete)
 
@@ -418,12 +418,12 @@ class TestTransactionsPage:
         assert sorted(payees) == ["", "Coto", "Verdulería"]
 
         page.payee_filter.select(services.payees.find("Coto").id)
-        assert column(page, AMOUNT) == ["-$ 100,00"]
+        assert column(page, AMOUNT) == ["-$\xa0100,00"]
         assert page.clear_filters_button.isEnabled()
 
         page.clear_filters_button.click()
         page.search_input.setText("verduleria")
-        assert column(page, AMOUNT) == ["-$ 200,00"]
+        assert column(page, AMOUNT) == ["-$\xa0200,00"]
 
     def test_cut_cells_show_their_whole_text(self, services, page, pesos, dollars):
         populate(services, pesos, dollars)
@@ -455,12 +455,10 @@ class TestTransactionsPage:
         assert not page.export_button.isVisible()
         assert page.selection_bar.count_label.text() == "2 seleccionadas"
         detail = page.selection_bar.detail_label.text()
-        assert QTextDocumentFragment.fromHtml(detail).toPlainText() == (
-            "Entró +$ 900.000,00 · Salió -$ 2.500,00 · Neto +$ 897.500,00"
-        )
+        assert plain(detail) == ("Entró +$ 900.000,00 · Salió -$ 2.500,00 · Neto +$ 897.500,00")
         theme = LIGHT
-        assert f'color:{theme.income}">+$ 900.000,00' in detail
-        assert f'color:{theme.expense}">-$ 2.500,00' in detail
+        assert f'color:{theme.income}">+\N{WORD JOINER}$\xa0900.000,00' in detail
+        assert f'color:{theme.expense}">-\N{WORD JOINER}$\xa02.500,00' in detail
         assert page.delete_button.objectName() == "DangerButton"
         assert page.edit_button.isEnabled()
 
@@ -506,7 +504,7 @@ class TestTransactionsPage:
             "Se van a eliminar 2 transacciones. Las transferencias se eliminan con el"
             " movimiento de las dos cuentas."
         ]
-        assert column(page, AMOUNT) == ["+$ 900.000,00"]
+        assert column(page, AMOUNT) == ["+$\xa0900.000,00"]
 
     def test_edits_several_at_once(self, qtbot, services, event_bus, page, pesos):
         expenses = [
@@ -568,7 +566,7 @@ def test_account_movements_open_filtered_by_account(services, window, pesos, dol
     assert window.current_page is transactions
     assert transactions.account_filter.current_id() == pesos.id
     assert transactions.period_selector.period().start == date(2026, 3, 1)
-    assert column(transactions, AMOUNT) == ["-$ 10,00"]
+    assert column(transactions, AMOUNT) == ["-$\xa010,00"]
 
 
 class TestAddTransactionButton:
@@ -631,7 +629,7 @@ def test_payee_opens_its_whole_history(qtbot, services, window, pesos):
     assert window.current_page is transactions
     assert transactions.period_selector.period().start == date(2026, 3, 1)
     assert transactions.payee_filter.current_id() == services.payees.find("Coto").id
-    assert column(transactions, AMOUNT) == ["-$ 10,00"]
+    assert column(transactions, AMOUNT) == ["-$\xa010,00"]
 
 
 def test_filters_fit_the_narrowest_window(qtbot, window):
@@ -745,10 +743,10 @@ class TestMovementRows:
         page.refresh()
 
         page.table.sortByColumn(AMOUNT, Qt.SortOrder.AscendingOrder)
-        assert column(page, AMOUNT) == ["-$ 2.500,00", "$ 121.550,00", "+$ 900.000,00"]
+        assert column(page, AMOUNT) == ["-$\xa02.500,00", "$\xa0121.550,00", "+$\xa0900.000,00"]
 
         page.reload()
-        assert column(page, AMOUNT) == ["-$ 2.500,00", "$ 121.550,00", "+$ 900.000,00"]
+        assert column(page, AMOUNT) == ["-$\xa02.500,00", "$\xa0121.550,00", "+$\xa0900.000,00"]
 
         page.table.sortByColumn(DATE, Qt.SortOrder.AscendingOrder)
         assert column(page, DATE) == ["01/11", "02/11", "04/11"]
@@ -787,7 +785,9 @@ class TestMovementRows:
 
 
 def plain(html: str) -> str:
-    return QTextDocumentFragment.fromHtml(html).toPlainText()
+    """The text as people read it, without the invisible word joiners that keep a sign
+    with its amount."""
+    return QTextDocumentFragment.fromHtml(html).toPlainText().replace("\N{WORD JOINER}", "")
 
 
 def test_filters_stay_while_the_app_is_open(window, services, pesos):

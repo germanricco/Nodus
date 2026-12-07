@@ -109,7 +109,7 @@ class TestRefunds:
         services.transactions.create(refund_draft(services, pesos.id, ars("600"), old_expense))
         services.transactions.create(refund_draft(services, pesos.id, ars("400"), old_expense))
 
-        with pytest.raises(ValidationError, match=r"lo que queda .*: \$ 0,00"):
+        with pytest.raises(ValidationError, match=r"lo que queda .*: \$\s0,00"):
             services.transactions.create(refund_draft(services, pesos.id, ars("0.01"), old_expense))
 
     def test_an_expense_lowered_to_exactly_its_refunds_goes_through(
@@ -117,7 +117,7 @@ class TestRefunds:
     ):
         services.transactions.create(refund_draft(services, pesos.id, ars("600"), old_expense))
 
-        with pytest.raises(ValidationError, match=r"Ya se reembolsaron \$ 600,00"):
+        with pytest.raises(ValidationError, match=r"Ya se reembolsaron \$\s600,00"):
             services.transactions.update(
                 old_expense.id, expense_draft(services, pesos.id, ars("599.99"), LAST_MONTH)
             )

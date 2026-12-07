@@ -47,12 +47,12 @@ def test_remaining_goes_negative_over_the_limit():
 @pytest.mark.parametrize(
     ("used", "label"),
     [
-        (0, "0 %"),
-        (0.004, "<1 %"),
-        (0.654, "65 %"),
-        (0.998, "99 %"),
-        (1.0, "100 %"),
-        (1.25, "125 %"),
+        (0, "0\xa0%"),
+        (0.004, "<1\xa0%"),
+        (0.654, "65\xa0%"),
+        (0.998, "99\xa0%"),
+        (1.0, "100\xa0%"),
+        (1.25, "125\xa0%"),
     ],
 )
 def test_used_percent_label(used, label):

@@ -63,7 +63,7 @@ def test_refund_nets_against_the_original_category(services, pesos, purchase):
 def test_refunds_cannot_exceed_the_expense(services, pesos, purchase):
     first = services.transactions.create(refund_draft(services, pesos.id, ars("600"), purchase))
 
-    with pytest.raises(ValidationError, match=r"\$ 400,00"):
+    with pytest.raises(ValidationError, match=r"\$\s400,00"):
         services.transactions.create(refund_draft(services, pesos.id, ars("500"), purchase))
     # Editing a refund does not count its own amount against it.
     services.transactions.update(first.id, refund_draft(services, pesos.id, ars("1000"), purchase))

@@ -156,7 +156,7 @@ class TestPage:
         assert not paused_row.pay_button.isVisibleTo(paused_row)
         assert overdue.pay_button.isVisibleTo(overdue)
         assert page.active_label.text() == "3"
-        assert page.monthly_label.text() == "$ 3.000,00"
+        assert page.monthly_label.text() == "$\xa03.000,00"
 
     def test_nearest_charge_comes_first(self, qtbot, database, services, event_bus, pesos):
         """Created in any order, they list by date: within «Próximos 7 días» and after."""
@@ -260,7 +260,7 @@ class TestDollarChargesPaidInPesos:
         services.exchange_rates.set_rate(TODAY, Decimal("1500"))
         dialog = make(qtbot, PayChargeDialog(services, event_bus, subscription))
 
-        assert dialog.charge_label.text() == "US$ 100,00"
+        assert dialog.charge_label.text() == "US$\xa0100,00"
         assert dialog.form.labelForField(dialog.amount_input).text() == "Pesos que salieron"
         assert dialog.amount_input.money() == ars("150000")
         assert "cotización guardada" in dialog.rate_hint.text()
@@ -270,7 +270,7 @@ class TestDollarChargesPaidInPesos:
         charge = services.recurring.get(subscription.id)
         again = make(qtbot, PayChargeDialog(services, event_bus, charge))
         assert again.amount_input.money() == ars("165000")
-        assert again.rate_hint.text() == "A $ 1.650,00 por dólar, como el último pago."
+        assert again.rate_hint.text() == "A $\xa01.650,00 por dólar, como el último pago."
 
     def test_without_a_rate_the_pesos_start_empty(self, qtbot, services, event_bus, subscription):
         dialog = make(qtbot, PayChargeDialog(services, event_bus, subscription))
@@ -284,4 +284,4 @@ class TestDollarChargesPaidInPesos:
 
         (row,) = page.rows
         texts = [label.text() for label in row.findChildren(QLabel)]
-        assert "US$ 100,00 ≈ $ 150.000,00" in texts
+        assert "US$\xa0100,00 ≈ $\xa0150.000,00" in texts

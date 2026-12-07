@@ -59,24 +59,24 @@ class TestSentences:
                 GoalState.BEHIND,
                 Month(2027, 8),
                 "A este ritmo llegas en agosto de 2027, 5 meses tarde. "
-                "Para llegar a tiempo hacen falta US$ 295,00 por mes.",
+                "Para llegar a tiempo hacen falta US$\xa0295,00 por mes.",
             ),
             (
                 GoalState.BEHIND,
                 None,
                 "Tu ahorro no viene creciendo en los últimos meses. "
-                "Para llegar a tiempo hacen falta US$ 295,00 por mes.",
+                "Para llegar a tiempo hacen falta US$\xa0295,00 por mes.",
             ),
             (
                 GoalState.OVERDUE,
                 None,
-                "La fecha pasó y faltan US$ 1.180,00. Cambia la fecha o el objetivo.",
+                "La fecha pasó y faltan US$\xa01.180,00. Cambia la fecha o el objetivo.",
             ),
             (
                 GoalState.NO_HISTORY,
                 None,
                 "Todavía no hay 3 meses para medir tu ritmo. "
-                "Para llegar a tiempo hacen falta US$ 295,00 por mes.",
+                "Para llegar a tiempo hacen falta US$\xa0295,00 por mes.",
             ),
             (GoalState.REACHED, None, "Alcanzada."),
         ],
@@ -130,10 +130,10 @@ class TestPage:
         page.refresh()
 
         [card] = page.cards
-        assert card.context_label.text() == "Ahorro (100 %) · para marzo de 2027"
-        assert card.saved_label.text() == "US$ 500,00"
-        assert card.target_label.text() == "de US$ 2.000,00"
-        assert card.percent_label.text() == "25 %"
+        assert card.context_label.text() == "Ahorro (100\xa0%) · para marzo de 2027"
+        assert card.saved_label.text() == "US$\xa0500,00"
+        assert card.target_label.text() == "de US$\xa02.000,00"
+        assert card.percent_label.text() == "25\xa0%"
         assert card.pill.text() == "Atrasada"  # nothing saved since January
 
     def test_without_a_rate_it_offers_to_load_it(self, services, page, savings):
@@ -153,7 +153,7 @@ class TestPage:
         services.transactions.create(income_draft(services, savings.id, usd("500"), on=TODAY))
         event_bus.transactions_changed.emit()
 
-        assert page.cards[0].saved_label.text() == "US$ 1.000,00"
+        assert page.cards[0].saved_label.text() == "US$\xa01.000,00"
 
     def test_hidden_amounts(self, services, event_bus, page, savings):
         make_goal(services, savings)
@@ -161,8 +161,11 @@ class TestPage:
         event_bus.amounts_hidden_changed.emit(True)
 
         card = page.cards[0]
-        assert (card.saved_label.text(), card.target_label.text()) == ("US$ ••••", "de US$ ••••")
-        assert card.percent_label.text() == "25 %"
+        assert (card.saved_label.text(), card.target_label.text()) == (
+            "US$\xa0••••",
+            "de US$\xa0••••",
+        )
+        assert card.percent_label.text() == "25\xa0%"
 
     def test_archive_and_delete(self, monkeypatch, services, page, savings):
         goal = make_goal(services, savings)
@@ -213,9 +216,9 @@ class TestDialog:
         row.check.setChecked(True)
         row.percent_input.setText("50")
 
-        assert row.hint.text() == "aporta US$ 250,00 hoy"
+        assert row.hint.text() == "aporta US$\xa0250,00 hoy"
         assert dialog.summary_label.text() == (
-            "Para llegar a US$ 2.500,00 en marzo de 2027 hacen falta unos US$ 562,50 por mes."
+            "Para llegar a US$\xa02.500,00 en marzo de 2027 hacen falta unos US$\xa0562,50 por mes."
         )
 
     def test_says_how_much_of_an_account_is_free(self, qtbot, services, event_bus, savings):
@@ -224,7 +227,7 @@ class TestDialog:
         dialog = self.dialog(qtbot, services, event_bus)
 
         row = dialog.shares_input.row_for(savings.id)
-        assert row.hint.text() == "quedan 40 % libres"
+        assert row.hint.text() == "quedan 40\xa0% libres"
         assert row.percent_input.text() == "40"
 
     def test_a_ticked_account_offers_the_part_that_covers_the_target(
@@ -275,7 +278,7 @@ class TestDialog:
         dialog.save_button.click()
 
         assert dialog.field_error(dialog.shares_input) == (
-            "«Ahorro» ya tiene 60 % en «Viaje»: quedan 40 %."
+            "«Ahorro» ya tiene 60\xa0% en «Viaje»: quedan 40\xa0%."
         )
 
     def test_edits_keep_its_accounts(self, qtbot, services, event_bus, savings):
@@ -305,7 +308,7 @@ class TestDialog:
         services.exchange_rates.set_rate(TODAY, Decimal("1000"))
         dialog.target_input.line_edit.setText("2.000.000")
 
-        assert dialog.shares_input.row_for(savings.id).hint.text() == "aporta $ 500.000,00 hoy"
+        assert dialog.shares_input.row_for(savings.id).hint.text() == "aporta $\xa0500.000,00 hoy"
 
 
 class TestFromAnAccount:
@@ -372,11 +375,11 @@ class TestDetail:
         assert window.sidebar.nav_button(PageId.GOALS).isChecked()
 
     def test_figures_and_accounts(self, detail):
-        assert detail.saved_label.text() == "US$ 300,00"
-        assert detail.remaining_label.text() == "US$ 1.700,00"
+        assert detail.saved_label.text() == "US$\xa0300,00"
+        assert detail.remaining_label.text() == "US$\xa01.700,00"
         assert detail.target_note.text() == "para diciembre de 2030"
         [row] = detail.account_rows
-        assert row.counted_label.text() == "US$ 300,00"
+        assert row.counted_label.text() == "US$\xa0300,00"
 
     def test_the_chart_marks_the_target(self, detail):
         assert detail.chart.reference() == usd("2000").cents
@@ -399,8 +402,8 @@ class TestDetail:
     @pytest.mark.parametrize(
         ("change", "text"),
         [
-            (usd("50"), "+US$ 50,00 este mes"),
-            (usd("-150"), "-US$ 150,00 este mes"),
+            (usd("50"), "+US$\xa050,00 este mes"),
+            (usd("-150"), "-US$\xa0150,00 este mes"),
             (usd("0"), "Sin cambios este mes"),
         ],
     )
@@ -418,7 +421,7 @@ class TestAccountGoals:
         [link] = [
             b for b in account_page.goals_line.findChildren(goals_page.QPushButton) if b.isVisible()
         ]
-        assert link.text() == "Viaje (60 %)"
+        assert link.text() == "Viaje (60\xa0%)"
         link.click()
         assert window.current_page is window.detail(DetailId.GOAL)
         assert window.detail(DetailId.GOAL).goal.id == goal.id

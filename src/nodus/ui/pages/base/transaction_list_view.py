@@ -70,7 +70,12 @@ def totals_html(totals: FilteredTotals, theme: Theme) -> str:
         return ""
 
     def colored(money: Money) -> str:
-        return f'<span style="color:{theme.amount_color(money)}">{escape(signed(money))}</span>'
+        """In one piece: a word joiner keeps the sign with its amount, so the line wraps
+        between the figures and never after «+» or «-» (Qt ignores ``white-space`` on a
+        span)."""
+        text = signed(money)
+        text = f"{text[0]}\N{WORD JOINER}{text[1:]}"
+        return f'<span style="color:{theme.amount_color(money)}">{escape(text)}</span>'
 
     if not (totals.income.cents and totals.expenses.cents):
         return colored(totals.net)

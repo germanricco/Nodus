@@ -192,11 +192,11 @@ def test_each_card_shows_its_total_under_its_title(services, pesos, page):
 
     shown = [label for label in page.findChildren(QLabel) if label.isVisibleTo(page)]
     title = next(t for t in shown if t.objectName() == "CardTitle" and t.text() == "GASTOS")
-    total = next(v for v in shown if v.objectName() == "StatValue" and v.text() == "$ 400,00")
+    total = next(v for v in shown if v.objectName() == "StatValue" and v.text() == "$\xa0400,00")
     assert total.parentWidget() is title.parentWidget()
     assert total.geometry().left() == title.geometry().left()
     assert total.geometry().top() > title.geometry().bottom()
-    assert total.accessibleName() == "Total de gastos: $ 400,00"
+    assert total.accessibleName() == "Total de gastos: $\xa0400,00"
 
 
 class TestFoldingSubcategories:
@@ -252,7 +252,7 @@ class TestFoldingSubcategories:
         vivienda = row_named(page, "Vivienda")
         assert vivienda.fold_button.folded
         assert "Alquiler" not in [r.category.name for r in rows(page)]
-        assert vivienda.amount_label.text() == "$ 400,00"
+        assert vivienda.amount_label.text() == "$\xa0400,00"
 
     def test_a_search_shows_what_it_found_in_a_folded_category(self, services, page, housing):
         services.settings.set_folded_categories({housing})
@@ -398,8 +398,8 @@ class TestCategoryFigures:
         expense_names = [r.category.name for r in rows(page) if r.category.kind is EXPENSE]
         assert expense_names[:2] == ["Ocio", "Supermercado y comida"]
         ocio = row_named(page, "Ocio")
-        assert ocio.amount_label.text() == "$ 300,00"
-        assert ocio.percent_label.text() == "75 %"
+        assert ocio.amount_label.text() == "$\xa0300,00"
+        assert ocio.percent_label.text() == "75\xa0%"
         assert ocio.bar.fraction == pytest.approx(0.75)
         assert row_named(page, "Ropa").amount_label.text() == "Sin gastos"
         assert not row_named(page, "Ropa").bar.isVisibleTo(page)
@@ -409,13 +409,13 @@ class TestCategoryFigures:
         page.period_selector.set_period(Period.of_months(Month(2026, 10)))
 
         assert rows(page)[0].category.name == "Ropa"
-        assert rows(page)[0].amount_label.text() == "$ 999,00"
+        assert rows(page)[0].amount_label.text() == "$\xa0999,00"
 
     def test_hidden_amounts_show_only_the_currency(self, services, event_bus, page, november):
         services.settings.set_amounts_hidden(True)
         event_bus.amounts_hidden_changed.emit(True)
 
-        assert row_named(page, "Ocio").amount_label.text() == "$ ••••"
+        assert row_named(page, "Ocio").amount_label.text() == "$\xa0••••"
 
     def test_budgets_stay_in_presupuestos(self, services, page, november):
         ocio = category_id(services, "Ocio", EXPENSE)
@@ -445,6 +445,6 @@ class TestCategoryFigures:
         row = CategoryRow(CategoryFigures(ropa, ars("-45"), 2, -0.06), light_theme().theme)
         qtbot.addWidget(row)
 
-        assert row.amount_label.text() == "-$ 45,00"
+        assert row.amount_label.text() == "-$\xa045,00"
         assert row.bar.isHidden()
         assert row.percent_label.text() == ""

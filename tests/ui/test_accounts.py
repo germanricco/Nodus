@@ -129,18 +129,18 @@ class TestAccountsPage:
 
         assert [row.account.name for row in rows(page)] == ["Banco", "Ahorro"]  # as created
         card = page.net_worth_card
-        assert card.total_label.text() == "$ 600.000,00"
-        assert card.legends[Currency.ARS].amount.text() == "$ 100.000,00"
-        assert card.legends[Currency.USD].amount.text() == "US$ 500,00"
+        assert card.total_label.text() == "$\xa0600.000,00"
+        assert card.legends[Currency.ARS].amount.text() == "$\xa0100.000,00"
+        assert card.legends[Currency.USD].amount.text() == "US$\xa0500,00"
         assert [card.legends[c].share.text() for c in (Currency.ARS, Currency.USD)] == [
-            "17 %",
-            "83 %",
+            "17\xa0%",
+            "83\xa0%",
         ]
-        assert card.rate_label.text() == f"US$ 1 = $ 1.000,00 · {TODAY:%d/%m}"
+        assert card.rate_label.text() == f"US$\xa01 = $\xa01.000,00 · {TODAY:%d/%m}"
 
         card.currency_input.set_index(1)
 
-        assert card.total_label.text() == "US$ 600,00"
+        assert card.total_label.text() == "US$\xa0600,00"
         assert services.settings.net_worth_currency() is Currency.USD
 
     def test_shows_missing_rate_instead_of_inventing_totals(self, page, pesos, dollars):
@@ -148,8 +148,8 @@ class TestAccountsPage:
 
         card = page.net_worth_card
         assert card.missing_rate.isVisibleTo(page) and not card.total_label.isVisibleTo(page)
-        assert card.subtotal_labels[Currency.ARS].text() == "$ 100.000,00"
-        assert card.subtotal_labels[Currency.USD].text() == "US$ 500,00"
+        assert card.subtotal_labels[Currency.ARS].text() == "$\xa0100.000,00"
+        assert card.subtotal_labels[Currency.USD].text() == "US$\xa0500,00"
         assert card.rate_label.text() == "Sin cotización"
 
     def test_lists_a_euro_account_with_its_rate(self, services, page, pesos, dollars):
@@ -158,14 +158,17 @@ class TestAccountsPage:
         page.refresh()
 
         card = page.net_worth_card
-        assert card.subtotal_labels[Currency.EUR].text() == "€ 100,00"  # no euro rate yet
-        assert card.rate_label.text() == f"US$ 1 = $ 1.000,00 · {TODAY:%d/%m}    € sin cotización"
+        assert card.subtotal_labels[Currency.EUR].text() == "€\xa0100,00"  # no euro rate yet
+        assert (
+            card.rate_label.text()
+            == f"US$\xa01 = $\xa01.000,00 · {TODAY:%d/%m}    €\xa0sin cotización"
+        )
 
         services.exchange_rates.set_rate(TODAY, Decimal("1500"), Currency.EUR)
         page.refresh()
 
-        assert card.total_label.text() == "$ 750.000,00"
-        assert card.legends[Currency.EUR].amount.text() == "€ 100,00"
+        assert card.total_label.text() == "$\xa0750.000,00"
+        assert card.legends[Currency.EUR].amount.text() == "€\xa0100,00"
         assert not card.legends[Currency.CLP].isVisibleTo(page)
 
     def test_load_rate_leads_to_settings(self, qtbot, page, pesos, dollars):
@@ -281,7 +284,7 @@ class TestValueAdjustment:
 
         dialog.value_input.line_edit.setText("1.012.300")
 
-        assert dialog.difference_label.text() == "Ganancia: +$ 12.300,00"
+        assert dialog.difference_label.text() == "Ganancia: +$\xa012.300,00"
         with qtbot.waitSignal(event_bus.accounts_changed):
             dialog.save_button.click()
         assert services.accounts.balance(investment.id) == ars("1012300")
@@ -290,7 +293,7 @@ class TestValueAdjustment:
         services.accounts.adjust_value(investment.id, ars("1012300"), TODAY)
         event_bus.accounts_changed.emit()
 
-        assert "Inversión · ARS · Rendimiento +$ 12.300,00" in texts(page)
+        assert "Inversión · ARS · Rendimiento +$\xa012.300,00" in texts(page)
 
     def test_undo_removes_the_last_adjustment(self, qtbot, services, event_bus, investment):
         services.accounts.adjust_value(investment.id, ars("1012300"), TODAY)
@@ -429,7 +432,7 @@ class TestGroups:
         page.refresh()
 
         assert self.card_titles(page)[-3:] == ["BANCOS", "INVERSIONES", "SIN GRUPO"]
-        assert self.subtotals(page) == ["$ 100.000,00", "$ 0,00", "US$ 500,00"]
+        assert self.subtotals(page) == ["$\xa0100.000,00", "$\xa00,00", "US$\xa0500,00"]
         assert "Sin cuentas. Arrastra una aquí o usa «Mover a grupo…»." in texts(page)
 
     def test_a_mixed_group_is_approximate_and_hides_with_the_amounts(
@@ -441,11 +444,11 @@ class TestGroups:
             services.account_groups.move_account(account.id, todo.id)
 
         page.refresh()
-        assert self.subtotals(page) == ["≈ $ 600.000,00"]
+        assert self.subtotals(page) == ["≈ $\xa0600.000,00"]
 
         services.settings.set_amounts_hidden(True)
         page.refresh()
-        assert self.subtotals(page) == ["≈ $ ••••"]
+        assert self.subtotals(page) == ["≈ $\xa0••••"]
 
     def test_move_to_group_from_the_row(self, qtbot, monkeypatch, services, event_bus, page, pesos):
         bancos = services.account_groups.create("Bancos")

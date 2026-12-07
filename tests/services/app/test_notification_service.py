@@ -78,7 +78,7 @@ def test_one_charge_due_soon(services, pesos):
     notice = charges_notice(services)
 
     assert notice.title == "Netflix vence mañana"
-    assert notice.detail.startswith("$ 8.500,00")
+    assert notice.detail.startswith("$\xa08.500,00")
 
 
 def test_several_charges_with_overdue_ones(services, pesos):
@@ -148,7 +148,7 @@ def test_a_budget_passed_this_month(services, pesos):
     (notice,) = services.notifications.notices(TODAY)
     assert notice.kind is NoticeKind.BUDGET_OVER
     assert notice.title == "Supermercado y comida pasó su límite"
-    assert notice.detail == "Excedido en $ 250,00 este mes."
+    assert notice.detail == "Excedido en $\xa0250,00 este mes."
 
 
 def test_several_budgets_passed_in_one_notice(services, pesos):

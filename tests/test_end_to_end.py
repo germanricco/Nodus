@@ -100,7 +100,7 @@ def test_first_month_with_nodus(qtbot, qapp, tmp_path):
     assert (summary.income, summary.expenses) == (ars("900000"), ars("85000.50"))
     window.show_page(PageId.DASHBOARD)
     dashboard_texts = [label.text() for label in window.page(PageId.DASHBOARD).findChildren(QLabel)]
-    assert "$ 814.999,50" in dashboard_texts  # the month's savings
+    assert "$\xa0814.999,50" in dashboard_texts  # the month's savings
     window.close()
     database.close()
 
@@ -257,13 +257,13 @@ def test_a_goal_grows_with_its_account(journey):
     dialog.shares_input.row_for(ahorro.id).check.setChecked(True)
     journey.save(dialog)
     goals = journey.show(PageId.GOALS)
-    assert any("25 %" in text for text in journey.texts(goals)), journey.texts(goals)
+    assert any("25\xa0%" in text for text in journey.texts(goals)), journey.texts(goals)
 
     journey.earn(ahorro, "500", "Sueldo")
 
     (goal,) = journey.services.goals.list_goals()
     assert journey.services.goals.progress(goal, today).percent == 50
-    assert any("50 %" in text for text in journey.texts(goals)), journey.texts(goals)
+    assert any("50\xa0%" in text for text in journey.texts(goals)), journey.texts(goals)
     with journey.reopened() as again:
         assert again.goals.progress(again.goals.get(goal.id), today).saved == usd("1000")
 

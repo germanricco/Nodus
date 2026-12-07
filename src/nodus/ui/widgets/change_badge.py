@@ -16,7 +16,9 @@ def format_change(change: float, unit: str = "%") -> str:
     shows a change of a rate in percentage points."""
     arrow = "↗" if change > 0 else "↘" if change < 0 else "→"
     number = _percent_number(change)
-    return f"{arrow} " + (format_percent(number) if unit == "%" else f"{number} {unit}")
+    return f"{arrow} " + (
+        format_percent(number) if unit == "%" else f"{number}\N{NO-BREAK SPACE}{unit}"
+    )
 
 
 def format_signed_percent(change: float) -> str:

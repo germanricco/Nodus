@@ -2,6 +2,10 @@
 
 What each version brings, newest first. To update, click “Update” when Nodus tells you there's a new version: your data is kept. The versions before 1.10, when Nodus spoke only Spanish, are described in [CHANGELOG.md](CHANGELOG.md).
 
+## 1.12.4
+
+- Fix: an amount or a percentage no longer splits across two lines: in a narrow window, “-$772,689.15” moves whole to the next line instead of leaving “-$” alone at the end of one.
+
 ## 1.12.3 — 2026-12-07
 
 - Fix: when you edit a movement without changing its amount, the balance under the account shows once, instead of “Balance: X → X”.

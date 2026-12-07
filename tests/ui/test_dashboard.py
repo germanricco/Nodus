@@ -97,8 +97,8 @@ def test_a_transfer_between_currencies_shows_what_left(
     qtbot.waitUntil(lambda: bool(latest_rows(page)))  # rows come next pass
     (row,) = latest_rows(page)
     amount = row.cells()[AMOUNT]
-    assert row.model.index(row.row, AMOUNT).data() == "$ 243.100,00"
-    assert row.tooltip_at(amount.center()) == "$ 243.100,00 → US$ 200,00"
+    assert row.model.index(row.row, AMOUNT).data() == "$\xa0243.100,00"
+    assert row.tooltip_at(amount.center()) == "$\xa0243.100,00 → US$\xa0200,00"
 
 
 def latest_rows(page) -> list[CompactMovementRow]:
@@ -118,10 +118,10 @@ def test_shows_month_flow_and_latest_movements(qtbot, window, services, event_bu
 
     page = dashboard(window)
     # New rows are shown on the next pass of the event loop.
-    qtbot.waitUntil(lambda: {"$ 750,00", "$ 250,00"} <= set(visible_texts(page)))
+    qtbot.waitUntil(lambda: {"$\xa0750,00", "$\xa0250,00"} <= set(visible_texts(page)))
     texts = visible_texts(page)
-    assert "75 %" in texts
-    assert "$ 250,00" in texts  # the line of the only category
+    assert "75\xa0%" in texts
+    assert "$\xa0250,00" in texts  # the line of the only category
 
     def descriptions() -> list[str]:
         return [row.model.index(row.row, MOVEMENT).data() for row in latest_rows(page)]
@@ -142,7 +142,7 @@ def test_see_all_opens_transactions_on_the_same_period(qtbot, window, pesos):
 
 
 def test_percent_needs_positive_whole():
-    assert percent(ars("1"), ars("3")) == "33 %"
+    assert percent(ars("1"), ars("3")) == "33\xa0%"
     assert percent(ars("1"), ars("0")) == "—"
 
 
@@ -203,16 +203,16 @@ def test_categories_go_from_the_total_to_each_against_the_period_before(
     window.show_page(PageId.DASHBOARD)
     card = page.categories_card
 
-    assert card.total_label.text() == "$ 3.600,00"
+    assert card.total_label.text() == "$\xa03.600,00"
     assert [row.name for row in card.rows] == [*names[:6], "Resto"]
     first, rest = card.rows[0], card.rows[-1]
-    assert first.findChild(ChangeBadge).text() == "↗ 100 %"
+    assert first.findChild(ChangeBadge).text() == "↗ 100\xa0%"
     assert card.bars[first.link.item_id].fraction == pytest.approx(800 / 3600)
     # Each share also in figures, as Categorías shows it: 800 of 3600, and the rest 300.
-    assert "22 %" in [label.text() for label in first.findChildren(QLabel)]
-    assert "8 %" in [label.text() for label in rest.findChildren(QLabel)]
+    assert "22\xa0%" in [label.text() for label in first.findChildren(QLabel)]
+    assert "8\xa0%" in [label.text() for label in rest.findChildren(QLabel)]
     assert rest.link is None
-    assert "$ 300,00" in [label.text() for label in rest.findChildren(QLabel)]  # 200 + 100
+    assert "$\xa0300,00" in [label.text() for label in rest.findChildren(QLabel)]  # 200 + 100
 
 
 def test_new_transaction_updates_the_same_cards(qtbot, window, services, event_bus, pesos):
@@ -228,7 +228,7 @@ def test_new_transaction_updates_the_same_cards(qtbot, window, services, event_b
     assert page.net_worth_card.chart is chart
     assert chart.points()[-1].value == ars("70000").cents
     assert page.flow_card.expenses_label.money() == ars("-30000")
-    assert page.categories_card.total_label.text() == "$ 30.000,00"
+    assert page.categories_card.total_label.text() == "$\xa030.000,00"
 
 
 def test_hidden_dashboard_waits_until_shown(qtbot, window, services, event_bus, pesos, monkeypatch):
@@ -252,7 +252,7 @@ def test_net_worth_currency_switch_redraws_the_trend(qtbot, window, services, pe
 
     card.currency_input.set_index(1)
 
-    assert card.total_label.text() == "US$ 600,00"
+    assert card.total_label.text() == "US$\xa0600,00"
     assert card.chart.points()[-1].value == ars("600").cents  # cents of US$ 600
 
 
@@ -283,7 +283,7 @@ def test_upcoming_payments_appear_with_active_charges(
     assert page.upcoming_card.isVisibleTo(page)
     (row,) = page.upcoming_card.rows
     assert row.charge.name == "Netflix"
-    assert page.upcoming_card.monthly_label.text() == "~$ 8.500,00/mes"
+    assert page.upcoming_card.monthly_label.text() == "~$\xa08.500,00/mes"
 
     opened = []
     monkeypatch.setattr(
@@ -533,5 +533,5 @@ def test_hiding_the_amounts_moves_nothing_on_the_net_worth(qtbot, window, servic
     QApplication.processEvents()
 
     assert legend.text().endswith("••••")
-    assert legend.sizeHint().width() >= legend.fontMetrics().horizontalAdvance("$ 1.715.086,85")
+    assert legend.sizeHint().width() >= legend.fontMetrics().horizontalAdvance("$\xa01.715.086,85")
     assert card.chart.height() == shown

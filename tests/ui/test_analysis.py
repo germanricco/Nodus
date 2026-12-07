@@ -101,7 +101,7 @@ def test_expenses_trend_with_totals_and_breakdown(filled):
     view = trends_view(filled)
 
     assert view.total_label.money() == ars("400")
-    assert view.average_label.text() == "$ 133,33"
+    assert view.average_label.text() == "$\xa0133,33"
     assert [bar.label for bar in view.chart.bars()] == ["Sep", "Oct", "Nov"]
     assert row_texts(view.categories_card) == ["Supermercado y comida", "Servicios"]
     assert row_texts(view.payees_card) == ["Coto", NO_PAYEE_LABEL]
@@ -183,16 +183,16 @@ def test_cash_flow_totals_and_months(filled):
     assert view.income_label.money() == ars("1000")
     assert view.expenses_label.money() == -ars("400")
     assert view.savings_label.money() == ars("600")
-    assert view.rate_label.text() == "60 %"
+    assert view.rate_label.text() == "60\xa0%"
     assert view.rate_badge.text() == "Período anterior: sin datos"
     assert [group.label for group in view.chart.groups()] == ["Sep", "Oct", "Nov"]
     assert view.model.rowCount() == 3
     assert table_row(view, 0) == [
         format_month(Month(2026, 9)),
-        "$ 1.000,00",
-        "$ 300,00",
-        "$ 700,00",
-        "70 %",
+        "$\xa01.000,00",
+        "$\xa0300,00",
+        "$\xa0700,00",
+        "70\xa0%",
     ]
     assert table_row(view, 2)[4] == "—"  # no income in November
 
@@ -202,9 +202,9 @@ def test_cash_flow_compares_the_savings_rate_in_points(services, pesos, filled):
     services.transactions.create(expense_draft(services, pesos.id, ars("500"), date(2026, 8, 2)))
     view = cash_flow_view(filled)
 
-    assert view.rate_badge.text() == "↗ 10 pp"  # 50 % in Jun-Aug, 60 % in Sep-Nov
-    assert view.income_badge.text() == "→ 0 %"
-    assert view.expenses_badge.text() == "↘ 20 %"
+    assert view.rate_badge.text() == "↗ 10\xa0pp"  # 50 % in Jun-Aug, 60 % in Sep-Nov
+    assert view.income_badge.text() == "→ 0\xa0%"
+    assert view.expenses_badge.text() == "↘ 20\xa0%"
 
 
 def test_cash_flow_month_opens_its_transactions(qtbot, filled):
@@ -281,8 +281,8 @@ def test_net_worth_month_ends_with_their_change(filled):
     assert view.model.rowCount() == 3  # September, October and November so far
     september, october = table_row(view, 0), table_row(view, 1)
     assert september[0] == format_month(Month(2026, 9))
-    assert september[4] == "+$ 700,00"  # from the end of August
-    assert october[4] == "-$ 100,00"
+    assert september[4] == "+$\xa0700,00"  # from the end of August
+    assert october[4] == "-$\xa0100,00"
 
 
 def test_net_worth_table_follows_the_currency(services, dollars, filled):
@@ -303,7 +303,7 @@ def test_net_worth_table_has_a_column_per_currency_held(services, dollars, movem
     headers = [view.model.headerData(c, Qt.Orientation.Horizontal) for c in range(6)]
 
     assert headers == ["Mes", "En pesos", "En dólares", "En euros", "Total en $", "Variación"]
-    assert table_row(view, 0)[3] == "€ 100,00"
+    assert table_row(view, 0)[3] == "€\xa0100,00"
 
 
 def test_net_worth_asks_for_a_rate_in_settings(qtbot, page):
@@ -333,12 +333,12 @@ def test_net_worth_change_says_how_much_comes_from_the_rate(services, filled):
     assert caption.text() == "vs. inicio del período"  # all in pesos, the rate is not used
     view.card.currency_input.set_index(1)
 
-    assert caption.text() == "vs. inicio del período · -20 % por la cotización"
+    assert caption.text() == "vs. inicio del período · -20\xa0% por la cotización"
     assert caption.toolTip().splitlines() == [
-        "US$ 1 = $ 1.000,00 → $ 1.250,00",
+        "US$\xa01 = $\xa01.000,00 → $\xa01.250,00",
         "El resto de la variación es por tus movimientos.",
     ]
     october = view.model.index(1, view.model.change_column)
     september = view.model.index(0, view.model.change_column)
-    assert view.model.data(october, Qt.ItemDataRole.ToolTipRole) == "-20 % por la cotización"
+    assert view.model.data(october, Qt.ItemDataRole.ToolTipRole) == "-20\xa0% por la cotización"
     assert view.model.data(september, Qt.ItemDataRole.ToolTipRole) is None  # same rate

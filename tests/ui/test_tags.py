@@ -6,10 +6,11 @@ import pytest
 from factories import ars, expense_draft, in_view, income_draft
 from menus import run_action
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QTextDocumentFragment
+from PySide6.QtGui import QTextDocument, QTextDocumentFragment
 
 from nodus.models.period import Month, Period
 from nodus.models.transaction_filter import TransactionFilter
+from nodus.services.reports.dashboard_service import FilteredTotals
 from nodus.ui.dialogs import confirm as confirm_dialog
 from nodus.ui.dialogs.category_dialog import CategoryDialog
 from nodus.ui.dialogs.tag_dialogs import MergeTagDialog, TagDialog
@@ -71,7 +72,7 @@ def test_lists_most_used_first_with_totals(page, populated):
 
     assert column(page, NAME) == ["Viaje", "Trabajo", "Mudanza"]
     assert column(page, COUNT) == ["2", "1", "0"]
-    assert column(page, TOTAL) == ["-$ 500,00", "$ 1.000,00", "—"]
+    assert column(page, TOTAL) == ["-$\xa0500,00", "$\xa01.000,00", "—"]
 
 
 def test_a_tag_used_only_in_other_periods_says_so(page, populated):
@@ -190,7 +191,7 @@ class TestTransactionsList:
         assert transactions.tag_filter.current_id() == services.tags.find("Viaje").id
         model = transactions.model
         amounts = [model.index(row, AMOUNT).data() for row in range(model.rowCount())]
-        assert amounts == ["-$ 200,00", "-$ 300,00"]
+        assert amounts == ["-$\xa0200,00", "-$\xa0300,00"]
         assert model.index(0, CATEGORY).data(SECOND_LINE_ROLE) == "Viaje"
         # All spending: one figure, after what the list is.
         period = transactions.period_selector.period().label()
@@ -205,13 +206,37 @@ class TestTransactionsList:
 
 
 def plain(html: str) -> str:
-    return QTextDocumentFragment.fromHtml(html).toPlainText()
+    """The text as people read it, without the invisible word joiners that keep a sign
+    with its amount."""
+    return QTextDocumentFragment.fromHtml(html).toPlainText().replace("\N{WORD JOINER}", "")
 
 
 def test_summary_without_income_or_expenses_only_counts(services):
     totals = services.dashboard.totals(TransactionFilter())
 
     assert plain(summary_html("", 2, totals, LIGHT)) == "2 movimientos"
+
+
+def test_a_wrapped_summary_never_splits_an_amount(qtbot, services):
+    """In a narrow list the summary wraps, but between the figures: «Salió -» never ends
+    a line with «$ 772.689,15» on the next."""
+    totals = FilteredTotals(income=ars("1730000"), expenses=ars("772689.15"), unconverted=0)
+    document = QTextDocument()
+    document.setHtml(summary_html("Noviembre 2026", 15, totals, LIGHT))
+    amounts = ("+$\xa01.730.000,00", "-$\xa0772.689,15", "+$\xa0957.310,85")
+    for width in range(120, 700, 10):
+        document.setTextWidth(width)
+        document.documentLayout().blockBoundingRect(document.firstBlock())  # lays it out
+        layout = document.firstBlock().layout()
+        text = document.firstBlock().text()
+        lines = [
+            text[line.textStart() : line.textStart() + line.textLength()].replace(
+                "\N{WORD JOINER}", ""
+            )
+            for line in (layout.lineAt(i) for i in range(layout.lineCount()))
+        ]
+        for amount in amounts:
+            assert any(amount in line for line in lines), (width, lines)
 
 
 def test_a_custom_color_saved_on_a_tag_is_offered_to_categories(qtbot, services, event_bus):
