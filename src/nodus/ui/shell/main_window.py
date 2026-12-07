@@ -3,13 +3,11 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import date
 from functools import partial
 
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QKeySequence, QResizeEvent, QShortcut, QShowEvent
 from PySide6.QtWidgets import (
-    QDialog,
     QHBoxLayout,
     QMainWindow,
     QPushButton,
@@ -45,7 +43,7 @@ from nodus.ui.shell.command_palette import (
 from nodus.ui.shell.help_dock import HelpDock
 from nodus.ui.shell.help_panel import HelpPanel
 from nodus.ui.shell.navigator import Navigator
-from nodus.ui.shell.notices import NOTICES
+from nodus.ui.shell.notification_center import NotificationCenter
 from nodus.ui.shell.notification_panel import NotificationPanel
 from nodus.ui.shell.sidebar import Sidebar
 from nodus.ui.shell.top_bar import TopBar
@@ -89,10 +87,13 @@ class MainWindow(QMainWindow):
         self.theme_manager = theme_manager
         self.sidebar = Sidebar(services, event_bus, theme_manager)
         self.top_bar = TopBar(theme_manager)
-        self.notification_panel = NotificationPanel(self)
-        self.notification_panel.action_requested.connect(self._act_on_notice)
-        self.notification_panel.dismiss_requested.connect(self._dismiss_notice)
-        self.notification_panel.news_requested.connect(self._show_release_news)
+        top_bar = self.top_bar
+        self._notification_center = NotificationCenter(
+            self,
+            lambda count: top_bar.set_notification_count(count),
+            top_bar.notifications_button,
+            self,
+        )
         # What a page asks of the window rather than to see another page.
         requests: dict[str, Callable[..., object]] = {
             "new_transaction_requested": self.open_new_transaction,
@@ -294,22 +295,21 @@ class MainWindow(QMainWindow):
             self.refresh_notifications()
         self.update_checked.emit(check)
 
-    # Notifications
+    # Notifications (``NotificationCenter``), and what notices use of the window
+    # (``NoticeHost``)
 
     @property
-    def _release(self) -> Release | None:
-        return self._services.notifications.release
+    def notification_panel(self) -> NotificationPanel:
+        return self._notification_center.panel
 
     def notices(self) -> list[Notice]:
-        return self._services.notifications.notices(date.today())
+        return self._notification_center.notices()
 
     def refresh_notifications(self) -> None:
-        """Updates the count on the bell, which counts only what the user has not opened
-        yet, and the panel if it is open."""
-        notices = self.notices()
-        self.top_bar.set_notification_count(sum(1 for notice in notices if not notice.seen))
-        if self.notification_panel.isVisible():
-            self.notification_panel.set_notices(notices)
+        self._notification_center.refresh()
+
+    def open_notifications(self) -> None:
+        self._notification_center.open()
 
     def toggle_amounts_hidden(self) -> None:
         """Hides balances and the net worth, or shows them again; the choice is saved."""
@@ -317,10 +317,6 @@ class MainWindow(QMainWindow):
         self._services.settings.set_amounts_hidden(hidden)
         self.top_bar.set_amounts_hidden(hidden)
         self._event_bus.amounts_hidden_changed.emit(hidden)
-
-    def open_notifications(self) -> None:
-        self.notification_panel.set_notices(self.notices())
-        self.notification_panel.open_below(self.top_bar.notifications_button)
 
     @property
     def services(self) -> Services:
@@ -333,32 +329,11 @@ class MainWindow(QMainWindow):
     @property
     def release(self) -> Release | None:
         """The newer version found, if any."""
-        return self._release
-
-    def _act_on_notice(self, notice: Notice) -> None:
-        """Opening a notice marks it seen and leads where its problem shows (``NOTICES``);
-        the bell is refreshed once, after both."""
-        self._services.notifications.mark_seen(notice)
-        NOTICES[notice.kind].open(self, notice)
-        self.refresh_notifications()
-
-    def _show_release_news(self, _notice: Notice) -> None:
-        if self._release is None:
-            return
-        dialog = NewsDialog.for_release(self._release, parent=self)
-        if dialog.exec() == QDialog.DialogCode.Accepted:
-            self.start_update(self._release)
+        return self._services.notifications.release
 
     def start_update(self, release: Release) -> None:
         """Installs ``release`` (``update_checker.start_update``)."""
         start_update(release, self._services.updates, self)
-
-    def _dismiss_notice(self, notice: Notice) -> None:
-        """Puts the notice away as its kind does; a kind that cannot be is left alone."""
-        dismiss = NOTICES[notice.kind].dismiss
-        if dismiss is not None:
-            dismiss(self, notice)
-            self.refresh_notifications()
 
     # Navigation (``Navigator``)
 

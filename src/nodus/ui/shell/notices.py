@@ -6,19 +6,45 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import date
-from typing import TYPE_CHECKING
+from typing import Protocol
+
+from PySide6.QtWidgets import QWidget
 
 from nodus.i18n import N_
 from nodus.models.period import Month
 from nodus.services.app.notification_service import Notice, NoticeKind
+from nodus.services.container import Services
+from nodus.services.external.update_service import Release
 from nodus.ui.dialogs.external_backup import save_copy_outside
+from nodus.ui.event_bus import EventBus
 from nodus.ui.navigation import DetailId, PageId
 
-if TYPE_CHECKING:
-    from nodus.ui.shell.main_window import MainWindow
 
-NoticeAction = Callable[["MainWindow", Notice], None]
+class NoticeHost(Protocol):
+    """What a notice may use of the window: where to lead, the services and the bus,
+    the version found and installing it, and the window itself, to open a dialog over."""
+
+    @property
+    def services(self) -> Services: ...
+
+    @property
+    def event_bus(self) -> EventBus: ...
+
+    @property
+    def release(self) -> Release | None: ...
+
+    def window(self) -> QWidget: ...
+
+    def show_page(self, page_id: PageId) -> None: ...
+
+    def show_detail(self, detail_id: DetailId, item_id: int) -> None: ...
+
+    def show_budgets(self, month: Month) -> None: ...
+
+    def start_update(self, release: Release) -> None: ...
+
+
+NoticeAction = Callable[[NoticeHost, Notice], None]
 
 
 @dataclass(frozen=True)
@@ -33,44 +59,44 @@ class NoticeBehavior:
     dismiss: NoticeAction | None = None
 
 
-def _update(window: MainWindow, _notice: Notice) -> None:
+def _update(window: NoticeHost, _notice: Notice) -> None:
     if window.release is not None:
         window.start_update(window.release)
 
 
-def _forget_release(window: MainWindow, _notice: Notice) -> None:
+def _forget_release(window: NoticeHost, _notice: Notice) -> None:
     window.services.notifications.dismiss_release()
 
 
-def _settings(window: MainWindow, _notice: Notice) -> None:
+def _settings(window: NoticeHost, _notice: Notice) -> None:
     window.show_page(PageId.SETTINGS)
 
 
-def _save_copy(window: MainWindow, _notice: Notice) -> None:
-    save_copy_outside(window, window.services, window.event_bus)
+def _save_copy(window: NoticeHost, _notice: Notice) -> None:
+    save_copy_outside(window.window(), window.services, window.event_bus)
 
 
-def _put_off_copy(window: MainWindow, _notice: Notice) -> None:
-    window.services.backups.put_off_reminder(date.today())
+def _put_off_copy(window: NoticeHost, _notice: Notice) -> None:
+    window.services.backups.put_off_reminder(window.services.clock.today())
 
 
-def _charges(window: MainWindow, _notice: Notice) -> None:
+def _charges(window: NoticeHost, _notice: Notice) -> None:
     # Opening it is «Ya lo vi» for its charges, which their rows show.
     window.event_bus.recurring_changed.emit()
     window.show_page(PageId.RECURRING)
 
 
-def _budgets(window: MainWindow, _notice: Notice) -> None:
-    window.show_budgets(Month.of(date.today()))
+def _budgets(window: NoticeHost, _notice: Notice) -> None:
+    window.show_budgets(Month.of(window.services.clock.today()))
 
 
-def _goal(window: MainWindow, notice: Notice) -> None:
+def _goal(window: NoticeHost, notice: Notice) -> None:
     if notice.item_id is not None:
         window.services.goals.mark_seen(notice.item_id)
         window.show_detail(DetailId.GOAL, notice.item_id)
 
 
-def _forget_goal(window: MainWindow, notice: Notice) -> None:
+def _forget_goal(window: NoticeHost, notice: Notice) -> None:
     if notice.item_id is not None:
         window.services.goals.mark_seen(notice.item_id)
 
