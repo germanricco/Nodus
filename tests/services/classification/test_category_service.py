@@ -1,3 +1,5 @@
+from datetime import datetime
+
 import pytest
 from factories import ars, category_id, charge_draft, expense_draft, services_for, table_rows
 
@@ -325,7 +327,7 @@ class TestSeveral:
             services.transactions.create(
                 expense_draft(services, pesos.id, ars("10"), category_id=category)
             )
-        copies = []
+        copies: list[datetime] = []
         monkeypatch.setattr(services.backups, "create_before_delete", copies.append)
         assert services.categories.transactions_in([vivienda, alquiler.id, ocio]) == 2
 

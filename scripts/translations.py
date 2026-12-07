@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import html
+import io
 import re
 import sys
 from collections.abc import Iterable
@@ -58,7 +59,8 @@ def extracted() -> Catalog:
     for filename, _lineno, message, comments, context in found:
         template.add(
             message,
-            locations=[(f"nodus/{filename}", None)],
+            # No line numbers: the catalog changes only when a text does.
+            locations=[(f"nodus/{filename}", None)],  # type: ignore[list-item]
             auto_comments=comments,
             context=context,
         )
@@ -113,7 +115,7 @@ def placeholders(text: str) -> set[str]:
 
 
 def translations_of(message: Message) -> Iterable[str]:
-    return message.string if isinstance(message.string, (list, tuple)) else [message.string]
+    return message.string if isinstance(message.string, (list, tuple)) else [message.string or ""]
 
 
 def problems(catalog: Catalog, template: Catalog) -> list[str]:
@@ -201,7 +203,8 @@ def review(language: str, shots: Path | None) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    sys.stdout.reconfigure(encoding="utf-8")  # the texts have accents; Windows' console not
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(encoding="utf-8")  # the texts have accents; Windows' console not
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("command", choices=["extract", "compile", "check", "review"])
     parser.add_argument("--out", type=Path, default=Path("screenshots/traduccion.html"))

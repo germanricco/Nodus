@@ -4,9 +4,12 @@ Besides what each screen should show, these tests try what a hurried user would 
 switch the amount back and forth, change the kind of movement, double-click a row.
 """
 
+from collections.abc import Callable
 from datetime import date
+from typing import cast
 
 import pytest
+from boxes import saying_yes
 from factories import (
     TODAY,
     ars,
@@ -18,9 +21,9 @@ from factories import (
 )
 from menus import double_click_row, main_action, run_action, texts
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QWidget
+from PySide6.QtWidgets import QFormLayout, QWidget
 
-from nodus.models.installment_plan import InstallmentPlan
+from nodus.models.installment_plan import Installment, InstallmentPlan
 from nodus.models.period import Month, Period
 from nodus.models.transaction import TransactionType
 from nodus.models.transaction_filter import TransactionFilter
@@ -98,7 +101,10 @@ class TestDialog:
 
     def test_how_it_is_paid_comes_before_how_much(self, qtbot, services, event_bus, pesos):
         dialog = transaction_dialog(qtbot, services, event_bus)
-        row = dialog.form.getWidgetPosition
+        # Qt gives the row and the role; the stubs only say it is an object.
+        row = cast(
+            Callable[[QWidget], tuple[int, QFormLayout.ItemRole]], dialog.form.getWidgetPosition
+        )
 
         assert row(dialog.account_input)[0] < row(dialog.installment_fields)[0]
         assert row(dialog.installment_fields)[0] < row(dialog.amount_row)[0]
@@ -223,7 +229,9 @@ class TestDialog:
         assert not hint_shown(dialog)
         qtbot.keyClicks(fields.other_input, "10")
 
-        assert hint_shown(dialog).startswith("10 cuotas de $\xa07.500,00 · ")
+        hint = hint_shown(dialog)
+        assert hint is not None
+        assert hint.startswith("10 cuotas de $\xa07.500,00 · ")
         dialog.category_input.setCurrentIndex(0)
         save(qtbot, dialog)
         assert len(all_transactions(services)) == 10
@@ -507,10 +515,8 @@ class TestTransactionsList:
     def test_the_warning_names_the_purchase_and_its_installments(
         self, monkeypatch, services, database, heladera, page
     ):
-        warnings = []
-        monkeypatch.setattr(
-            confirm_dialog, "confirm", lambda _p, _t, text: warnings.append(text) or True
-        )
+        warnings: list[str] = []
+        monkeypatch.setattr(confirm_dialog, "confirm", saying_yes(warnings))
 
         run_action(page.list_view.row_actions(row_of(page, "4/6")), "Eliminar compra")
 
@@ -523,10 +529,8 @@ class TestTransactionsList:
     ):
         services.transactions.create(expense_draft(services, pesos.id, ars("10"), TODAY))
         page.refresh()
-        warnings = []
-        monkeypatch.setattr(
-            confirm_dialog, "confirm", lambda _p, _t, text: warnings.append(text) or True
-        )
+        warnings: list[str] = []
+        monkeypatch.setattr(confirm_dialog, "confirm", saying_yes(warnings))
         items = [page.model.item(row_of(page, "2/6")), page.model.item(row_of(page, "3/6"))]
         plain = page.model.item(
             next(i for i, d in enumerate(column(page, MOVEMENT)) if "/" not in d)
@@ -549,7 +553,8 @@ class TestDashboard:
         card.show_period(Period.of_months(month, month.shifted(6)))
 
         rows = card.rows()
-        assert [row.item.transaction.installment.number for row in rows] == [1]
+        installments = [cast(Installment, row.item.transaction.installment) for row in rows]
+        assert [installment.number for installment in installments] == [1]
 
 
 @pytest.fixture

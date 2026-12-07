@@ -316,11 +316,14 @@ class TestCopyOutside:
 
     def test_offers_the_folder_of_the_last_time(self, monkeypatch, tmp_path, services, page):
         services.backups.export_to(tmp_path, date(2026, 10, 31))
-        asked = []
+        asked: list[tuple] = []
+
+        def get_existing_directory(*a):
+            asked.append(a)
+            return ""
+
         monkeypatch.setattr(
-            external_backup.QFileDialog,
-            "getExistingDirectory",
-            lambda *a: asked.append(a) or "",
+            external_backup.QFileDialog, "getExistingDirectory", get_existing_directory
         )
         monkeypatch.setattr(external_backup.QMessageBox, "exec", lambda _box: 0)
         monkeypatch.setattr(

@@ -2,6 +2,7 @@
 
 from datetime import date
 from decimal import Decimal
+from typing import cast
 
 import pytest
 from factories import ars, category_id, eur, expense_draft, income_draft
@@ -22,6 +23,7 @@ from nodus.ui.pages.analysis.net_worth_view import NetWorthView
 from nodus.ui.pages.analysis.trends_view import NO_PAYEE_LABEL, TrendsView
 from nodus.ui.text.labels import NO_RATE_TEXT
 from nodus.ui.widgets.tables.category_line import CategoryLine
+from nodus.ui.widgets.tables.table import _LinkRows
 
 EXPENSE = TransactionType.EXPENSE
 SEP_NOV = Period.of_months(Month(2026, 9), Month(2026, 11))
@@ -236,7 +238,7 @@ def test_cash_flow_rows_light_up_under_the_mouse(qtbot, filled):
     )
     QApplication.sendEvent(view.table.viewport(), move)
 
-    assert view.table.itemDelegate().hovered_row == 1
+    assert cast(_LinkRows, view.table.itemDelegate()).hovered_row == 1
 
 
 def test_cash_flow_table_leaves_out_months_of_zeros():
@@ -277,6 +279,7 @@ def test_cash_flow_empty_period(page):
 def test_net_worth_month_ends_with_their_change(filled):
     view = net_worth_view(filled)
 
+    assert view.card.chart is not None
     assert not view.card.chart.isHidden()
     assert view.model.rowCount() == 3  # September, October and November so far
     september, october = table_row(view, 0), table_row(view, 1)

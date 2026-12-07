@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from typing import cast
 
 from factories import category_id, light_theme, services_for
 from PySide6.QtCore import QCoreApplication, QEvent
@@ -27,6 +28,7 @@ from nodus.ui.dialogs.transaction_dialog import EXPENSE_MODE, INCOME_MODE, Trans
 from nodus.ui.event_bus import EventBus
 from nodus.ui.navigation import PageId
 from nodus.ui.pages.base.page import Page
+from nodus.ui.pages.transactions_page import TransactionsPage
 from nodus.ui.shell.main_window import MainWindow
 
 NEW_GROUP = "Nuevo grupo…"
@@ -112,8 +114,8 @@ class Journey:
 
     def column(self, page: Page, index: int) -> list[str]:
         """The texts of a column of the movements list of ``page``."""
-        model = page.model
-        return [model.data(model.index(row, index)) for row in range(model.rowCount())]
+        model = cast(TransactionsPage, page).model
+        return [cast(str, model.data(model.index(row, index))) for row in range(model.rowCount())]
 
     def toasts(self) -> list[str]:
         return [toast.text for toast in self.window.toasts.toasts]

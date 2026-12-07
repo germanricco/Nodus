@@ -82,7 +82,7 @@ def test_many_rows_show_a_few_and_say_how_many_more(services, database, qtbot):
 
 
 def test_send_report_opens_the_form_with_the_rules_only(monkeypatch, services, database, qtbot):
-    urls = []
+    urls: list[str] = []
     monkeypatch.setattr(data_check_dialog, "open_url", urls.append)
     break_a_payee(services, database)
     dialog = DataCheckDialog(services.data_check.run())

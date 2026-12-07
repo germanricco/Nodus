@@ -9,9 +9,9 @@ from nodus.ui.dialogs.tag_dialogs import TagDialog
 
 
 @pytest.fixture
-def answer(monkeypatch) -> list[tuple]:
+def answer(monkeypatch) -> list:
     """Answers the question with what the test puts first in the list."""
-    calls: list[tuple] = [False]
+    calls: list = [False]  # the answer, then each question asked
 
     def reply(_parent, title, text, action, cancel_text) -> bool:
         calls.append((title, action, cancel_text))

@@ -2,6 +2,7 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
+from boxes import saying_yes
 from factories import TODAY, ars, expense_draft, in_view, income_draft, usd
 from menus import run_action, texts
 from PySide6.QtCore import Qt
@@ -13,7 +14,7 @@ from nodus.models.period import Month
 from nodus.services.app.notification_service import NoticeKind
 from nodus.services.planning.goal_service import GoalDraft
 from nodus.ui.dialogs import confirm as confirm_dialog
-from nodus.ui.dialogs.goal_dialog import GoalDialog
+from nodus.ui.dialogs.goal_dialog import GoalDialog, ShareRow
 from nodus.ui.navigation import DetailId, PageId
 from nodus.ui.pages import accounts_page, goals_page
 from nodus.ui.pages.accounts_page import AccountsPage
@@ -34,6 +35,13 @@ def page(qtbot, services, event_bus, theme_manager) -> GoalsPage:
 def make_goal(services, account, percent=100, target="2000", on=date(2027, 3, 31), name="Viaje"):
     draft = GoalDraft(name, usd(target), on, (GoalShare(account.id, percent),))
     return services.goals.create(draft, TODAY)
+
+
+def share_row(dialog: GoalDialog, account_id: int) -> ShareRow:
+    """The row of ``account_id`` in the dialog's shares, which the test knows is there."""
+    row = dialog.shares_input.row_for(account_id)
+    assert row is not None
+    return row
 
 
 def progress(state, eta=None, needed="295", remaining="1180"):
@@ -173,10 +181,8 @@ class TestPage:
         page.toggle_archived(page.cards[0].goal)
         assert services.goals.get(goal.id).is_archived
 
-        texts = []
-        monkeypatch.setattr(
-            confirm_dialog, "confirm", lambda _p, _t, text: texts.append(text) or True
-        )
+        texts: list[str] = []
+        monkeypatch.setattr(confirm_dialog, "confirm", saying_yes(texts))
         page.delete(services.goals.get(goal.id))
 
         assert services.goals.list_goals() == []
@@ -195,7 +201,7 @@ class TestDialog:
         dialog.name_input.setText("Viaje")
         dialog.currency_input.setCurrentIndex(dialog.currency_input.findData(Currency.USD))
         dialog.target_input.line_edit.setText("2.000")
-        dialog.shares_input.row_for(savings.id).check.setChecked(True)
+        share_row(dialog, savings.id).check.setChecked(True)
 
         with qtbot.waitSignal(event_bus.goals_changed):
             qtbot.mouseClick(dialog.save_button, Qt.MouseButton.LeftButton)
@@ -212,7 +218,7 @@ class TestDialog:
         dialog.target_input.line_edit.setText("2500")
         dialog.dated_input.setChecked(True)
         dialog.date_input.set_day(date(2027, 3, 31))
-        row = dialog.shares_input.row_for(savings.id)
+        row = share_row(dialog, savings.id)
         row.check.setChecked(True)
         row.percent_input.setText("50")
 
@@ -226,7 +232,7 @@ class TestDialog:
 
         dialog = self.dialog(qtbot, services, event_bus)
 
-        row = dialog.shares_input.row_for(savings.id)
+        row = share_row(dialog, savings.id)
         assert row.hint.text() == "quedan 40\xa0% libres"
         assert row.percent_input.text() == "40"
 
@@ -237,7 +243,7 @@ class TestDialog:
         dialog.currency_input.setCurrentIndex(dialog.currency_input.findData(Currency.USD))
         balance = services.accounts.balance(savings.id)
         dialog.target_input.line_edit.setText(str(balance.cents // 400))  # a quarter
-        row = dialog.shares_input.row_for(savings.id)
+        row = share_row(dialog, savings.id)
 
         row.check.setChecked(True)
 
@@ -250,7 +256,7 @@ class TestDialog:
         dialog = self.dialog(qtbot, services, event_bus, account=savings)
         dialog.currency_input.setCurrentIndex(dialog.currency_input.findData(Currency.USD))
         balance = services.accounts.balance(savings.id)
-        row = dialog.shares_input.row_for(savings.id)
+        row = share_row(dialog, savings.id)
         assert row.percent_input.text() == "100"  # no target yet
 
         dialog.target_input.line_edit.setText(str(balance.cents // 200))  # a half
@@ -271,7 +277,7 @@ class TestDialog:
         dialog = self.dialog(qtbot, services, event_bus)
         dialog.name_input.setText("Auto")
         dialog.target_input.line_edit.setText("100")
-        row = dialog.shares_input.row_for(savings.id)
+        row = share_row(dialog, savings.id)
         row.check.setChecked(True)
         row.percent_input.setText("50")
 
@@ -308,7 +314,7 @@ class TestDialog:
         services.exchange_rates.set_rate(TODAY, Decimal("1000"))
         dialog.target_input.line_edit.setText("2.000.000")
 
-        assert dialog.shares_input.row_for(savings.id).hint.text() == "aporta $\xa0500.000,00 hoy"
+        assert share_row(dialog, savings.id).hint.text() == "aporta $\xa0500.000,00 hoy"
 
 
 class TestFromAnAccount:

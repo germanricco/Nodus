@@ -2,6 +2,7 @@
 typed, and the calendar takes its measures from the design scale (``Popup``)."""
 
 from datetime import date
+from typing import cast
 
 from factories import transaction_dialog
 from menus import click_at
@@ -18,7 +19,7 @@ MARCH_15 = date(2027, 3, 15)  # not the day the tests run on
 
 def open_calendar(qtbot, field: DateInput) -> Calendar:
     click_at(field)
-    calendar = field.calendarWidget()
+    calendar = cast(Calendar, field.calendarWidget())
     qtbot.waitUntil(calendar.isVisible)
     return calendar
 
@@ -50,7 +51,9 @@ def test_the_calendar_takes_the_popup_steps(qtbot, services, event_bus, pesos, t
     grid = calendar.grid
     assert grid.height() >= 7 * Popup.CALENDAR_CELL  # day names and six weeks
     assert grid.width() >= 7 * Popup.CALENDAR_CELL
-    assert calendar.layout().contentsMargins().top() == Popup.PADDING
+    layout = calendar.layout()
+    assert layout is not None
+    assert layout.contentsMargins().top() == Popup.PADDING
     assert calendar.height() <= calendar.window().height()  # never cut off
 
 

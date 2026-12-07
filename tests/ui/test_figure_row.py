@@ -71,7 +71,9 @@ def test_a_badge_beside_its_figure_wraps_the_row_rather_than_being_cut(qtbot):
 
     row.resize(narrow, 100)
     row.relayout()
-    row.layout().activate()
+    layout = row.layout()
+    assert layout is not None
+    layout.activate()
 
     assert row.columns() == 2
     value = tiles[1].value

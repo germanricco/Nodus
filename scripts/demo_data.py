@@ -8,6 +8,7 @@ from nodus.i18n import Language, _, current_language
 from nodus.models.account import Account, AccountType
 from nodus.models.currency import Currency
 from nodus.models.goal import GoalShare
+from nodus.models.identity import saved_id
 from nodus.models.installment_plan import InstallmentPlan
 from nodus.models.money import Money
 from nodus.models.palette import PALETTE
@@ -113,7 +114,9 @@ class DemoData:
         self.services = services
         self.today = today
         self.current = Month.of(today)
-        self.categories = {(c.kind, c.name): c.id for c in services.categories.list_categories()}
+        self.categories = {
+            (c.kind, c.name): saved_id(c) for c in services.categories.list_categories()
+        }
         self.work = (shown("Trabajo"),)
 
     def load(self) -> None:
@@ -162,7 +165,7 @@ class DemoData:
             PALETTE[1],
             parent_id=self.categories[(EXPENSE, shown("Vivienda"))],
         )
-        self.categories[(EXPENSE, shown("Alquiler"))] = alquiler.id
+        self.categories[(EXPENSE, shown("Alquiler"))] = saved_id(alquiler)
         for supermarket in ("Coto", "Día"):
             services.payees.create(
                 shown(supermarket), self.categories[(EXPENSE, shown("Supermercado y comida"))]
@@ -190,12 +193,14 @@ class DemoData:
         value = 800_000
         for back in range(HISTORY_MONTHS, 0, -1):
             value = round(value * 1.025)
-            accounts.adjust_value(self.inversiones.id, ars(value), self.current.shifted(-back).end)
+            accounts.adjust_value(
+                saved_id(self.inversiones), ars(value), self.current.shifted(-back).end
+            )
 
     def add_history(self) -> None:
         """The months before this one: salary, rent, bills and shopping, a trip two months
         back, and dollars bought each month."""
-        record, banco, efectivo = self.record, self.banco.id, self.efectivo.id
+        record, banco, efectivo = self.record, saved_id(self.banco), saved_id(self.efectivo)
         trip_month = 2  # months back
         self.trip = (
             shown("Vacaciones {year}").format(year=self.current.shifted(-trip_month).year),
@@ -233,7 +238,7 @@ class DemoData:
                 self.summer_clothes = record(banco, EXPENSE, "Ropa", ars("180000"), on(26),
                                              "Ropa de verano", tags=self.trip)  # fmt: skip
             self.services.transfers.create(
-                TransferDraft(banco, self.ahorro.id, ars(int(rate * 150)), on(20),
+                TransferDraft(banco, saved_id(self.ahorro), ars(int(rate * 150)), on(20),
                               amount_in=usd(150), note=shown("Compra de dólares MEP"))
             )  # fmt: skip
             self.services.transfers.create(
@@ -243,7 +248,7 @@ class DemoData:
     def add_this_month(self) -> None:
         """The current month so far, with today's rates and two partial refunds."""
         record, days_ago = self.record, self.days_ago
-        banco, efectivo = self.banco.id, self.efectivo.id
+        banco, efectivo = saved_id(self.banco), saved_id(self.efectivo)
         self.services.exchange_rates.set_rate(days_ago(3), Decimal("1215.50"))
         self.services.exchange_rates.set_rate(days_ago(3), Decimal("1410.00"), Currency.EUR)
         record(banco, INCOME, "Sueldo", ars("1450000"), days_ago(4), "Sueldo del mes",
@@ -264,7 +269,7 @@ class DemoData:
         record(banco, EXPENSE, "Educación", ars("65000"), days_ago(0), "Curso de inglés",
                tags=self.work)  # fmt: skip
         self.services.transfers.create(
-            TransferDraft(banco, self.ahorro.id, ars("243100"), days_ago(1),
+            TransferDraft(banco, saved_id(self.ahorro), ars("243100"), days_ago(1),
                           amount_in=usd("200"), note=shown("Compra de dólares MEP"))
         )  # fmt: skip
 
@@ -277,7 +282,7 @@ class DemoData:
             due: date,
         ) -> RecurringCharge:  # fmt: skip
             return self.services.recurring.create(
-                RecurringChargeDraft(shown(name), amount, account.id,
+                RecurringChargeDraft(shown(name), amount, saved_id(account),
                                      self.categories[(EXPENSE, shown(category))], frequency,
                                      due)
             )  # fmt: skip
@@ -297,7 +302,9 @@ class DemoData:
         # included, sets the estimate of the next one.
         subscription = charge("Suscripción en dólares", banco, usd("20"), "Servicios", monthly,
                               days_ago(26))  # fmt: skip
-        self.services.recurring.pay(subscription.id, ars("33000"), days_ago(26), banco.id)
+        self.services.recurring.pay(
+            saved_id(subscription), ars("33000"), days_ago(26), saved_id(banco)
+        )
 
     def add_installments(self) -> None:
         """A fridge in six installments on a card, bought two months ago: two or three
@@ -307,7 +314,7 @@ class DemoData:
         )
         first_installment = self.current.shifted(-2).day(10)
         self.services.installments.create(
-            TransactionDraft(self.visa.id, EXPENSE, ars("750000"), first_installment,
+            TransactionDraft(saved_id(self.visa), EXPENSE, ars("750000"), first_installment,
                              self.categories[(EXPENSE, shown("Vivienda"))],
                              shown("Heladera"), shown("Frávega")),
             InstallmentPlan(None, 6, ars("750000"), first_installment),
@@ -320,11 +327,13 @@ class DemoData:
             shown("Banda de rock"), AccountType.BANK, Currency.ARS, ars("85000"), excluded=True
         )
         self.services.transfers.create(
-            TransferDraft(self.banco.id, band.id, ars("30000"), self.days_ago(6),
+            TransferDraft(saved_id(self.banco), saved_id(band), ars("30000"), self.days_ago(6),
                           note=shown("Mi parte del mes"))
         )  # fmt: skip
-        self.record(band.id, EXPENSE, "Ocio", ars("48000"), self.days_ago(4), "Sala de ensayo")
-        self.record(band.id, INCOME, "Trabajo freelance", ars("120000"), self.days_ago(1),
+        self.record(
+            saved_id(band), EXPENSE, "Ocio", ars("48000"), self.days_ago(4), "Sala de ensayo"
+        )
+        self.record(saved_id(band), INCOME, "Trabajo freelance", ars("120000"), self.days_ago(1),
                     "Show en el bar")  # fmt: skip
 
     def add_groups(self) -> None:
@@ -337,7 +346,7 @@ class DemoData:
                                                         self.euros))):  # fmt: skip
             group = groups.create(name)
             for account in members:
-                groups.move_account(account.id, group.id)
+                groups.move_account(saved_id(account), saved_id(group))
 
     def add_goals(self) -> None:
         """Goals in three states: the dollar savings fill a trip on time and have already
@@ -349,7 +358,9 @@ class DemoData:
         ):
             target_date = self.current.shifted(months).end if months else None
             self.services.goals.create(
-                GoalDraft(name, target, target_date, tuple(GoalShare(a.id, p) for a, p in shares)),
+                GoalDraft(
+                    name, target, target_date, tuple(GoalShare(saved_id(a), p) for a, p in shares)
+                ),
                 self.today,
             )
         self.services.goals.check_reached(self.today)

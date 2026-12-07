@@ -27,8 +27,10 @@ def cues(window) -> list[QLabel]:
 def row_of(cue: QLabel) -> QWidget:
     """The row a «›» ends: the nearest widget around it with the hand."""
     widget = cue.parentWidget()
+    assert widget is not None
     while widget.cursor().shape() != Qt.CursorShape.PointingHandCursor:
         widget = widget.parentWidget()
+        assert widget is not None
     return widget
 
 

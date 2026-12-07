@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -11,7 +12,7 @@ from nodus.i18n import N_, Language, _, ngettext, pgettext
 
 
 @pytest.fixture
-def sample_catalog(tmp_path, monkeypatch) -> Path:
+def sample_catalog(tmp_path, monkeypatch) -> Iterator[Path]:
     """An English catalog with a few texts, in place of the real one."""
     catalog = Catalog(locale="en")
     catalog.add("Guardar", "Save")

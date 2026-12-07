@@ -37,10 +37,17 @@ def turn(widget: QWidget, delta: int = DOWN) -> QWheelEvent:
     return event
 
 
+class ScrollingPage(QScrollArea):
+    """A scroll area that keeps the table and the list it holds at hand."""
+
+    table: QTableWidget
+    combo: QComboBox
+
+
 @pytest.fixture
 def page(qtbot, theme_manager):
     """A page that scrolls, as every page of Nodus, with a table and a list in it."""
-    area = QScrollArea()
+    area = ScrollingPage()
     area.setWidgetResizable(True)
     content = QWidget()
     layout = QVBoxLayout(content)

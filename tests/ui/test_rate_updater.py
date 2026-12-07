@@ -140,13 +140,14 @@ def test_a_failed_update_gives_the_button_back(qtbot, offline_services, answer, 
 
 def test_a_second_request_waits_for_the_first(qtbot, monkeypatch, offline_services, event_bus):
     offline_services.rate_feed.set_source("blue")
-    asked = []
+    asked: list[tuple] = []
     fetch_all = offline_services.rate_feed.fetch_all
-    monkeypatch.setattr(
-        offline_services.rate_feed,
-        "fetch_all",
-        lambda *args: asked.append(args) or fetch_all(*args),
-    )
+
+    def fetch_and_note(*args):
+        asked.append(args)
+        return fetch_all(*args)
+
+    monkeypatch.setattr(offline_services.rate_feed, "fetch_all", fetch_and_note)
     updater = RateUpdater(offline_services, event_bus)
 
     with qtbot.waitSignal(updater.updated):

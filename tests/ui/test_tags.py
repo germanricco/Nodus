@@ -3,6 +3,7 @@
 from datetime import date
 
 import pytest
+from boxes import saying_yes
 from factories import ars, expense_draft, in_view, income_draft
 from menus import run_action
 from PySide6.QtCore import Qt
@@ -105,10 +106,8 @@ def test_delete_several_counts_each_movement_once(
                       tag_names=("Viaje", "Trabajo"))
     )  # fmt: skip
     page.refresh()
-    warnings = []
-    monkeypatch.setattr(
-        confirm_dialog, "confirm", lambda _parent, _title, text: warnings.append(text) or True
-    )
+    warnings: list[str] = []
+    monkeypatch.setattr(confirm_dialog, "confirm", saying_yes(warnings))
     select(page, "Viaje")
     page.table.toggle_row(column(page, NAME).index("Trabajo"))
 
@@ -123,10 +122,8 @@ def test_delete_several_counts_each_movement_once(
 
 def test_delete_keeps_the_movements(monkeypatch, qtbot, services, event_bus, page, populated):
     page.refresh()
-    warnings = []
-    monkeypatch.setattr(
-        confirm_dialog, "confirm", lambda _parent, _title, text: warnings.append(text) or True
-    )
+    warnings: list[str] = []
+    monkeypatch.setattr(confirm_dialog, "confirm", saying_yes(warnings))
     select(page, "Viaje")
 
     with qtbot.waitSignal(event_bus.tags_changed):
@@ -162,7 +159,9 @@ class TestDialogs:
         dialog.name_input.setText("VIAJE")
         qtbot.mouseClick(dialog.save_button, Qt.MouseButton.LeftButton)
 
-        assert "Unir con" in dialog.field_error(dialog.name_input)
+        error = dialog.field_error(dialog.name_input)
+        assert error is not None
+        assert "Unir con" in error
 
     def test_merge_explains_and_moves_transactions(self, qtbot, services, event_bus, populated):
         viaje = services.tags.find("Viaje")

@@ -1,12 +1,14 @@
 """Ctrl+K: a name leads anywhere, and what was chosen last comes first
 (shell/command_palette.py)."""
 
+from typing import cast
+
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
 from nodus.ui.navigation import DetailId, PageId
-from nodus.ui.shell.command_palette import Command, matching
+from nodus.ui.shell.command_palette import Command, CommandPalette, matching
 
 
 def settle() -> None:
@@ -47,7 +49,7 @@ def test_ctrl_k_opens_it_and_enter_goes_there(window, pesos, services):
     window.activateWindow()
     QTest.keyClick(window, Qt.Key.Key_K, Qt.KeyboardModifier.ControlModifier)
     settle()
-    palette = QApplication.activePopupWidget()
+    palette = cast(CommandPalette, QApplication.activePopupWidget())
     assert palette is not None and palette.search_input.hasFocus()
 
     QTest.keyClicks(palette.search_input, "banco")

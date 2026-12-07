@@ -10,12 +10,15 @@ from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QCursor
 from PySide6.QtWidgets import QMenu, QWidget
 
+from nodus.models.category import Category
 from nodus.models.currency import Currency
 from nodus.models.exchange_rate import ExchangeRate
+from nodus.models.recurring_charge import RecurringCharge
 from nodus.ui.navigation import PageId
 from nodus.ui.pages.categories_page import CategoriesPage, CategoryRow
 from nodus.ui.pages.recurring_page import RecurringChargeRow
 from nodus.ui.pages.settings.rates_card import RateRow
+from nodus.ui.transaction_rows import TransactionListItem
 from nodus.ui.widgets.tables.row_actions import Effect, RowAction, build_menu, install_row_actions
 
 FAR_AWAY = QPoint(5000, 5000)
@@ -46,7 +49,7 @@ def test_the_main_action_is_bold_in_the_menu(qtbot):
 def test_a_double_click_on_a_category_opens_its_page_even_otros(qtbot, services, event_bus):
     """Its box chooses it, so a click alone opens nothing, as in Beneficiarios."""
     rows = category_rows(qtbot, services, event_bus)
-    opened = []
+    opened: list[Category] = []
     for row in (next(r for r in rows if not r.category.is_fixed),
                 next(r for r in rows if r.category.is_system)):  # fmt: skip
         row.open_requested.disconnect()  # the page would open it
@@ -67,7 +70,7 @@ def test_a_charge_is_paid_with_a_double_click_and_a_paused_one_edited(services, 
     row = RecurringChargeRow(charge, category, "Banco", TODAY, False)
     qtbot.addWidget(row)
     row.show()
-    paid = []
+    paid: list[RecurringCharge] = []
     row.pay_requested.connect(paid.append)
 
     double_click(row)
@@ -87,7 +90,7 @@ def test_a_double_click_on_a_transaction_edits_it(window, services, pesos, monke
     services.transactions.create(expense_draft(services, pesos.id, ars("10")))
     window.show_page(PageId.TRANSACTIONS)
     view = window.page(PageId.TRANSACTIONS).list_view
-    edited = []
+    edited: list[TransactionListItem] = []
     monkeypatch.setattr(view, "edit", edited.append)
 
     double_click_row(view.table, 0)

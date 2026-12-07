@@ -6,6 +6,7 @@ from factories import TODAY, StoppedClock, ars, expense_draft, services_for
 
 from nodus.models.account import AccountType
 from nodus.models.currency import Currency
+from nodus.models.identity import saved_id
 from nodus.services.external.clock import Clock
 from nodus.services.external.update_service import RETRY_MARGIN, UpdateService
 
@@ -30,28 +31,28 @@ def test_a_balance_is_the_one_on_the_clock_day(database):
     services = services_for(database, StoppedClock(LATER))
     account = services.accounts.create("Banco", AccountType.CASH, Currency.ARS, ars("0"))
     services.transactions.create(
-        expense_draft(services, account.id, ars("100"), date(2026, 11, 20))
+        expense_draft(services, saved_id(account), ars("100"), date(2026, 11, 20))
     )
 
-    assert services.accounts.balance(account.id) == ars("-100")
-    assert services.accounts.balance_preview(account.id, ars("-50")).after == ars("-150")
+    assert services.accounts.balance(saved_id(account)) == ars("-100")
+    assert services.accounts.balance_preview(saved_id(account), ars("-50")).after == ars("-150")
 
 
 def test_a_movement_after_the_clock_day_is_still_to_come(database):
     services = services_for(database, StoppedClock(datetime(2026, 11, 10, 12)))
     account = services.accounts.create("Banco", AccountType.CASH, Currency.ARS, ars("0"))
     services.transactions.create(
-        expense_draft(services, account.id, ars("100"), date(2026, 11, 20))
+        expense_draft(services, saved_id(account), ars("100"), date(2026, 11, 20))
     )
 
-    assert services.accounts.balance(account.id) == ars("0")
+    assert services.accounts.balance(saved_id(account)) == ars("0")
 
 
 def test_the_copy_before_deleting_is_named_by_the_clock(database):
     services = services_for(database, StoppedClock(LATER))
     account = services.accounts.create("Banco", AccountType.CASH, Currency.ARS, ars("0"))
 
-    services.accounts.delete(account.id)
+    services.accounts.delete(saved_id(account))
 
     names = [path.name for path in services.backups.backups_dir.iterdir()]
     assert "nodus-antes-de-borrar-2026-12-01-100000.db" in names

@@ -25,7 +25,7 @@ class TestConstruction:
 
     def test_rejects_float(self):
         with pytest.raises(TypeError):
-            Money.from_decimal(0.1, ARS)
+            Money.from_decimal(0.1, ARS)  # type: ignore[arg-type]  # the wrong type on purpose
 
     @pytest.mark.parametrize("cents", [1.5, "100", True])
     def test_rejects_non_int_cents(self, cents):
@@ -42,7 +42,7 @@ class TestConstruction:
     def test_is_immutable(self):
         money = Money(100, ARS)
         with pytest.raises(AttributeError):
-            money.cents = 200
+            money.cents = 200  # type: ignore[misc]  # writing it on purpose, to see it fail
 
 
 class TestArithmetic:

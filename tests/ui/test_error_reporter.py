@@ -25,9 +25,12 @@ def raised(message: str = "broken") -> RuntimeError:
 def shown(monkeypatch) -> list[BaseException]:
     """The errors a dialog opened for, without waiting on the modal dialog."""
     errors: list[BaseException] = []
-    monkeypatch.setattr(
-        error_reporter.UnexpectedErrorDialog, "exec", lambda dialog: errors.append(dialog) or 0
-    )
+
+    def record(dialog):
+        errors.append(dialog)
+        return 0
+
+    monkeypatch.setattr(error_reporter.UnexpectedErrorDialog, "exec", record)
     return errors
 
 

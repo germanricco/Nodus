@@ -154,7 +154,9 @@ def test_picker_requires_a_choice(qtbot, services, pesos, shoes):
     qtbot.addWidget(picker)
 
     qtbot.mouseClick(picker.save_button, Qt.MouseButton.LeftButton)
-    assert "Elige" in picker.field_error(picker.table)
+    error = picker.field_error(picker.table)
+    assert error is not None
+    assert "Elige" in error
 
     picker.table.selectRow(0)
     qtbot.mouseClick(picker.save_button, Qt.MouseButton.LeftButton)

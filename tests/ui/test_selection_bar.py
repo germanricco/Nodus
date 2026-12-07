@@ -13,7 +13,9 @@ def test_its_buttons_keep_their_size_with_or_without_a_detail(qtbot, detail):
     bar.set_count(2, detail)
     bar.resize(1000, bar.sizeHint().height())
     bar.show()
-    bar.layout().activate()
+    layout = bar.layout()
+    assert layout is not None
+    layout.activate()
 
     for button in (merge, bar.clear_button):
         assert button.width() <= button.sizeHint().width()

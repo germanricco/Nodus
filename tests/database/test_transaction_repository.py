@@ -12,6 +12,7 @@ from nodus.database.repositories.transaction_repository import (
 )
 from nodus.models.account import AccountType
 from nodus.models.currency import Currency
+from nodus.models.identity import saved_id
 from nodus.models.tag import Tag
 from nodus.models.transaction import TransactionType
 from nodus.services.transactions.transfer_service import TransferDraft
@@ -114,7 +115,9 @@ def test_refund_is_stored_and_listed_by_expense(database, refunded):
     rent, refund = refunded
     repository = TransactionRepository(database)
 
-    assert repository.get(refund.id).refund_of_id == rent.id
+    stored = repository.get(refund.id)
+    assert stored is not None
+    assert stored.refund_of_id == rent.id
     assert [t.note for t in repository.list_refunds_of(rent.id)] == ["devolución"]
 
 
@@ -129,7 +132,9 @@ def test_deleting_the_expense_frees_its_refunds(database, refunded):
 
     repository.delete(rent.id)
 
-    assert repository.get(refund.id).refund_of_id is None
+    stored = repository.get(refund.id)
+    assert stored is not None
+    assert stored.refund_of_id is None
 
 
 def test_unlink_refunds(database, refunded):
@@ -138,7 +143,9 @@ def test_unlink_refunds(database, refunded):
 
     repository.unlink_refunds_of(rent.id)
 
-    assert repository.get(refund.id).refund_of_id is None
+    stored = repository.get(refund.id)
+    assert stored is not None
+    assert stored.refund_of_id is None
 
 
 def tag(database, name: str) -> Tag:
@@ -147,8 +154,8 @@ def tag(database, name: str) -> Tag:
 
 def tagged(database, *tags: Tag, text: str) -> int:
     (transaction,) = TransactionRepository(database).list(TransactionFilter(text=text))
-    TagRepository(database).set_for(transaction.id, [t.id for t in tags])
-    return transaction.id
+    TagRepository(database).set_for(saved_id(transaction), [saved_id(t) for t in tags])
+    return saved_id(transaction)
 
 
 def test_filter_and_search_by_tag(database, history):
@@ -167,7 +174,7 @@ def test_tags_for_and_replacing_them(database, history):
 
     assert [t.name for t in repository.tags_for([kiosco])[kiosco]] == ["alfa", "Bravo"]
 
-    repository.set_for(kiosco, [a.id])
+    repository.set_for(kiosco, [saved_id(a)])
     assert repository.tags_for([kiosco, 999]) == {kiosco: [a]}
 
 
@@ -176,7 +183,9 @@ def test_tag_names_are_unique_once_normalized(database):
 
     with pytest.raises(sqlite3.IntegrityError):
         tag(database, "mudanza")
-    assert TagRepository(database).find_by_normalized("mudanza").name == "Mudanza"
+    found = TagRepository(database).find_by_normalized("mudanza")
+    assert found is not None
+    assert found.name == "Mudanza"
 
 
 def test_reassign_merges_without_duplicates(database, history):
@@ -185,10 +194,10 @@ def test_reassign_merges_without_duplicates(database, history):
     only_a = tagged(database, a, text="sueldo")
     repository = TagRepository(database)
 
-    repository.reassign(a.id, b.id)
+    repository.reassign(saved_id(a), saved_id(b))
 
     assert repository.tags_for([both, only_a]) == {both: [b], only_a: [b]}
-    assert repository.count_transactions(a.id) == 0
+    assert repository.count_transactions(saved_id(a)) == 0
 
 
 def test_deleting_a_tag_or_a_transaction_removes_the_links(database, history):
@@ -198,7 +207,7 @@ def test_deleting_a_tag_or_a_transaction_removes_the_links(database, history):
     tags = TagRepository(database)
 
     TransactionRepository(database).delete(kiosco)
-    assert tags.count_transactions(viaje.id) == 1
+    assert tags.count_transactions(saved_id(viaje)) == 1
 
-    tags.delete(viaje.id)
+    tags.delete(saved_id(viaje))
     assert notes(database, text="sueldo") == ["sueldo"]

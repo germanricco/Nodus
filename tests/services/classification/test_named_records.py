@@ -11,4 +11,4 @@ def test_a_service_that_leaves_out_merging_cannot_be_made(database):
             return 0
 
     with pytest.raises(TypeError, match="merge_many"):
-        Incomplete(database, records=None)
+        Incomplete(database, records=None)  # type: ignore[abstract]  # the failure under test

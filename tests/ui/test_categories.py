@@ -1,6 +1,7 @@
 from datetime import date
 
 import pytest
+from boxes import saying_yes
 from factories import ars, category_id, expense_draft, in_view, light_theme
 from menus import run_action, texts
 from PySide6.QtCore import Qt
@@ -160,10 +161,8 @@ class TestCategoriesPage:
     ):
         ocio = category_id(services, "Ocio", EXPENSE)
         services.transactions.create(expense_draft(services, pesos.id, ars("10"), category_id=ocio))
-        warnings = []
-        monkeypatch.setattr(
-            confirm_dialog, "confirm", lambda _parent, _title, text: warnings.append(text) or True
-        )
+        warnings: list[str] = []
+        monkeypatch.setattr(confirm_dialog, "confirm", saying_yes(warnings))
 
         with qtbot.waitSignal(event_bus.transactions_changed):
             run_action(row_named(page, "Ocio").row_actions(), "Eliminar")
@@ -278,12 +277,14 @@ class TestFoldingSubcategories:
         page.refresh()
         vivienda = row_named(page, "Vivienda")
         group = vivienda.parentWidget()
+        assert group is not None
 
         assert [r.category.name for r in group.findChildren(CategoryRow)] == [
             "Vivienda", "Alquiler", "Expensas",
         ]  # fmt: skip
         assert not group.findChildren(QFrame, "Separator")
         card_body = group.parentWidget()
+        assert card_body is not None
         assert card_body.findChildren(QFrame, "Separator")
 
 
@@ -329,10 +330,8 @@ class TestSeveralChosen:
         ocio = category_id(services, "Ocio", EXPENSE)
         services.transactions.create(expense_draft(services, pesos.id, ars("10"), category_id=ocio))
         page.refresh()
-        warnings = []
-        monkeypatch.setattr(
-            confirm_dialog, "confirm", lambda _parent, _title, text: warnings.append(text) or True
-        )
+        warnings: list[str] = []
+        monkeypatch.setattr(confirm_dialog, "confirm", saying_yes(warnings))
         self.choose(page, "Ocio", "Ropa")
 
         with qtbot.waitSignal(event_bus.categories_changed):

@@ -113,7 +113,9 @@ def test_a_click_on_the_empty_field_offers_the_frequent_payees(qtbot, services, 
     click_payee(qtbot, dialog)
 
     assert dialog.payee_input.names.suggestions.stringList() == ["Coto", "Farmacia"]
-    assert dialog.payee_input.completer.popup().isVisible()
+    popup = dialog.payee_input.completer.popup()
+    assert popup is not None
+    assert popup.isVisible()
 
 
 def test_the_chosen_category_orders_the_suggestions(qtbot, services, event_bus, pesos):

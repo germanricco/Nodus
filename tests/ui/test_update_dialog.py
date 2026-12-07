@@ -140,7 +140,7 @@ def test_nodus_closes_once_the_installer_runs(window, tmp_path, launched, monkey
 
 def test_nodus_restarts_over_the_new_appimage(window, tmp_path, monkeypatch):
     """The AppImage is replaced in place and nothing reopens it: Nodus restarts itself."""
-    restarts = []
+    restarts: list[bool | str] = []
     monkeypatch.setattr(update_checker, "restart", lambda: restarts.append(True))
     monkeypatch.setattr(update_checker.QApplication, "quit", lambda: restarts.append("quit"))
     monkeypatch.setattr(update_checker, "UpdateDialog", FakeUpdateDialog)

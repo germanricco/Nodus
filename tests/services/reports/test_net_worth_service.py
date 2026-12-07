@@ -253,6 +253,7 @@ def test_trend_change_runs_from_the_opening_balance():
     history = [total(date(2026, 11, 1), ars("100")), total(date(2026, 11, 2), ars("120"))]
 
     change = trend_change(history, opening, date(2026, 10, 31), Currency.ARS)
+    assert change is not None
 
     assert (change.first, change.start_day, change.last) == (
         ars("80"),
@@ -272,6 +273,7 @@ def test_trend_change_without_an_opening_rate_starts_at_the_first_point_with_one
     ]
 
     change = trend_change(history, opening, date(2026, 10, 31), Currency.ARS)
+    assert change is not None
 
     assert (change.first, change.start_day, change.last) == (
         ars("100"),

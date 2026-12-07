@@ -12,7 +12,7 @@ from nodus.models.period import Month
 from nodus.models.transaction import TransactionType
 from nodus.services.app.notification_service import NoticeKind
 from nodus.services.external import update_service
-from nodus.services.external.update_service import UpdateService
+from nodus.services.external.update_service import UpdateCheck, UpdateService
 from nodus.ui import browser
 from nodus.ui.dialogs import external_backup
 from nodus.ui.navigation import PageId
@@ -143,7 +143,7 @@ def test_a_failed_check_keeps_the_version_already_found(
     qtbot, services, event_bus, theme_manager, monkeypatch
 ):
     monkeypatch.setattr(update_service, "CHECK_EVERY", timedelta(0))
-    checks = []
+    checks: list[UpdateCheck] = []
     offline = OSError("sin conexión")
     window = window_with_answers(qtbot, services, event_bus, theme_manager, [NEWER, offline])
     window.update_checked.connect(checks.append)

@@ -52,7 +52,7 @@ def test_unknown_source_is_rejected(services):
 
 @pytest.mark.parametrize(("source", "expected"), [("bolsa", "1588.5"), ("blue", "1555")])
 def test_fetch_takes_the_selling_price_of_the_source(services, source, expected):
-    requests = []
+    requests: list[str] = []
     feed = feed_with(services, json.dumps(QUOTES).encode(), requests)
 
     assert feed.fetch(source) == Decimal(expected)
@@ -136,7 +136,7 @@ class TestOtherCurrencies:
         assert feed.due(TODAY) == [Currency.EUR]
 
     def test_fetch_all_takes_the_chosen_dollar_and_the_official_rest(self, services):
-        requests = []
+        requests: list[str] = []
         bodies = {
             DOLARAPI_URL: json.dumps(QUOTES).encode(),
             QUOTES_URL: json.dumps(OFFICIAL).encode(),
@@ -153,7 +153,7 @@ class TestOtherCurrencies:
         assert sorted(requests) == sorted([DOLARAPI_URL, QUOTES_URL])
 
     def test_only_the_dollar_needs_a_single_request(self, services):
-        requests = []
+        requests: list[str] = []
         feed = feed_by_url(services, {DOLARAPI_URL: json.dumps(QUOTES).encode()}, requests)
 
         assert feed.fetch_all("bolsa", [Currency.USD]) == {Currency.USD: Decimal("1588.5")}

@@ -41,7 +41,8 @@ def test_a_line_narrows_its_items_before_wrapping_them(qtbot):
     for _ in range(3):
         box = QWidget()
         box.setMinimumWidth(60)
-        box.sizeHint = lambda: QSize(100, 20)  # noqa: B023
+        # The method replaced on this one box (mypy forbids it), so it asks for 100 px.
+        box.sizeHint = lambda: QSize(100, 20)  # type: ignore[method-assign]  # noqa: B023
         layout.addWidget(box)
         boxes.append(box)
     host.resize(3 * 80 + 2 * 10, 100)

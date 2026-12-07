@@ -51,7 +51,7 @@ jobs:
       - name: Types
         # Once is enough: the types are the same on both systems.
         if: runner.os == 'Windows'
-        run: python -m mypy
+        run: python scripts/check_types.py
 
       - name: Known vulnerabilities
         # The exact versions the installer ships, against the public advisories. Once is

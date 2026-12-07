@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 import pytest
+from boxes import saying_yes
 from dragging import send_drop
 from factories import TODAY, ars, eur, expense_draft, in_view, usd
 from menus import run_action
@@ -103,7 +104,9 @@ class TestAccountDialog:
 
         qtbot.mouseClick(dialog.save_button, Qt.MouseButton.LeftButton)
 
-        assert "no es un monto válido" in dialog.field_error(dialog.balance_input)
+        error = dialog.field_error(dialog.balance_input)
+        assert error is not None
+        assert "no es un monto válido" in error
 
     def test_edit_loads_values_and_locks_currency(self, qtbot, services, event_bus, dollars):
         dialog = self.make(qtbot, services, event_bus, dollars)
@@ -235,10 +238,8 @@ class TestAccountsPage:
     ):
         services.transactions.create(expense_draft(services, pesos.id, ars("10")))
         page.refresh()
-        warnings = []
-        monkeypatch.setattr(
-            confirm_dialog, "confirm", lambda _parent, _title, text: warnings.append(text) or True
-        )
+        warnings: list[str] = []
+        monkeypatch.setattr(confirm_dialog, "confirm", saying_yes(warnings))
 
         with qtbot.waitSignal(event_bus.accounts_changed):
             run_action(rows(page)[0].row_actions(), "Eliminar")
@@ -487,10 +488,8 @@ class TestGroups:
         bancos = services.account_groups.create("Bancos")
         services.account_groups.move_account(pesos.id, bancos.id)
         page.refresh()
-        warnings = []
-        monkeypatch.setattr(
-            confirm_dialog, "confirm", lambda _parent, _title, text: warnings.append(text) or True
-        )
+        warnings: list[str] = []
+        monkeypatch.setattr(confirm_dialog, "confirm", saying_yes(warnings))
 
         with qtbot.waitSignal(event_bus.accounts_changed):
             run_action(page.group_actions(bancos), "Eliminar grupo")

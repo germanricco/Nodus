@@ -134,6 +134,7 @@ def test_payee_suggestions_are_spaced(qtbot, services, event_bus, pesos, theme):
 
     qtbot.keyClicks(dialog.payee_input.line_edit, "c")
     popup = dialog.payee_input.names.completer.popup()
+    assert popup is not None
     qtbot.waitUntil(popup.isVisible)
 
     assert_spaced(popup)
@@ -149,6 +150,7 @@ def test_suggestions_that_fit_need_no_scroll_bar(qtbot, services, event_bus, pes
 
     qtbot.keyClicks(dialog.payee_input.line_edit, "comercio")
     popup = dialog.payee_input.names.completer.popup()
+    assert popup is not None
     qtbot.waitUntil(popup.isVisible)
 
     qtbot.waitUntil(lambda: not popup.verticalScrollBar().isVisible(), timeout=1000)

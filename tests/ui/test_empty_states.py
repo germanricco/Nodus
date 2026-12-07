@@ -1,5 +1,8 @@
 """Empty lists offer the next step: create the first item, clear the filters or the search."""
 
+from collections.abc import Callable
+from functools import partial
+
 import pytest
 from factories import ars, expense_draft
 
@@ -128,7 +131,7 @@ def opened(monkeypatch) -> list[TransactionDialog]:
 def test_every_empty_list_offers_a_way_out(window, services, pesos):
     payee = services.payees.create("Verdulería")
     tag = services.tags.create("Viaje")
-    places = [lambda p=p: window.show_page(p) for p in PageId]
+    places: list[Callable[[], object]] = [partial(window.show_page, p) for p in PageId]
     places += [
         lambda: window.show_detail(DetailId.ACCOUNT, pesos.id),
         lambda: window.show_detail(DetailId.PAYEE, payee.id),

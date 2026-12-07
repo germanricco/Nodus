@@ -1,6 +1,8 @@
 """Shorthands for building test data."""
 
+import dataclasses
 from datetime import date, datetime
+from typing import Any, cast
 
 from PySide6.QtWidgets import QApplication, QFormLayout, QLabel
 
@@ -8,6 +10,7 @@ from nodus.config.paths import AppPaths
 from nodus.database.database import Database
 from nodus.i18n import _
 from nodus.models.currency import Currency
+from nodus.models.identity import saved_id
 from nodus.models.money import Money
 from nodus.models.recurring_charge import Frequency
 from nodus.models.transaction import Transaction, TransactionType
@@ -45,56 +48,56 @@ def category_id(services: Services, name: str, kind: TransactionType) -> int:
     """Id of a default category, looked up by its Spanish name, also in a database that
     was created in English and so named it in English."""
     return next(
-        c.id for c in services.categories.list_categories(kind) if c.name in (name, _(name))
+        saved_id(c) for c in services.categories.list_categories(kind) if c.name in (name, _(name))
     )
 
 
 def expense_draft(
-    services: Services, account_id: int, amount: Money, on: date = TODAY, **overrides
+    services: Services, account_id: int, amount: Money, on: date = TODAY, **overrides: Any
 ) -> TransactionDraft:
     """An expense in "Supermercado y comida", the most common case."""
-    values = {
-        "account_id": account_id,
-        "type": TransactionType.EXPENSE,
-        "amount": amount,
-        "occurred_on": on,
-        "category_id": category_id(services, "Supermercado y comida", TransactionType.EXPENSE),
-    }
-    return TransactionDraft(**(values | overrides))
+    draft = TransactionDraft(
+        account_id=account_id,
+        type=TransactionType.EXPENSE,
+        amount=amount,
+        occurred_on=on,
+        category_id=category_id(services, "Supermercado y comida", TransactionType.EXPENSE),
+    )
+    return dataclasses.replace(draft, **overrides)
 
 
 def income_draft(
-    services: Services, account_id: int, amount: Money, on: date = TODAY, **overrides
+    services: Services, account_id: int, amount: Money, on: date = TODAY, **overrides: Any
 ) -> TransactionDraft:
     """An income in "Sueldo"."""
-    values = {
-        "account_id": account_id,
-        "type": TransactionType.INCOME,
-        "amount": amount,
-        "occurred_on": on,
-        "category_id": category_id(services, "Sueldo", TransactionType.INCOME),
-    }
-    return TransactionDraft(**(values | overrides))
+    draft = TransactionDraft(
+        account_id=account_id,
+        type=TransactionType.INCOME,
+        amount=amount,
+        occurred_on=on,
+        category_id=category_id(services, "Sueldo", TransactionType.INCOME),
+    )
+    return dataclasses.replace(draft, **overrides)
 
 
 def charge_draft(
-    services: Services, account_id: int, amount: Money, due: date = TODAY, **overrides
+    services: Services, account_id: int, amount: Money, due: date = TODAY, **overrides: Any
 ) -> RecurringChargeDraft:
     """A monthly charge in "Servicios", like an internet bill."""
-    values = {
-        "name": "Internet",
-        "amount": amount,
-        "account_id": account_id,
-        "category_id": category_id(services, "Servicios", TransactionType.EXPENSE),
-        "frequency": Frequency.MONTHLY,
-        "next_due_on": due,
-    }
-    return RecurringChargeDraft(**(values | overrides))
+    draft = RecurringChargeDraft(
+        name="Internet",
+        amount=amount,
+        account_id=account_id,
+        category_id=category_id(services, "Servicios", TransactionType.EXPENSE),
+        frequency=Frequency.MONTHLY,
+        next_due_on=due,
+    )
+    return dataclasses.replace(draft, **overrides)
 
 
 def light_theme() -> ThemeManager:
     """A light theme for widgets that need one, built over the running application."""
-    return ThemeManager(QApplication.instance(), ThemeMode.LIGHT)
+    return ThemeManager(cast(QApplication, QApplication.instance()), ThemeMode.LIGHT)
 
 
 def transaction_dialog(

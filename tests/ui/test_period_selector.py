@@ -88,7 +88,9 @@ def test_range_dialog_rejects_an_end_before_the_start(qtbot):
 
     qtbot.mouseClick(dialog.save_button, Qt.MouseButton.LeftButton)
 
-    assert "anterior" in dialog.field_error(dialog.end_input)
+    error = dialog.field_error(dialog.end_input)
+    assert error is not None
+    assert "anterior" in error
     assert dialog.period == NOVEMBER
     dialog.end_input.set_day(date(2026, 11, 25))
     qtbot.mouseClick(dialog.save_button, Qt.MouseButton.LeftButton)

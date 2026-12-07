@@ -295,6 +295,7 @@ class TestDataRecovery:
 
         copy = DataRecovery(paths).newest_copy()
 
+        assert copy is not None
         assert copy.path == newest
         assert copy.saved == NOW - timedelta(hours=24)
 
@@ -307,13 +308,17 @@ class TestDataRecovery:
         raw.execute(f"PRAGMA user_version = {latest_schema_version() + 1}")
         raw.close()
 
-        assert DataRecovery(paths).newest_copy().path == whole
+        copy = DataRecovery(paths).newest_copy()
+        assert copy is not None
+        assert copy.path == whole
 
     def test_the_copy_taken_before_updating_counts(self, paths):
         before_update = paths.database_path.with_name("nodus.db.bak")
         self.copy_with(before_update, "Antes de actualizar", age=1)
 
-        assert DataRecovery(paths).newest_copy().path == before_update
+        copy = DataRecovery(paths).newest_copy()
+        assert copy is not None
+        assert copy.path == before_update
 
     def test_without_copies_there_is_nothing_to_recover(self, paths):
         assert DataRecovery(paths).newest_copy() is None
@@ -324,7 +329,9 @@ class TestDataRecovery:
         paths.database_path.with_name("nodus.db-wal").write_bytes(b"wal")
         recovery = DataRecovery(paths)
 
-        aside = recovery.recover(recovery.newest_copy(), NOW)
+        newest = recovery.newest_copy()
+        assert newest is not None
+        aside = recovery.recover(newest, NOW)
 
         assert aside.name == "nodus-dañado-2026-11-06-213000.db"
         assert aside.read_bytes() == b"damaged"

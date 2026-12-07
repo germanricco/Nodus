@@ -74,7 +74,9 @@ def test_a_lone_card_is_as_wide_as_one_of_a_full_row(qtbot):
         grid.resize(776, 300)
         grid.show()
         qtbot.waitUntil(lambda grid=grid: grid.columns() == 2)
-        grid.layout().activate()
+        layout = grid.layout()
+        assert layout is not None
+        layout.activate()
         grids.append(grid)
     pair, lone = grids
     assert abs(lone.cards[0].width() - pair.cards[0].width()) <= 1

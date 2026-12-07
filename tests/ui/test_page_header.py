@@ -31,9 +31,9 @@ def fixed(width: int) -> QWidget:
 
 def resized(qtbot, page: Page, width: int) -> None:
     page.resize(width, 600)
-    qtbot.waitUntil(
-        lambda: page.header.width() == width - page.layout().contentsMargins().left() * 2
-    )
+    layout = page.layout()
+    assert layout is not None
+    qtbot.waitUntil(lambda: page.header.width() == width - layout.contentsMargins().left() * 2)
 
 
 def test_everything_in_one_row_while_it_fits(qtbot, page):

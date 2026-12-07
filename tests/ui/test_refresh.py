@@ -69,7 +69,12 @@ def items(services, pesos) -> dict[DetailId, int]:
 def count_refreshes(monkeypatch, page) -> list[int]:
     calls: list[int] = []
     original = page.refresh
-    monkeypatch.setattr(page, "refresh", lambda *a, **k: calls.append(1) or original(*a, **k))
+
+    def refresh(*a, **k):
+        calls.append(1)
+        return original(*a, **k)
+
+    monkeypatch.setattr(page, "refresh", refresh)
     return calls
 
 

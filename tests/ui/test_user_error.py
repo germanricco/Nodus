@@ -1,7 +1,9 @@
 """Errors say what happened and what to do; the system's text waits behind «Ver detalle»."""
 
+from typing import cast
+
 from PySide6.QtGui import QGuiApplication
-from PySide6.QtWidgets import QDialog
+from PySide6.QtWidgets import QDialog, QWidget
 
 from nodus.ui.dialogs import export
 from nodus.ui.dialogs.user_error import UserErrorDialog
@@ -42,7 +44,7 @@ def test_failed_export_says_what_to_do(services, monkeypatch, tmp_path):
     )
     monkeypatch.setattr(export, "user_error", lambda *args: errors.append(args[2:]))
 
-    assert export.export_transactions(None, services, [], "x.csv") is None
+    assert export.export_transactions(cast(QWidget, None), services, [], "x.csv") is None
     what, how, detail = errors[0]
     assert what == "No se pudo guardar el archivo."
     assert "Excel" in how

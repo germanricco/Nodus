@@ -4,6 +4,7 @@ window that writes down what it was asked."""
 from datetime import date, datetime
 
 import pytest
+from factories import StoppedClock, services_for
 from PySide6.QtWidgets import QWidget
 
 from nodus.models.period import Month
@@ -11,8 +12,7 @@ from nodus.services.app.notification_service import Notice, NoticeKind
 from nodus.services.external.update_service import Release
 from nodus.ui.navigation import DetailId, PageId
 from nodus.ui.shell import notices
-from nodus.ui.shell.notices import NOTICES
-from tests.factories import StoppedClock, services_for
+from nodus.ui.shell.notices import NOTICES, NoticeAction
 
 # Not the day the tests run on, so a notice that follows the system's day shows.
 CLOCK_DAY = date(2027, 3, 15)
@@ -55,6 +55,13 @@ def notice(kind, item_id=None) -> Notice:
     return Notice(kind, "título", "detalle", item_id=item_id)
 
 
+def dismissal(kind: NoticeKind) -> NoticeAction:
+    """What putting away a notice of ``kind`` does, which the test knows it has."""
+    dismiss = NOTICES[kind].dismiss
+    assert dismiss is not None
+    return dismiss
+
+
 def test_update_installs_the_version_found(host):
     host.release = RELEASE
 
@@ -73,7 +80,7 @@ def test_forgetting_a_version_stops_announcing_it(host):
     notifications = host.services.notifications
     notifications.set_release(RELEASE)
 
-    NOTICES[NoticeKind.UPDATE].dismiss(host, notice(NoticeKind.UPDATE))
+    dismissal(NoticeKind.UPDATE)(host, notice(NoticeKind.UPDATE))
 
     kinds = [shown.kind for shown in notifications.notices(CLOCK_DAY)]
     assert NoticeKind.UPDATE not in kinds
@@ -96,10 +103,10 @@ def test_the_copy_reminder_saves_a_copy_over_the_window(host, monkeypatch):
 
 
 def test_putting_off_the_copy_reminder_counts_from_the_clocks_day(host, monkeypatch):
-    days = []
+    days: list[date] = []
     monkeypatch.setattr(host.services.backups, "put_off_reminder", days.append)
 
-    NOTICES[NoticeKind.BACKUP_REMINDER].dismiss(host, notice(NoticeKind.BACKUP_REMINDER))
+    dismissal(NoticeKind.BACKUP_REMINDER)(host, notice(NoticeKind.BACKUP_REMINDER))
 
     assert days == [CLOCK_DAY]
 
@@ -118,7 +125,7 @@ def test_a_budget_over_opens_the_clocks_month(host):
 
 
 def test_a_goal_reached_opens_the_goal_and_is_seen(host, monkeypatch):
-    seen = []
+    seen: list[int] = []
     monkeypatch.setattr(host.services.goals, "mark_seen", seen.append)
 
     NOTICES[NoticeKind.GOAL_REACHED].open(host, notice(NoticeKind.GOAL_REACHED, item_id=7))
@@ -128,10 +135,10 @@ def test_a_goal_reached_opens_the_goal_and_is_seen(host, monkeypatch):
 
 
 def test_putting_a_goal_away_only_marks_it_seen(host, monkeypatch):
-    seen = []
+    seen: list[int] = []
     monkeypatch.setattr(host.services.goals, "mark_seen", seen.append)
 
-    NOTICES[NoticeKind.GOAL_REACHED].dismiss(host, notice(NoticeKind.GOAL_REACHED, item_id=7))
+    dismissal(NoticeKind.GOAL_REACHED)(host, notice(NoticeKind.GOAL_REACHED, item_id=7))
 
     assert seen == [7]
     assert host.asked == []

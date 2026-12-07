@@ -1,6 +1,7 @@
 from datetime import date, timedelta
 
 import pytest
+from boxes import saying_yes
 from factories import (
     ars,
     category_id,
@@ -135,7 +136,9 @@ class TestTransactionDialog:
 
         for mode in (EXPENSE_MODE, INCOME_MODE, TRANSFER_MODE):
             dialog.mode_input.set_index(mode)
-            dialog.layout().activate()
+            layout = dialog.layout()
+            assert layout is not None
+            layout.activate()
             positions.add(dialog.amount_input.geometry().x())
 
         assert len(positions) == 1
@@ -490,10 +493,8 @@ class TestTransactionsPage:
     ):
         populate(services, pesos, dollars)
         page.refresh()
-        warnings = []
-        monkeypatch.setattr(
-            confirm_dialog, "confirm", lambda _p, _t, text: warnings.append(text) or True
-        )
+        warnings: list[str] = []
+        monkeypatch.setattr(confirm_dialog, "confirm", saying_yes(warnings))
         page.table.selectRow(0)
         page.table.toggle_row(1)
 
@@ -776,7 +777,7 @@ class TestMovementRows:
             expense_draft(services, pesos.id, ars("100"), date(2026, 11, 3), payee_name="Coto")
         )
         page.refresh()
-        opened = []
+        opened: list[RecordLink] = []
         page.record_requested.connect(opened.append)
 
         run_action(page.row_actions(0), "Ver beneficiario")

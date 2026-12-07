@@ -50,6 +50,9 @@ python_version = "3.11"
 files = ["src/nodus"]
 warn_unused_ignores = true
 disallow_untyped_defs = true
+# The tests are checked from their own folder (scripts/check_types.py), so the paths
+# start at this file.
+mypy_path = "$MYPY_CONFIG_FILE_DIR/src,$MYPY_CONFIG_FILE_DIR/scripts"
 
 [tool.ruff]
 line-length = 100

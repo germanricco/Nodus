@@ -9,6 +9,7 @@ from PySide6.QtWidgets import QDialog, QPushButton
 from nodus.links import DONATE_URL, feedback_url
 from nodus.services.app.changelog import ChangelogEntry
 from nodus.services.app.news_service import NewsService
+from nodus.services.container import Services
 from nodus.services.external.update_service import Release, UpdateService
 from nodus.ui import browser
 from nodus.ui.dialogs.news_dialog import NewsDialog, entries_markdown
@@ -31,7 +32,7 @@ def opened(monkeypatch) -> list[NewsDialog]:
     return dialogs
 
 
-def with_news(services, last_seen: str | None) -> object:
+def with_news(services, last_seen: str | None) -> Services:
     if last_seen is not None:
         services.settings.set_last_seen_version(last_seen)
     news = NewsService(services.settings, "1.1.0", False, lambda: ENTRIES)
@@ -58,6 +59,7 @@ def test_release_news_update_accepts_the_dialog(qtbot):
     dialog = NewsDialog.for_release(RELEASE)
     qtbot.addWidget(dialog)
 
+    assert dialog.update_button is not None
     dialog.update_button.click()
 
     assert dialog.result() == QDialog.DialogCode.Accepted

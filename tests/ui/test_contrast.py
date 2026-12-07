@@ -82,6 +82,7 @@ def test_every_palette_color_stands_out_as_a_dot(theme: Theme):
         if contrast_ratio(color, theme.surface) >= SHAPE_CONTRAST:
             assert outline is None
         else:
+            assert outline is not None
             assert contrast_ratio(outline, theme.surface) >= SHAPE_CONTRAST
 
 

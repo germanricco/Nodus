@@ -3,6 +3,7 @@ scenario, then one per area (budgets, charges, installments, refunds, goals, gro
 undoing, copies)."""
 
 from datetime import date
+from typing import cast
 
 import pytest
 from factories import ars, category_id, light_theme, services_for, usd
@@ -34,6 +35,7 @@ from nodus.ui.dialogs.transaction_dialog import (
 from nodus.ui.event_bus import EventBus
 from nodus.ui.navigation import PageId
 from nodus.ui.pages.settings.general_card import THEME_MODES
+from nodus.ui.pages.settings.settings_page import SettingsPage
 from nodus.ui.shell.main_window import MainWindow
 from nodus.ui.theme.theme import ThemeMode
 from nodus.ui.widgets.tables.transaction_table import MOVEMENT
@@ -82,7 +84,7 @@ def test_first_month_with_nodus(qtbot, qapp, tmp_path):
     banco = create_account(qtbot, services, event_bus, "Banco", Currency.ARS, "100.000")
     ahorro = create_account(qtbot, services, event_bus, "Ahorro", Currency.USD, "500")
     window.show_page(PageId.SETTINGS)
-    settings = window.page(PageId.SETTINGS)
+    settings = cast(SettingsPage, window.page(PageId.SETTINGS))
     settings.rates.rate_value_input.line_edit.setText("1.200")
     settings.rates.save_rate_button.click()
     record(qtbot, services, event_bus, INCOME_MODE, account=banco, amount="900.000",
@@ -254,7 +256,9 @@ def test_a_goal_grows_with_its_account(journey):
     dialog.name_input.setText("Viaje")
     dialog.currency_input.setCurrentIndex(dialog.currency_input.findData(Currency.USD))
     dialog.target_input.line_edit.setText("2.000")
-    dialog.shares_input.row_for(ahorro.id).check.setChecked(True)
+    share = dialog.shares_input.row_for(ahorro.id)
+    assert share is not None
+    share.check.setChecked(True)
     journey.save(dialog)
     goals = journey.show(PageId.GOALS)
     assert any("25\xa0%" in text for text in journey.texts(goals)), journey.texts(goals)

@@ -22,7 +22,7 @@ from nodus.ui.theme.design import Layout, title_bar_font
 
 
 def confirm(
-    parent: QWidget,
+    parent: QWidget | None,
     title: str,
     text: str,
     action: str | None = None,
@@ -47,7 +47,7 @@ def confirm(
 
 
 def delete_with_confirm(
-    parent: QWidget,
+    parent: QWidget | None,
     title: str,
     text: str,
     delete: Callable[[], object],
@@ -66,7 +66,7 @@ def delete_with_confirm(
     return True
 
 
-def tell(parent: QWidget, title: str, text: str, button: str | None = None) -> None:
+def tell(parent: QWidget | None, title: str, text: str, button: str | None = None) -> None:
     """Tells the user something that needs no answer, with one button in Spanish."""
     box = QMessageBox(QMessageBox.Icon.Information, title, text, parent=parent)
     box.setDefaultButton(
@@ -77,7 +77,9 @@ def tell(parent: QWidget, title: str, text: str, button: str | None = None) -> N
     exec_box(box)
 
 
-def ask(parent: QWidget, title: str, text: str, action: str, cancel: str | None = None) -> bool:
+def ask(
+    parent: QWidget | None, title: str, text: str, action: str, cancel: str | None = None
+) -> bool:
     """Asks before something that loses nothing; True only if they press ``action``.
 
     Unlike ``confirm``, the action is the primary button and the default one, since

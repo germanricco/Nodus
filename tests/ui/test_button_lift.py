@@ -1,12 +1,14 @@
 """A button that stands for an action rises under the mouse and sinks while held."""
 
+from typing import cast
+
 import pytest
 from PySide6.QtCore import QEvent, QMargins, QPoint, QPointF, QRect, Qt
 from PySide6.QtGui import QEnterEvent, QMouseEvent
 from PySide6.QtWidgets import QApplication, QHBoxLayout, QPushButton, QVBoxLayout, QWidget
 
 from nodus.ui.theme.design import Lift, set_reduced_motion
-from nodus.ui.theme.hover import LIFTED, rise_of, shadow_of
+from nodus.ui.theme.hover import LIFTED, _Rise, _Shadow, rise_of, shadow_of
 
 
 @pytest.fixture
@@ -17,14 +19,16 @@ def button(qtbot, theme_manager, animations):
     qtbot.addWidget(page)
     page.resize(400, 200)
     row = QWidget()
-    QHBoxLayout(row).setContentsMargins(0, 0, 0, 0)
+    row_layout = QHBoxLayout(row)
+    row_layout.setContentsMargins(0, 0, 0, 0)
     button = QPushButton("Agregar grupo")
     button.setObjectName("SecondaryButton")
-    row.layout().addStretch()
-    row.layout().addWidget(button)
-    QVBoxLayout(page).setContentsMargins(40, 40, 40, 40)
-    page.layout().addWidget(row)
-    page.layout().addStretch()
+    row_layout.addStretch()
+    row_layout.addWidget(button)
+    page_layout = QVBoxLayout(page)
+    page_layout.setContentsMargins(40, 40, 40, 40)
+    page_layout.addWidget(row)
+    page_layout.addStretch()
     # Shown but not on screen: the mouse is only the events a test sends, without the
     # platform's own enters and leaves.
     page.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)
@@ -57,17 +61,19 @@ def press(button) -> None:
 
 
 def settle(qtbot, button, height: float) -> None:
-    qtbot.waitUntil(lambda: rise_of(button).height == pytest.approx(height), timeout=2000)
+    qtbot.waitUntil(
+        lambda: cast(_Rise, rise_of(button)).height == pytest.approx(height), timeout=2000
+    )
 
 
 def test_it_rises_under_the_mouse_and_sinks_while_held(qtbot, button):
     enter(button)
     settle(qtbot, button, 1.0)
-    assert shadow_of(button).height_ == pytest.approx(1.0)
+    assert cast(_Shadow, shadow_of(button)).height_ == pytest.approx(1.0)
 
     press(button)
     settle(qtbot, button, Lift.HELD)
-    assert shadow_of(button).height_ == pytest.approx(Lift.HELD)
+    assert cast(_Shadow, shadow_of(button)).height_ == pytest.approx(Lift.HELD)
 
 
 def test_its_shadow_is_not_cut_by_the_row_that_ends_with_it(qtbot, button):
@@ -75,7 +81,9 @@ def test_its_shadow_is_not_cut_by_the_row_that_ends_with_it(qtbot, button):
     container with room around the button, and lets the mouse through."""
     enter(button)
     shadow = shadow_of(button)
+    assert shadow is not None
     host = shadow.parentWidget()
+    assert host is not None
 
     assert host is not button.parentWidget()
     around = QRect(button.mapTo(host, QPoint(0, 0)), button.size())

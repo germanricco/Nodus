@@ -3,6 +3,7 @@
 from datetime import date
 
 import pytest
+from boxes import saying_yes
 from factories import (
     TODAY,
     ars,
@@ -134,10 +135,8 @@ class TestAccountDetail:
     def test_deleting_is_in_the_header_menu_and_asks_first(
         self, monkeypatch, services, window, pesos, dollars
     ):
-        answers = []
-        monkeypatch.setattr(
-            confirm_dialog, "confirm", lambda _parent, _title, text: answers.append(text) or True
-        )
+        answers: list[str] = []
+        monkeypatch.setattr(confirm_dialog, "confirm", saying_yes(answers))
         window.show_detail(DetailId.ACCOUNT, pesos.id)
 
         actions = window.detail(DetailId.ACCOUNT).more_actions()
@@ -190,10 +189,8 @@ class TestPayeeDetail:
             expense_draft(services, pesos.id, ars("100"), payee_name="Coto")
         )
         coto = services.payees.find("Coto")
-        answers = []
-        monkeypatch.setattr(
-            confirm_dialog, "confirm", lambda _parent, _title, text: answers.append(text) or True
-        )
+        answers: list[str] = []
+        monkeypatch.setattr(confirm_dialog, "confirm", saying_yes(answers))
         window.show_detail(DetailId.PAYEE, coto.id)
         detail = window.detail(DetailId.PAYEE)
 

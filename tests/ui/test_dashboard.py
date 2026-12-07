@@ -286,11 +286,12 @@ def test_upcoming_payments_appear_with_active_charges(
     assert page.upcoming_card.monthly_label.text() == "~$\xa08.500,00/mes"
 
     opened = []
-    monkeypatch.setattr(
-        recurring_actions,
-        "PayChargeDialog",
-        lambda _s, _e, c, parent=None: opened.append(c) or NoDialog(),
-    )
+
+    def pay_charge_dialog(_s, _e, c, parent=None):
+        opened.append(c)
+        return NoDialog()
+
+    monkeypatch.setattr(recurring_actions, "PayChargeDialog", pay_charge_dialog)
     row.pay_button.click()
     assert opened == [services.recurring.get(charge.id)]
 

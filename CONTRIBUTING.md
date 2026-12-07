@@ -31,7 +31,7 @@ La forma rápida de probar con tus datos de siempre es `scripts/dev.py`. Copia t
 .venv/Scripts/python -m pytest --cov=nodus          # tests, con la cobertura de cada módulo
 .venv/Scripts/python -m ruff check .                 # lint
 .venv/Scripts/python -m ruff format .                # formato
-.venv/Scripts/python -m mypy                         # tipos
+.venv/Scripts/python scripts/check_types.py          # tipos, de la app y de los tests
 .venv/Scripts/python scripts/screenshot.py --demo    # capturas de cada pantalla, claras y oscuras (--lang en: en inglés)
 .venv/Scripts/python scripts/translations.py extract # suma al catálogo los textos nuevos
 .venv/Scripts/python scripts/translations.py check   # qué texto falta traducir o tiene mal un marcador

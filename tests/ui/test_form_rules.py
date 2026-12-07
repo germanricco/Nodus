@@ -215,7 +215,9 @@ class TestServiceRulesGoUnderTheirField:
 
         save(qtbot, dialog)
 
-        assert "distintas" in dialog.field_error(dialog.to_account_input)
+        error = dialog.field_error(dialog.to_account_input)
+        assert error is not None
+        assert "distintas" in error
 
     def test_a_name_taken(self, qtbot, services, event_bus):
         dialog = CategoryDialog(services, event_bus)
@@ -250,6 +252,7 @@ def tab_stops(dialog: FormDialog) -> list[QWidget]:
     stops: list[QWidget] = []
     widget = dialog.nextInFocusChain()
     while widget is not dialog and widget not in stops:
+        assert widget is not None
         takes_tab = widget.focusPolicy() & Qt.FocusPolicy.TabFocus
         if takes_tab and widget.isVisible() and widget.isEnabled() and not widget.focusProxy():
             stops.append(widget)

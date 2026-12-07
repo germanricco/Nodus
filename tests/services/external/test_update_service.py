@@ -114,6 +114,7 @@ def test_a_limited_check_says_when_to_try_again():
     check = UpdateService("0.2.0", fetch).check()
 
     assert check.release is None
+    assert check.retry_in is not None
     assert timedelta(minutes=10) <= check.retry_in <= timedelta(minutes=10) + RETRY_MARGIN
 
 
@@ -121,6 +122,7 @@ def test_release_notes_come_without_the_repeated_subject_line():
     notes = "Nodus 0.3.0\n\nNovedades:\n\n- Algo nuevo."
 
     release = checked(manifest_answer("0.3.0", notes)).release
+    assert release is not None
 
     assert release.notes == "Novedades:\n\n- Algo nuevo."
 
@@ -129,12 +131,15 @@ def test_the_notes_come_in_the_language_nodus_is_in(english):
     notes = "Nodus 1.10.0\n\n- Algo nuevo.\n\n---\n\n<!-- en -->\n\n- Something new."
 
     release = checked(manifest_answer("1.10.0", notes)).release
+    assert release is not None
 
     assert release.notes == "- Something new."
 
 
 def test_release_without_notes_has_empty_notes():
-    assert checked(manifest_answer("0.3.0")).release.notes == ""
+    release = checked(manifest_answer("0.3.0")).release
+    assert release is not None
+    assert release.notes == ""
 
 
 # Installing
@@ -153,7 +158,9 @@ def installer_asset(content: bytes = INSTALLER_BYTES, name: str = "Nodus-Setup-0
 
 def release_with(assets: list[dict[str, InstallerFile]]) -> Release:
     installers = {name: file for asset in assets for name, file in asset.items()}
-    return checked(manifest_answer("0.3.0", installers=installers)).release
+    release = checked(manifest_answer("0.3.0", installers=installers)).release
+    assert release is not None
+    return release
 
 
 def chunks(data: bytes, size: int = 1000):
@@ -182,11 +189,12 @@ def test_installer_needs_the_right_name():
 
 
 def test_download_saves_the_checked_installer(tmp_path):
-    progress = []
+    progress: list[int] = []
 
     path = updater(tmp_path).download(release_with([installer_asset()]), progress.append)
 
     assert path == tmp_path / "updates" / "Nodus-Setup-0.3.0.exe"
+    assert path is not None
     assert path.read_bytes() == INSTALLER_BYTES
     assert progress[-1] == len(INSTALLER_BYTES)
     assert progress == sorted(progress)
@@ -230,7 +238,7 @@ def test_connection_lost_midway_is_an_update_error(tmp_path):
 
 
 def test_cancelled_download_leaves_nothing(tmp_path):
-    progress = []
+    progress: list[int] = []
 
     path = updater(tmp_path).download(
         release_with([installer_asset()]), progress.append, cancelled=lambda: len(progress) >= 3
@@ -247,7 +255,7 @@ def test_release_without_installer_cannot_be_downloaded(tmp_path):
 
 
 def test_install_starts_the_installer_silently_and_asks_it_to_reopen_nodus(tmp_path):
-    started = []
+    started: list[list[str]] = []
     installer = tmp_path / "Nodus-Setup-0.3.0.exe"
 
     updater(tmp_path, launch=started.append).install(installer)
@@ -320,6 +328,7 @@ def linux_updater(tmp_path, appimage) -> UpdateService:
 
 def test_on_linux_the_release_file_is_the_appimage(on_linux):
     release = release_with([installer_asset(), appimage_asset()])
+    assert release.installer is not None
 
     assert release.installer.url == INSTALLER_URL.replace(
         "Nodus-Setup-0.3.0.exe", "Nodus-0.3.0-x86_64.AppImage"
@@ -330,6 +339,7 @@ def test_on_linux_the_release_file_is_the_appimage(on_linux):
 def test_the_new_appimage_takes_the_place_and_name_of_the_old(on_linux, tmp_path, appimage):
     service = linux_updater(tmp_path, appimage)
     downloaded = service.download(release_with([appimage_asset()]))
+    assert downloaded is not None
 
     service.install(downloaded)
 
@@ -342,6 +352,7 @@ def test_the_new_appimage_takes_the_place_and_name_of_the_old(on_linux, tmp_path
 def test_a_folder_it_cannot_write_keeps_the_old_appimage(on_linux, monkeypatch, tmp_path, appimage):
     service = linux_updater(tmp_path, appimage)
     downloaded = service.download(release_with([appimage_asset()]))
+    assert downloaded is not None
 
     # The swap is refused, as in a folder without write permission; failing it here,
     # rather than with chmod, runs on every system and as root.

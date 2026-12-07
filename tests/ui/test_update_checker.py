@@ -12,7 +12,7 @@ NOW_AGAIN = UpdateCheck(retry_in=timedelta(0))  # failed: look again right away
 def checker_over(answers, enabled=lambda: True) -> tuple[UpdateChecker, list]:
     """A checker whose checks get ``answers`` in turn (an ``UpdateCheck``, or an error to
     raise); the last one repeats. Returns it with the list of checks it made."""
-    made = []
+    made: list[int] = []
 
     def check():
         made.append(len(made))

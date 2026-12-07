@@ -5,6 +5,7 @@ import sqlite3
 import sys
 from pathlib import Path
 from types import SimpleNamespace
+from typing import cast
 
 import pytest
 from factories import ars, services_for
@@ -28,6 +29,7 @@ from nodus.ui import error_reporter
 from nodus.ui.dialogs import user_error as user_error_module
 from nodus.ui.dialogs.recovery_dialog import DAMAGED
 from nodus.ui.dialogs.user_error import UnexpectedErrorDialog, UserErrorDialog
+from nodus.ui.qt_language import QtLanguage
 from nodus.ui.restart import RESTART_EXIT_CODE
 from nodus.ui.shell.single_instance import SingleInstance
 
@@ -45,7 +47,7 @@ def paths(tmp_path) -> AppPaths:
 def nodus_over(qapp, paths: AppPaths, launch) -> NodusApp:
     """A ``NodusApp`` over ``paths``, on the tests' QApplication: there can be one.
     ``launch`` receives what it would start."""
-    no_qt_texts = SimpleNamespace(apply=lambda language: None)
+    no_qt_texts = cast(QtLanguage, SimpleNamespace(apply=lambda language: None))
     return NodusApp(["nodus"], launch, paths=paths, qt_app=qapp, qt_language=no_qt_texts)
 
 
@@ -83,10 +85,12 @@ def test_a_failure_before_the_window_shows_the_error_dialog(nodus_app, paths, mo
     def broken(*_args):
         raise RuntimeError("could not start")
 
+    def record(dialog):
+        shown.append(dialog)
+        return 0
+
     monkeypatch.setattr(app.Services, "create", broken)
-    monkeypatch.setattr(
-        error_reporter.UnexpectedErrorDialog, "exec", lambda dialog: shown.append(dialog) or 0
-    )
+    monkeypatch.setattr(error_reporter.UnexpectedErrorDialog, "exec", record)
 
     assert nodus_app.run() == 1
     assert len(shown) == 1
@@ -195,7 +199,7 @@ def test_data_from_a_newer_nodus_offers_the_download(nodus_app, paths, opened, m
     raw.execute(f"PRAGMA user_version = {latest_schema_version() + 1}")
     raw.close()
     before = paths.database_path.read_bytes()
-    urls = []
+    urls: list[str] = []
     monkeypatch.setattr(app, "open_url", urls.append)
 
     assert nodus_app.run() == 1
@@ -232,13 +236,14 @@ def test_the_open_one_comes_forward_when_asked(nodus_app, opened, paths, qapp, q
     monkeypatch.setattr(qapp, "exec", lambda: ask_again(paths, opened, qtbot))
 
     assert nodus_app.run() == 0
+    assert opened.window is not None
     assert opened.window.brought_forward == 1
 
 
 def ask_again(paths: AppPaths, opened: Opened, qtbot) -> int:
     """Opens Nodus a second time while the first is running, as the user would."""
     SingleInstance(paths.data_dir).ask_first_to_show()
-    qtbot.waitUntil(lambda: opened.window.brought_forward == 1)
+    qtbot.waitUntil(lambda: cast(MainWindowStandIn, opened.window).brought_forward == 1)
     return 0
 
 
@@ -255,14 +260,12 @@ def test_new_data_speaks_the_system_language_and_keeps_it(nodus_app, paths, open
     English, and saves the choice so it never changes by itself."""
     monkeypatch.setattr(app, "system_language", lambda: Language.ENGLISH)
     names: list[str] = []
-    monkeypatch.setattr(
-        nodus_app,
-        "_open_window",
-        lambda services: (
-            names.extend(c.name for c in services.categories.list_categories())
-            or MainWindowStandIn()
-        ),
-    )
+
+    def open_window(services):
+        names.extend(c.name for c in services.categories.list_categories())
+        return MainWindowStandIn()
+
+    monkeypatch.setattr(nodus_app, "_open_window", open_window)
 
     assert nodus_app.run() == 0
     assert current_language() is Language.ENGLISH

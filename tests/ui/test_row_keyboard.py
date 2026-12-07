@@ -2,6 +2,8 @@
 ↑ and ↓ move between rows, Enter runs the main action, the Menu key or Mayús+F10 opens
 the menu, ← and → fold a group, and Alt+↑ and Alt+↓ move an account in its group."""
 
+from typing import TypeVar
+
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
@@ -14,6 +16,8 @@ from nodus.ui.pages.categories_page import CategoryRow
 from nodus.ui.widgets.tables import row_actions
 from nodus.ui.widgets.tables.row_actions import focus_row
 
+Row = TypeVar("Row", bound=QWidget)
+
 ALT, SHIFT = Qt.KeyboardModifier.AltModifier, Qt.KeyboardModifier.ShiftModifier
 
 
@@ -23,11 +27,13 @@ def settle() -> None:
 
 
 def press(key: Qt.Key, modifier=Qt.KeyboardModifier.NoModifier) -> None:
-    QTest.keyClick(QApplication.focusWidget(), key, modifier)
+    focused = QApplication.focusWidget()
+    assert focused is not None
+    QTest.keyClick(focused, key, modifier)
     settle()
 
 
-def shown(window, kind) -> list[QWidget]:
+def shown(window, kind: type[Row]) -> list[Row]:
     rows = [row for row in window.findChildren(kind) if row.isVisible()]
     return sorted(rows, key=lambda row: row.mapToGlobal(row.rect().topLeft()).y())
 
@@ -67,8 +73,13 @@ def test_enter_runs_the_main_action(window, accounts):
 
 
 def test_the_menu_key_and_shift_f10_open_the_menu(window, accounts, monkeypatch):
-    opened = []
-    monkeypatch.setattr(row_actions, "show_menu", lambda *args: opened.append(args) or FakeMenu())
+    opened: list[tuple] = []
+
+    def show_menu(*args):
+        opened.append(args)
+        return FakeMenu()
+
+    monkeypatch.setattr(row_actions, "show_menu", show_menu)
 
     press(Qt.Key.Key_Menu)
     press(Qt.Key.Key_F10, SHIFT)

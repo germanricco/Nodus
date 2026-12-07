@@ -265,7 +265,7 @@ class TestPage:
         services.budgets.set_limit(food, NOVEMBER, ars("300"))
         page.refresh()
         row = page.rows[0]
-        opened = []
+        opened: list[RecordLink] = []
         page.record_requested.connect(opened.append)
 
         qtbot.mouseClick(row.line, Qt.MouseButton.LeftButton)

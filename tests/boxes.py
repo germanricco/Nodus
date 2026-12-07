@@ -1,10 +1,12 @@
 """Helpers to answer a real question box in tests, as the user would."""
 
 import gc
+from collections.abc import Callable
+from typing import cast
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QMessageBox
 
 
 def answer_box(how: str, buttons: list[str] | None = None) -> None:
@@ -12,9 +14,9 @@ def answer_box(how: str, buttons: list[str] | None = None) -> None:
     (the ✕). Python collects first, so a button the box does not own is gone by then,
     as it would be for the user; ``buttons`` gets the texts of those left."""
 
-    def act():
+    def act() -> None:
         gc.collect()
-        box = QApplication.activeModalWidget()
+        box = cast(QMessageBox, QApplication.activeModalWidget())
         if buttons is not None:
             buttons.extend(button.text() for button in box.buttons())
         if how == "Esc":
@@ -25,3 +27,14 @@ def answer_box(how: str, buttons: list[str] | None = None) -> None:
             next(b for b in box.buttons() if b.text() == how).click()
 
     QTimer.singleShot(0, act)
+
+
+def saying_yes(texts: list[str]) -> Callable[[object, str, str], bool]:
+    """A stand-in for ``confirm`` that answers yes without opening the box and keeps
+    the text of each question in ``texts``."""
+
+    def confirm(_parent: object, _title: str, text: str) -> bool:
+        texts.append(text)
+        return True
+
+    return confirm

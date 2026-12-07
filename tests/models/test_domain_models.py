@@ -115,6 +115,7 @@ def test_implied_rate_is_per_unit_of_the_currency_worth_more(first, second, expe
     if expected is None:
         assert rate is None
     else:
+        assert rate is not None
         assert (rate.base, rate.quote, rate.value) == expected
 
 
