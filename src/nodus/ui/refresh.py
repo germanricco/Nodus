@@ -2,8 +2,8 @@
 
 Every page once listed by hand the changes it shows, and every missing entry was a page
 that showed old data until it was opened again: a balance after paying a charge, a name
-after merging payees. Here no page lists anything. Any change to the data, or to how
-amounts are shown, refreshes what is on screen: the page in view, the accounts of the
+after merging payees. Here no page lists anything. Any change to the data, to how
+amounts are shown or to the day refreshes what is on screen: the page in view, the accounts of the
 sidebar and the bell. A page out of view is refreshed when it is shown
 (``MainWindow.show_page``), so the cost is one refresh of one page per change.
 """
@@ -20,11 +20,12 @@ from nodus.ui.theme.theme_manager import ThemeManager
 
 def screen_signals(event_bus: EventBus) -> list[SignalInstance]:
     """Every signal after which the screen may show something else: each change to the
-    stored data, hiding the amounts and the currency of the totals."""
+    stored data, hiding the amounts, the currency of the totals and a new day."""
     return [
         *event_bus.data_signals(),
         event_bus.amounts_hidden_changed,
         event_bus.net_worth_currency_changed,
+        event_bus.day_changed,
     ]
 
 

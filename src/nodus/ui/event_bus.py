@@ -21,6 +21,7 @@ class EventBus(QObject):
     goals_changed = Signal()
     backups_changed = Signal()
     amounts_hidden_changed = Signal(bool)
+    day_changed = Signal()  # Nodus stayed open into another day
     # The currency totals are converted to (the net worth's) changed.
     net_worth_currency_changed = Signal()
 

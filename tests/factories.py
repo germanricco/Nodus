@@ -179,6 +179,10 @@ class StoppedClock(Clock):
     def now(self) -> datetime:
         return self._now
 
+    def move_to(self, now: datetime) -> None:
+        """Time passes: Nodus stayed open until ``now``."""
+        self._now = now
+
 
 def services_for(database: Database, clock: Clock | None = None) -> Services:
     """The services on ``database``, with their copies in a folder next to it, as in the

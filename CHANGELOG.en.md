@@ -7,6 +7,7 @@ What each version brings, newest first. To update, click “Update” when Nodus
 - Fix: when you edit a movement without changing its amount, the balance under the account shows once, instead of “Balance: X → X”.
 - Fix: when updating, Nodus stops downloading as soon as it receives more than the new version weighs, instead of filling the disk if the download came wrong.
 - Fix: when exporting to CSV, a note or a name that starts with “=”, “+”, “-” or “@” opens in Excel as text, instead of running as a formula.
+- Fix: with Nodus left open from one day to the next, the screens move to the new day by themselves: what is due today, what is overdue and the day's balance stay current without closing it.
 
 ## 1.12.2 — 2026-11-25
 

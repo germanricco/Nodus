@@ -7,6 +7,7 @@ Lo que trae cada versión, de la más nueva a la más vieja. Para actualizar, to
 - Arreglo: al editar un movimiento sin cambiar el monto, el saldo bajo la cuenta se muestra una sola vez, en lugar de «Saldo: X → X».
 - Arreglo: al actualizar, Nodus deja de descargar en cuanto recibe más de lo que pesa la versión nueva, en lugar de seguir llenando el disco si la descarga viniera mal.
 - Arreglo: al exportar a CSV, una nota o un nombre que empieza con «=», «+», «-» o «@» se abre en Excel como texto, en lugar de ejecutarse como una fórmula.
+- Arreglo: con Nodus abierto de un día para el otro, las pantallas pasan solas al día nuevo: lo que vence hoy, lo vencido y el saldo del día se ven al día sin tener que cerrarlo.
 
 ## 1.12.2 — 2026-11-25
 

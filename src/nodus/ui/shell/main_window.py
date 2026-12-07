@@ -35,6 +35,7 @@ from nodus.ui.shell.coach_marks import CoachMarks
 from nodus.ui.shell.command_palette import (
     CommandPalette,
 )
+from nodus.ui.shell.day_watcher import DayWatcher
 from nodus.ui.shell.help_dock import HelpDock
 from nodus.ui.shell.help_panel import HelpPanel
 from nodus.ui.shell.navigator import Navigator
@@ -141,6 +142,8 @@ class MainWindow(QMainWindow):
             event_bus, theme_manager, self.refresh_screen, self._navigator.refresh_current
         )
         event_bus.accounts_changed.connect(self._offer_tour_soon)
+        self._day_watcher = DayWatcher(services.clock.today, self)
+        self._day_watcher.changed.connect(event_bus.day_changed)
         self.show_page(PageId.DASHBOARD)
         self.refresh_notifications()
 

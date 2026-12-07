@@ -36,6 +36,7 @@ CHANGES = [
     "backups_changed",
     "amounts_hidden_changed",
     "net_worth_currency_changed",
+    "day_changed",
 ]
 
 
