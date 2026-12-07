@@ -6,7 +6,7 @@ import dataclasses
 import sqlite3
 from datetime import date
 
-from nodus.database.repositories.base import Repository
+from nodus.database.repositories.base import RecordRepository
 from nodus.models.account import Account, AccountType
 from nodus.models.currency import Currency
 from nodus.models.money import Money
@@ -30,7 +30,7 @@ _BALANCES_SQL = """
 """
 
 
-class AccountRepository(Repository):
+class AccountRepository(RecordRepository[Account]):
     """Reads and writes the ``accounts`` table, and adds up each account's balance in SQL; the rules
     live in ``AccountService``."""
 

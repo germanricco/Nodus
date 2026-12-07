@@ -40,7 +40,8 @@ class NamedRecordService(ABC, Generic[R]):
         self._records = records
 
     def get(self, record_id: int) -> R:
-        return require_found(self._records.get(record_id), _(self.NOT_FOUND_TEXT))
+        record: R = require_found(self._records.get(record_id), _(self.NOT_FOUND_TEXT))
+        return record
 
     def find(self, name: str) -> R | None:
         """The record called ``name``, ignoring case, accents and signs."""

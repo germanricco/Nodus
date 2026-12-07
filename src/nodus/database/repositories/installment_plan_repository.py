@@ -6,7 +6,7 @@ import dataclasses
 import sqlite3
 from datetime import date
 
-from nodus.database.repositories.base import Repository, day_or_none, iso_or_none
+from nodus.database.repositories.base import RecordRepository, day_or_none, iso_or_none
 from nodus.models.currency import Currency
 from nodus.models.installment_plan import InstallmentPlan
 from nodus.models.money import Money
@@ -20,7 +20,7 @@ _SELECT = (
 )
 
 
-class InstallmentPlanRepository(Repository):
+class InstallmentPlanRepository(RecordRepository[InstallmentPlan]):
     """Reads and writes the ``installment_plans`` table; the rules live in
     ``InstallmentService``."""
 
@@ -53,7 +53,7 @@ class InstallmentPlanRepository(Repository):
         self._delete_id(plan_id)
 
     @staticmethod
-    def _values(plan: InstallmentPlan) -> tuple:
+    def _values(plan: InstallmentPlan) -> tuple[object, ...]:
         return (
             plan.count,
             plan.total.cents,

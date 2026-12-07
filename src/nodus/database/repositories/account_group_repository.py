@@ -5,11 +5,11 @@ from __future__ import annotations
 import dataclasses
 import sqlite3
 
-from nodus.database.repositories.base import Repository
+from nodus.database.repositories.base import RecordRepository
 from nodus.models.account_group import AccountGroup
 
 
-class AccountGroupRepository(Repository):
+class AccountGroupRepository(RecordRepository[AccountGroup]):
     """Reads and writes the ``account_groups`` table; the rules live in ``AccountGroupService``."""
 
     TABLE = "account_groups"

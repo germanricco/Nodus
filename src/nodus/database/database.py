@@ -126,7 +126,7 @@ class Database:
 
     @property
     def schema_version(self) -> int:
-        return self._connection.execute("PRAGMA user_version").fetchone()[0]
+        return int(self._connection.execute("PRAGMA user_version").fetchone()[0])
 
     def check_integrity(self) -> None:
         result = self._connection.execute("PRAGMA integrity_check").fetchone()[0]
@@ -237,7 +237,7 @@ class Database:
             try:
                 if connection.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
                     raise DatabaseError(f"{path}: integrity check failed")
-                return connection.execute("PRAGMA user_version").fetchone()[0]
+                return int(connection.execute("PRAGMA user_version").fetchone()[0])
             finally:
                 connection.close()
         except sqlite3.DatabaseError as error:

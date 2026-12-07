@@ -70,7 +70,7 @@ class GoalRepository(Repository):
         return {goal_id: tuple(shares) for goal_id, shares in found.items()}
 
     @staticmethod
-    def _values(goal: Goal) -> tuple:
+    def _values(goal: Goal) -> tuple[object, ...]:
         return (
             goal.name,
             goal.target.cents,

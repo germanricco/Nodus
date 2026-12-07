@@ -15,6 +15,9 @@ from nodus.ui.background import BackgroundCall
 from nodus.ui.event_bus import EventBus
 from nodus.ui.text.labels import rate_text
 
+# What came of one update: pesos per unit of each currency.
+UpdatedRates = dict[Currency, Decimal]
+
 
 class RateUpdater(QObject):
     """Runs the DolarApi requests off the interface thread and saves the results on it.
@@ -24,7 +27,7 @@ class RateUpdater(QObject):
     means none came.
     """
 
-    updated = Signal(object)  # dict[Currency, Decimal]
+    updated = Signal(object)  # UpdatedRates
     failed = Signal()
 
     def __init__(self, services: Services, event_bus: EventBus, parent: QObject | None = None):
@@ -52,7 +55,7 @@ class RateUpdater(QObject):
         self.running = True
         self._call.start()
 
-    def _save(self, rates: dict[Currency, Decimal], today: date, force: bool) -> None:
+    def _save(self, rates: UpdatedRates, today: date, force: bool) -> None:
         self.running = False
         if not rates:
             self.failed.emit()
@@ -82,7 +85,7 @@ def shared_rate_updater(services: Services, event_bus: EventBus) -> RateUpdater:
     return updater
 
 
-def updated_text(rates: dict[Currency, Decimal]) -> str:
+def updated_text(rates: UpdatedRates) -> str:
     """The toast once rates arrive: the dollar's, which is the one people look at."""
     if Currency.USD in rates:
         dollar = rate_text(Currency.USD, HOME_CURRENCY, rates[Currency.USD])

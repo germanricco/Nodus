@@ -9,12 +9,12 @@ from collections import defaultdict
 from collections.abc import Iterable
 from typing import Any
 
-from nodus.database.repositories.base import Repository
+from nodus.database.repositories.base import RecordRepository
 from nodus.models.palette import palette_color
 from nodus.models.tag import Tag
 
 
-class TagRepository(Repository):
+class TagRepository(RecordRepository[Tag]):
     """Reads and writes the ``tags`` table and which transactions carry each one; the rules live in
     ``TagService``."""
 
@@ -53,7 +53,7 @@ class TagRepository(Repository):
         """The tag as stored, for ``put_back`` (undoing a merge)."""
         return self._row("tags", tag_id)
 
-    def put_back(self, row: dict) -> None:
+    def put_back(self, row: dict[str, Any]) -> None:
         self._put_back("tags", row)
 
     def tagged(self, tag_id: int) -> set[int]:
@@ -102,18 +102,16 @@ class TagRepository(Repository):
         )
 
     def count_transactions(self, tag_id: int) -> int:
-        row = self._fetch_row("SELECT COUNT(*) FROM transaction_tags WHERE tag_id = ?", (tag_id,))
-        return row[0]
+        return self._fetch_int("SELECT COUNT(*) FROM transaction_tags WHERE tag_id = ?", (tag_id,))
 
     def count_tagged(self, tag_ids: builtins.list[int]) -> int:
         """How many transactions carry at least one of ``tag_ids``."""
         marks = ", ".join("?" * len(tag_ids))
-        row = self._fetch_row(
+        return self._fetch_int(
             "SELECT COUNT(DISTINCT transaction_id) FROM transaction_tags"
             f" WHERE tag_id IN ({marks})",
             tuple(tag_ids),
         )
-        return row[0]
 
     def reassign(self, source_id: int, target_id: int) -> None:
         """Gives ``target_id`` to every transaction tagged ``source_id``, which loses it."""

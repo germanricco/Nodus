@@ -72,7 +72,8 @@ class InstallmentFields(QWidget):
     def count(self) -> int | None:
         """How many installments; None while «Otra cantidad» has no number from 1 to 72."""
         if not self.is_other:
-            return self.count_input.currentData()
+            chosen: int | None = self.count_input.currentData()
+            return chosen
         text = self.other_input.text()
         count = int(text) if text.isdigit() else 0
         return count if 1 <= count <= MAX_INSTALLMENTS else None

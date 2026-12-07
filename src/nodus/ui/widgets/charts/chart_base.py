@@ -315,7 +315,7 @@ def nice_step(span: float) -> float:
     """The round step at least ``span`` long: 1, 2, 2.5 or 5 times a power of ten."""
     if span <= 0:
         return 1.0
-    magnitude = 10 ** math.floor(math.log10(span))
+    magnitude = 10.0 ** math.floor(math.log10(span))
     return next(f * magnitude for f in (1, 2, 2.5, 5, 10) if f * magnitude >= span)
 
 

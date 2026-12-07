@@ -5,12 +5,14 @@ from __future__ import annotations
 import sqlite3
 from collections.abc import Mapping, Sequence
 from datetime import date
-from typing import Any
+from typing import Any, Generic, TypeVar
 
 from nodus.database.database import Database
 
 # Values per ``IN`` list: well below the 999 parameters older SQLite versions allow.
 _IN_CHUNK = 500
+
+R = TypeVar("R")
 
 # ``LIKE`` with a backslash as escape character, for ``contains`` patterns.
 LIKE = "LIKE ? ESCAPE '\\'"
@@ -43,25 +45,15 @@ class Repository:
     # The table a subclass keeps its records in, for the helpers below.
     TABLE = ""
 
-    def _from_row(self, row: sqlite3.Row) -> Any:
-        """The domain record a row of ``TABLE`` holds; each subclass builds its own."""
-        raise NotImplementedError
-
     def __init__(self, database: Database) -> None:
         self._database = database
-
-    def _one_where(self, column: str, value: Any) -> Any:
-        """The record whose ``column`` is ``value``, built by ``_from_row``, or None."""
-        row = self._fetch_one(f"SELECT * FROM {self.TABLE} WHERE {column} = ?", (value,))
-        return self._from_row(row) if row else None
 
     def _delete_id(self, row_id: int) -> None:
         self._execute(f"DELETE FROM {self.TABLE} WHERE id = ?", (row_id,))
 
     def _next_position(self) -> int:
         """The position after the last record, so a new one goes at the end."""
-        row = self._fetch_row(f"SELECT COALESCE(MAX(position), -1) + 1 AS next FROM {self.TABLE}")
-        return row["next"]
+        return self._fetch_int(f"SELECT COALESCE(MAX(position), -1) + 1 FROM {self.TABLE}")
 
     def _set_positions(self, positions: dict[int, int]) -> None:
         """Saves the position of each record id in ``positions``."""
@@ -74,7 +66,8 @@ class Repository:
         return self._database.connection.execute(sql, params)
 
     def _fetch_one(self, sql: str, params: Sequence[Any] = ()) -> sqlite3.Row | None:
-        return self._execute(sql, params).fetchone()
+        row: sqlite3.Row | None = self._execute(sql, params).fetchone()
+        return row
 
     def _fetch_row(self, sql: str, params: Sequence[Any] = ()) -> sqlite3.Row:
         """The row a query always returns: an aggregate such as ``COUNT``, or a record
@@ -83,6 +76,11 @@ class Repository:
         if row is None:
             raise LookupError(f"Expected a row from: {sql}")
         return row
+
+    def _fetch_int(self, sql: str, params: Sequence[Any] = ()) -> int:
+        """The whole number a query always returns in its first column, such as a
+        ``COUNT``."""
+        return int(self._fetch_row(sql, params)[0])
 
     def _fetch_all(self, sql: str, params: Sequence[Any] = ()) -> list[sqlite3.Row]:
         return self._execute(sql, params).fetchall()
@@ -111,3 +109,16 @@ class Repository:
         columns = ", ".join(row)
         marks = ", ".join("?" * len(row))
         self._execute(f"INSERT INTO {table} ({columns}) VALUES ({marks})", tuple(row.values()))
+
+
+class RecordRepository(Repository, Generic[R]):
+    """A repository whose rows each hold one domain record, ``R``."""
+
+    def _from_row(self, row: sqlite3.Row) -> R:
+        """The domain record a row of ``TABLE`` holds; each subclass builds its own."""
+        raise NotImplementedError
+
+    def _one_where(self, column: str, value: Any) -> R | None:
+        """The record whose ``column`` is ``value``, built by ``_from_row``, or None."""
+        row = self._fetch_one(f"SELECT * FROM {self.TABLE} WHERE {column} = ?", (value,))
+        return self._from_row(row) if row else None

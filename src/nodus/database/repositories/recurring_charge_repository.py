@@ -7,7 +7,7 @@ import sqlite3
 from datetime import date
 from decimal import Decimal
 
-from nodus.database.repositories.base import Repository
+from nodus.database.repositories.base import RecordRepository
 from nodus.models.currency import Currency
 from nodus.models.money import Money
 from nodus.models.recurring_charge import Frequency, RecurringCharge
@@ -15,7 +15,7 @@ from nodus.models.recurring_charge import Frequency, RecurringCharge
 _SELECT = "SELECT * FROM recurring_charges"
 
 
-class RecurringChargeRepository(Repository):
+class RecurringChargeRepository(RecordRepository[RecurringCharge]):
     """Reads and writes the ``recurring_charges`` table; the rules live in
     ``RecurringChargeService``."""
 
@@ -46,17 +46,15 @@ class RecurringChargeRepository(Repository):
         return [self._from_row(row) for row in self._fetch_all(f"{_SELECT} ORDER BY id")]
 
     def count_for_account(self, account_id: int) -> int:
-        row = self._fetch_row(
-            "SELECT COUNT(*) AS charges FROM recurring_charges WHERE account_id = ?",
-            (account_id,),
+        return self._fetch_int(
+            "SELECT COUNT(*) FROM recurring_charges WHERE account_id = ?", (account_id,)
         )
-        return row["charges"]
 
     def delete(self, charge_id: int) -> None:
         self._delete_id(charge_id)
 
     @staticmethod
-    def _values(charge: RecurringCharge) -> tuple:
+    def _values(charge: RecurringCharge) -> tuple[object, ...]:
         return (
             charge.name,
             charge.amount.cents,

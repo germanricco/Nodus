@@ -260,7 +260,10 @@ class RecurringPage(Page):
         self._sections.addStretch()
 
     def _installments_card(
-        self, purchases: list[InstallmentSummary], categories: dict, today: date
+        self,
+        purchases: list[InstallmentSummary],
+        categories: dict[int | None, Category],
+        today: date,
     ) -> Card:
         """The purchases with installments to come, soonest first, as Transacciones shows
         their installments."""

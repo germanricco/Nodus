@@ -152,7 +152,8 @@ class _SelectorComboBox(ComboBox):
 
     def current_id(self) -> int | None:
         """The selected item's id; None for the "any" item or an empty list."""
-        return self.currentData()
+        selected: int | None = self.currentData()
+        return selected
 
     def select(self, item_id: int | None) -> None:
         """Selects the item with ``item_id``. Without it, the list shows its placeholder

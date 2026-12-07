@@ -31,7 +31,8 @@ def downloader(user_agent: str, accept: str = "application/json") -> Fetch:
 
         request = urllib.request.Request(url, headers={"User-Agent": user_agent, "Accept": accept})
         with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
-            return response.read()
+            body: bytes = response.read()
+            return body
 
     return fetch
 

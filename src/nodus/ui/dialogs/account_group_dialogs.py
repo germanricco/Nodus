@@ -43,7 +43,7 @@ class GroupPicker:
 
     @property
     def is_new(self) -> bool:
-        return self.input.currentData() == NEW_GROUP
+        return bool(self.input.currentData() == NEW_GROUP)
 
     def required(self) -> tuple[QWidget, str]:
         """The new group's name, required while it is shown."""
@@ -52,7 +52,8 @@ class GroupPicker:
     def group_id(self) -> int | None:
         """The chosen group, creating it first if it is a new one."""
         if not self.is_new:
-            return self.input.currentData()
+            chosen: int | None = self.input.currentData()
+            return chosen
         try:
             return self._services.account_groups.create(self.name_input.text()).id
         except ValidationError as error:

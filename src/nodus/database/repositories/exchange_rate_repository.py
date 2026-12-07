@@ -7,12 +7,12 @@ import sqlite3
 from datetime import date
 from decimal import Decimal
 
-from nodus.database.repositories.base import Repository
+from nodus.database.repositories.base import RecordRepository
 from nodus.models.currency import Currency
 from nodus.models.exchange_rate import ExchangeRate
 
 
-class ExchangeRateRepository(Repository):
+class ExchangeRateRepository(RecordRepository[ExchangeRate]):
     """Reads and writes the ``exchange_rates`` table, one rate per currency and day; the rules live
     in ``ExchangeRateService``."""
 

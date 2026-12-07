@@ -29,7 +29,7 @@ from nodus.ui.event_bus import EventBus
 from nodus.ui.navigation import DetailId, PageId, RecordLink, TransactionFocus
 from nodus.ui.pages.base.detail_page import DetailPage
 from nodus.ui.pages.base.page import Page
-from nodus.ui.rate_updater import shared_rate_updater, updated_text
+from nodus.ui.rate_updater import UpdatedRates, shared_rate_updater, updated_text
 from nodus.ui.refresh import refresh_on_changes
 from nodus.ui.shell.coach_marks import CoachMarks
 from nodus.ui.shell.command_palette import (
@@ -147,7 +147,7 @@ class MainWindow(QMainWindow):
         self.show_page(PageId.DASHBOARD)
         self.refresh_notifications()
 
-    def _announce_rates(self, rates: dict) -> None:
+    def _announce_rates(self, rates: UpdatedRates) -> None:
         self.toast(updated_text(rates))
 
     def refresh_screen(self) -> None:

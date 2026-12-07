@@ -58,7 +58,7 @@ class ListPopupDelegate(QStyledItemDelegate):
 
 
 def _is_separator(index: _Index) -> bool:
-    return index.data(Qt.ItemDataRole.AccessibleDescriptionRole) == _SEPARATOR
+    return bool(index.data(Qt.ItemDataRole.AccessibleDescriptionRole) == _SEPARATOR)
 
 
 def style_as_list_popup(view: QAbstractItemView) -> None:

@@ -34,7 +34,9 @@ class ProblemRow:
     label: str
 
 
-def _rows(connection: sqlite3.Connection, sql: str, params: Iterable = ()) -> list:
+def _rows(
+    connection: sqlite3.Connection, sql: str, params: Iterable[object] = ()
+) -> list[sqlite3.Row]:
     return connection.execute(sql, tuple(params)).fetchall()
 
 
@@ -85,7 +87,7 @@ def _named(connection: sqlite3.Connection, table: str, ids: Iterable[int]) -> li
     ]  # fmt: skip
 
 
-def _labelled(table: str, rows: Iterable[tuple]) -> list[ProblemRow]:
+def _labelled(table: str, rows: Iterable[tuple[int | str, str]]) -> list[ProblemRow]:
     return [ProblemRow(table, row_id, label) for row_id, label in sorted(set(rows))]
 
 
@@ -101,7 +103,7 @@ def amount_out_of_range(connection: sqlite3.Connection) -> list[ProblemRow]:
             _whole_units_only(currency) and cents % CENTS_PER_UNIT != 0
         )
 
-    def amounts(sql: str) -> list:
+    def amounts(sql: str) -> list[int]:
         return [row[0] for row in _rows(connection, sql) if wrong(row[1], row[2])]
 
     accounts = "JOIN accounts a ON a.id = x.account_id"
@@ -196,7 +198,7 @@ def date_out_of_range(connection: sqlite3.Connection) -> list[ProblemRow]:
         day = _day(text)
         return day is None or not FIRST_DAY <= day <= LAST_DAY
 
-    def ids(sql: str, optional: bool = False) -> list:
+    def ids(sql: str, optional: bool = False) -> list[int]:
         return [
             row[0]
             for row in _rows(connection, sql)
@@ -343,9 +345,8 @@ def category_tree(connection: sqlite3.Connection) -> list[ProblemRow]:
 def system_categories(connection: sqlite3.Connection) -> list[ProblemRow]:
     """A category Nodus needs that is missing, or there twice: «Otros» of each kind and
     the refunds one. Its ``label`` says which: the kind, or ``REFUNDS``."""
-    counts = dict(
-        _rows(connection, "SELECT kind, COUNT(*) FROM categories WHERE is_system = 1 GROUP BY kind")
-    )
+    sql = "SELECT kind, COUNT(*) FROM categories WHERE is_system = 1 GROUP BY kind"
+    counts: dict[str, int] = {row[0]: row[1] for row in _rows(connection, sql)}
     counts[REFUNDS] = connection.execute(
         "SELECT COUNT(*) FROM categories WHERE is_refunds = 1"
     ).fetchone()[0]
@@ -361,7 +362,7 @@ def duplicate_names(connection: sqlite3.Connection) -> list[ProblemRow]:
     same once accents, case and signs are left aside."""
 
     def repeated(table: str, sql: str) -> list[ProblemRow]:
-        groups: defaultdict[tuple, list[int]] = defaultdict(list)
+        groups: defaultdict[tuple[object, ...], list[int]] = defaultdict(list)
         for row in _rows(connection, sql):
             groups[(*tuple(row)[2:], normalize_name(row[1]))].append(row[0])
         return _named(

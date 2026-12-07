@@ -18,6 +18,7 @@ import tempfile
 import threading
 from pathlib import Path
 from types import TracebackType
+from typing import Any
 
 from PySide6.QtGui import QFont, QFontInfo, QImageReader
 from PySide6.QtWidgets import QApplication
@@ -109,7 +110,7 @@ class SmokeTest:
             folder = self._temporary.name
         self.paths = AppPaths(Path(folder))
         self.problems: list[str] = []
-        self._previous: tuple | None = None
+        self._previous: tuple[Any, Any] | None = None
 
     def install(self) -> None:
         """Records the errors nothing caught, instead of showing them in a dialog that

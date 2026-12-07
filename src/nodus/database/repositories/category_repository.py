@@ -7,12 +7,12 @@ import dataclasses
 import sqlite3
 from typing import Any
 
-from nodus.database.repositories.base import Repository
+from nodus.database.repositories.base import RecordRepository
 from nodus.models.category import Category, fixed_name
 from nodus.models.transaction import TransactionType
 
 
-class CategoryRepository(Repository):
+class CategoryRepository(RecordRepository[Category]):
     """Reads and writes the ``categories`` table; the rules live in ``CategoryService``."""
 
     TABLE = "categories"
@@ -48,7 +48,7 @@ class CategoryRepository(Repository):
 
     def list(self, kind: TransactionType | None = None) -> list[Category]:
         sql = "SELECT * FROM categories"
-        params: tuple = ()
+        params: tuple[object, ...] = ()
         if kind is not None:
             sql += " WHERE kind = ?"
             params = (kind.value,)
@@ -72,11 +72,10 @@ class CategoryRepository(Repository):
 
     def count_transactions(self, category_ids: builtins.list[int]) -> int:
         placeholders = ", ".join("?" * len(category_ids))
-        row = self._fetch_row(
-            f"SELECT COUNT(*) AS total FROM transactions WHERE category_id IN ({placeholders})",
+        return self._fetch_int(
+            f"SELECT COUNT(*) FROM transactions WHERE category_id IN ({placeholders})",
             category_ids,
         )
-        return row["total"]
 
     def reassign_transactions(self, from_category_id: int, to_category_id: int) -> None:
         """Moves the category's transactions and recurring charges to another category."""
@@ -100,7 +99,7 @@ class CategoryRepository(Repository):
         """The category as stored, for ``put_back`` (undoing a merge)."""
         return self._row(self.TABLE, category_id)
 
-    def put_back(self, row: dict) -> None:
+    def put_back(self, row: dict[str, Any]) -> None:
         self._put_back(self.TABLE, row)
 
     def references(self, category_id: int) -> dict[tuple[str, str], builtins.list[int]]:
@@ -125,12 +124,12 @@ class CategoryRepository(Repository):
                 [(category_id, row_id) for row_id in ids],
             )
 
-    def budget_rows(self, category_id: int) -> builtins.list[dict]:
+    def budget_rows(self, category_id: int) -> builtins.list[dict[str, Any]]:
         """The category's monthly limits as stored: deleting it deletes them too."""
         rows = self._fetch_all("SELECT * FROM budget_limits WHERE category_id = ?", (category_id,))
         return [dict(row) for row in rows]
 
-    def put_back_budget(self, row: dict) -> None:
+    def put_back_budget(self, row: dict[str, Any]) -> None:
         self._put_back("budget_limits", row)
 
     def move_budgets(self, from_category_id: int, to_category_id: int) -> None:

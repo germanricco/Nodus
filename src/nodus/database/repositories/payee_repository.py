@@ -8,12 +8,12 @@ import sqlite3
 from datetime import date
 from typing import Any
 
-from nodus.database.repositories.base import Repository
+from nodus.database.repositories.base import RecordRepository
 from nodus.models.payee import Payee, PayeeUsage
 from nodus.models.transaction import TransactionType
 
 
-class PayeeRepository(Repository):
+class PayeeRepository(RecordRepository[Payee]):
     """Reads and writes the ``payees`` table; the rules live in ``PayeeService``."""
 
     TABLE = "payees"
@@ -41,8 +41,7 @@ class PayeeRepository(Repository):
         return [self._from_row(row) for row in self._fetch_all("SELECT * FROM payees")]
 
     def count_transactions(self, payee_id: int) -> int:
-        row = self._fetch_row("SELECT COUNT(*) FROM transactions WHERE payee_id = ?", (payee_id,))
-        return row[0]
+        return self._fetch_int("SELECT COUNT(*) FROM transactions WHERE payee_id = ?", (payee_id,))
 
     def usage(self, kind: TransactionType, since: date, until: date) -> dict[int, PayeeUsage]:
         """How each payee was used in ``kind`` transactions from ``since`` to ``until``,
@@ -84,7 +83,7 @@ class PayeeRepository(Repository):
         """The payee as stored, for ``put_back`` (undoing a merge)."""
         return self._row("payees", payee_id)
 
-    def put_back(self, row: dict) -> None:
+    def put_back(self, row: dict[str, Any]) -> None:
         self._put_back("payees", row)
 
     def transaction_ids(self, payee_id: int) -> builtins.list[int]:

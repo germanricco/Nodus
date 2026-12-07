@@ -8,7 +8,7 @@ import sqlite3
 from datetime import date
 from enum import Enum
 
-from nodus.database.repositories.base import LIKE, Repository, contains
+from nodus.database.repositories.base import LIKE, RecordRepository, contains
 from nodus.models.currency import Currency
 from nodus.models.installment_plan import Installment
 from nodus.models.money import Money
@@ -26,7 +26,7 @@ _FROM = (
 _SELECT = f"SELECT t.*, a.currency, ip.count AS installment_count {_FROM}"
 
 
-class TransactionRepository(Repository):
+class TransactionRepository(RecordRepository[Transaction]):
     """Reads and writes the ``transactions`` table, income, expenses and both legs of transfers
     alike; the rules live in the services of ``services/transactions``."""
 
@@ -130,9 +130,9 @@ class TransactionRepository(Repository):
         self._execute("DELETE FROM transactions WHERE installment_plan_id = ?", (plan_id,))
 
     @staticmethod
-    def _where(criteria: TransactionFilter) -> tuple[builtins.list[str], builtins.list]:
+    def _where(criteria: TransactionFilter) -> tuple[builtins.list[str], builtins.list[object]]:
         conditions: list[str] = []
-        params: list = []
+        params: list[object] = []
         for attribute, condition in _MATCHES:
             value = getattr(criteria, attribute)
             if value is not None:
@@ -157,7 +157,7 @@ class TransactionRepository(Repository):
         return conditions, params
 
     @staticmethod
-    def _values(transaction: Transaction) -> tuple:
+    def _values(transaction: Transaction) -> tuple[object, ...]:
         installment = transaction.installment
         return (
             transaction.account_id,

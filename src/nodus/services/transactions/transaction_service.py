@@ -14,10 +14,7 @@ from nodus.database.database import Database
 from nodus.database.repositories.account_repository import AccountRepository
 from nodus.database.repositories.category_repository import CategoryRepository
 from nodus.database.repositories.tag_repository import TagRepository
-from nodus.database.repositories.transaction_repository import (
-    TransactionFilter,
-    TransactionRepository,
-)
+from nodus.database.repositories.transaction_repository import TransactionRepository
 from nodus.i18n import _
 from nodus.models.account import Account
 from nodus.models.identity import saved_id
@@ -25,6 +22,7 @@ from nodus.models.money import Money
 from nodus.models.period import Month, Period
 from nodus.models.tag import Tag
 from nodus.models.transaction import Transaction, TransactionType, transfer_id_of
+from nodus.models.transaction_filter import TransactionFilter
 from nodus.services.backups.backup_service import LARGE_DELETE, BackupService
 from nodus.services.errors import Field, ValidationError, require_found, require_in_calendar
 from nodus.services.external.clock import Clock

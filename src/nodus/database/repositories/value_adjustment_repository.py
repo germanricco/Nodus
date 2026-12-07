@@ -7,13 +7,13 @@ import sqlite3
 from datetime import date
 from typing import Any
 
-from nodus.database.repositories.base import Repository
+from nodus.database.repositories.base import RecordRepository
 from nodus.models.currency import Currency
 from nodus.models.money import Money
 from nodus.models.value_adjustment import ValueAdjustment
 
 
-class ValueAdjustmentRepository(Repository):
+class ValueAdjustmentRepository(RecordRepository[ValueAdjustment]):
     """Reads and writes the ``value_adjustments`` table; the rules live in ``AccountService``."""
 
     TABLE = "value_adjustments"

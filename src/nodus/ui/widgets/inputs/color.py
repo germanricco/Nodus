@@ -134,7 +134,7 @@ class ColorPicker(QWidget):
     def color(self) -> str:
         checked = self._group.checkedButton()
         assert checked is not None  # one swatch is always checked
-        return checked.property("color")
+        return str(checked.property("color"))
 
     def set_color(self, color: str) -> None:
         color = color.lower()
