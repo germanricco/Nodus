@@ -564,7 +564,7 @@ class TestRecurring:
     def test_a_purchase_alone_is_enough_to_leave_the_empty_state(
         self, services, recurring, heladera
     ):
-        recurring.refresh(TODAY)
+        recurring.refresh()
 
         [row] = recurring.installment_rows
         assert row.title_label.text() == "Heladera"
@@ -573,7 +573,7 @@ class TestRecurring:
         assert recurring.installments_label.text() == "$ 12.500,00"
 
     def test_its_menu_is_the_one_of_the_list(self, recurring, heladera):
-        recurring.refresh(TODAY)
+        recurring.refresh()
 
         actions = recurring.installment_rows[0].more_button.actions_list()
         assert texts(actions) == [
@@ -586,12 +586,12 @@ class TestRecurring:
     def test_a_finished_purchase_leaves_the_group(self, services, recurring, heladera):
         services.installments.settle(heladera.id, TODAY)
 
-        recurring.refresh(TODAY)
+        recurring.refresh()
 
         assert recurring.installment_rows == []
 
     def test_follows_changes_to_the_transactions(self, services, event_bus, recurring, pesos):
-        recurring.refresh(TODAY)
+        recurring.refresh()
         assert recurring.installment_rows == []
         draft = expense_draft(services, pesos.id, ars("1000"), TODAY, note="Silla")
         services.installments.create(draft, InstallmentPlan(None, 2, ars("1000"), TODAY))

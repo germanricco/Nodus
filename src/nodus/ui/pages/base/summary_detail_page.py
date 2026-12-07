@@ -3,7 +3,6 @@ and every movement it has."""
 
 from __future__ import annotations
 
-from datetime import date
 from typing import Generic
 
 from PySide6.QtCore import Signal
@@ -62,7 +61,6 @@ class SummaryDetailPage(DetailPage, Generic[S]):
         self._event_bus = event_bus
         self._hidden = services.settings.amounts_hidden()
         self.summary: S | None = None
-        self.today: date | None = None  # fixed by tests; otherwise the real date
 
         self.edit_button = self.add_header_button(_("Editar"))
         self.edit_button.clicked.connect(lambda: self.edit_item(self.shown_summary))
@@ -103,7 +101,7 @@ class SummaryDetailPage(DetailPage, Generic[S]):
 
     def recent(self) -> Period:
         """The months the page adds up."""
-        return Period.recent(self.today or date.today())
+        return Period.recent(self._services.clock.today())
 
     # To implement
 

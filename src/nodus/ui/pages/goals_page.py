@@ -3,8 +3,6 @@ there in time, in progress first, then reached, then archived."""
 
 from __future__ import annotations
 
-from datetime import date
-
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QHBoxLayout,
@@ -195,7 +193,6 @@ class GoalsPage(Page):
         self._services = services
         self._event_bus = event_bus
         self._theme_manager = theme_manager
-        self._today: date | None = None
         self.create_button = self.add_header_button(_("Agregar meta"), primary=True)
         self.create_button.clicked.connect(lambda: self.open_goal_dialog())
 
@@ -204,11 +201,8 @@ class GoalsPage(Page):
         self._shown: dict[int | None, float] = {}  # each bar, where its next one starts
         self.archived: ArchivedSection | None = None
 
-    def refresh(self, today: date | None = None) -> None:
-        """``today`` is fixed by tests, and kept by later refreshes; otherwise the
-        real date is used."""
-        self._today = today = today or self._today
-        today = today or date.today()
+    def refresh(self) -> None:
+        today = self._services.clock.today()
         self._shown = shown_fractions({card.goal.id: card.bar for card in self.cards})
         clear_layout(self._sections)
         self.cards = []
@@ -241,9 +235,7 @@ class GoalsPage(Page):
     # Actions
 
     def open_goal_dialog(self, goal: Goal | None = None, account: Account | None = None) -> None:
-        GoalDialog(
-            self._services, self._event_bus, goal, account, self._today, parent=self.window()
-        ).exec()
+        GoalDialog(self._services, self._event_bus, goal, account, parent=self.window()).exec()
 
     def toggle_archived(self, goal: Goal) -> None:
         toggle_goal_archived(self._services, self._event_bus, goal)

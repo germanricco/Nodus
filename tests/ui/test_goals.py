@@ -27,7 +27,7 @@ def page(qtbot, services, event_bus, theme_manager) -> GoalsPage:
     goals = GoalsPage(services, event_bus, theme_manager)
     qtbot.addWidget(goals)
     in_view(goals, event_bus, theme_manager)
-    goals.refresh(TODAY)
+    goals.refresh()
     return goals
 
 
@@ -112,7 +112,7 @@ class TestPage:
         services.goals.set_archived(archived.id, True)  # which frees the account
         make_goal(services, savings, 40, target="100", name="Regalo")
         make_goal(services, savings, 60)
-        page.refresh(TODAY)
+        page.refresh()
 
         assert [card.goal.name for card in page.cards] == ["Viaje", "Regalo", "Auto"]
         assert page.archived.toggle.text() == "ARCHIVADAS (1)  ▾"
@@ -121,13 +121,13 @@ class TestPage:
         page.archived.toggle.click()
         assert services.settings.archive_folded("goals")
         assert not page.archived.content.isVisibleTo(page)
-        page.refresh(TODAY)
+        page.refresh()
         assert page.archived.toggle.text() == "ARCHIVADAS (1)  ▸"
         assert not page.archived.content.isVisibleTo(page)
 
     def test_a_card_says_how_far_it_got_and_by_when(self, services, page, savings):
         make_goal(services, savings)
-        page.refresh(TODAY)
+        page.refresh()
 
         [card] = page.cards
         assert card.context_label.text() == "Ahorro (100 %) · para marzo de 2027"
@@ -141,7 +141,7 @@ class TestPage:
         services.goals.create(
             GoalDraft("Viaje", usd("2000"), None, (GoalShare(pesos.id, 100),)), TODAY
         )
-        page.refresh(TODAY)
+        page.refresh()
 
         [card] = page.cards
         assert card.pill.text() == "Sin cotización"
@@ -166,7 +166,7 @@ class TestPage:
 
     def test_archive_and_delete(self, monkeypatch, services, page, savings):
         goal = make_goal(services, savings)
-        page.refresh(TODAY)
+        page.refresh()
         page.toggle_archived(page.cards[0].goal)
         assert services.goals.get(goal.id).is_archived
 
@@ -183,7 +183,7 @@ class TestPage:
 
 class TestDialog:
     def dialog(self, qtbot, services, event_bus, **kwargs) -> GoalDialog:
-        dialog = GoalDialog(services, event_bus, today=TODAY, **kwargs)
+        dialog = GoalDialog(services, event_bus, **kwargs)
         qtbot.addWidget(dialog)
         return dialog
 
@@ -470,7 +470,7 @@ class TestBarsAcrossRefreshes:
     ):
         account = services.accounts.create("Ahorro", AccountType.BANK, Currency.USD, usd("500"))
         make_goal(services, account)
-        page.refresh(TODAY)
+        page.refresh()
         page.show()
         qtbot.waitUntil(lambda: page.cards[0].bar.progress == 1)
 
@@ -484,7 +484,7 @@ class TestBarsAcrossRefreshes:
     ):
         account = services.accounts.create("Ahorro", AccountType.BANK, Currency.USD, usd("500"))
         make_goal(services, account)
-        page.refresh(TODAY)
+        page.refresh()
         page.show()
         qtbot.waitUntil(lambda: page.cards[0].bar.progress == 1)
 

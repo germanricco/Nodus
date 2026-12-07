@@ -102,7 +102,6 @@ class TestAccountDetail:
         services.transactions.create(expense_draft(services, pesos.id, ars("300")))
         window.show_detail(DetailId.ACCOUNT, pesos.id)
         detail = window.detail(DetailId.ACCOUNT)
-        detail.today = TODAY
         detail.refresh()
 
         assert detail.incoming_label.text() == "$ 5.000,00"
@@ -255,7 +254,6 @@ class TestCategoryDetail:
             services.transactions.create(
                 expense_draft(services, pesos.id, ars(amount), category_id=category)
             )
-        window.detail(DetailId.CATEGORY).today = TODAY
         return services.categories.get(vivienda)
 
     def open(self, window, category_id):
@@ -359,7 +357,6 @@ class TestCategoryDetail:
             services.transactions.create(
                 expense_draft(services, pesos.id, ars(amount), day, category_id=ocio)
             )
-        window.detail(DetailId.CATEGORY).today = TODAY
 
         badge = self.open(window, ocio).change_badge
 

@@ -1,8 +1,18 @@
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 
 import pytest
-from factories import TODAY, ars, category_id, charge_draft, eur, light_theme, usd
+from factories import (
+    TODAY,
+    StoppedClock,
+    ars,
+    category_id,
+    charge_draft,
+    eur,
+    light_theme,
+    services_for,
+    usd,
+)
 from menus import run_action
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QLabel
@@ -22,7 +32,7 @@ from nodus.ui.text.labels import due_label
 def page(qtbot, services, event_bus) -> RecurringPage:
     recurring = RecurringPage(services, event_bus, light_theme())
     qtbot.addWidget(recurring)
-    recurring.refresh(TODAY)
+    recurring.refresh()
     return recurring
 
 
@@ -112,7 +122,7 @@ class TestChargeDialog:
 class TestPayDialog:
     def test_comes_filled_in_and_records_the_payment(self, qtbot, services, event_bus, pesos):
         charge = create(services, pesos.id, "15000", date(2026, 11, 1))
-        dialog = make(qtbot, PayChargeDialog(services, event_bus, charge, today=TODAY))
+        dialog = make(qtbot, PayChargeDialog(services, event_bus, charge))
         assert dialog.amount_input.money() == ars("15000")
         assert dialog.date_input.day() == TODAY
         assert "01/12/2026" in dialog.next_hint.text()
@@ -138,7 +148,7 @@ class TestPage:
         page = RecurringPage(services, event_bus, light_theme())
         qtbot.addWidget(page)
 
-        page.refresh(TODAY)
+        page.refresh()
 
         assert [row.charge.name for row in page.rows] == ["Vencido", "Pronto", "Después", "Pausado"]
         overdue, *_rest, paused_row = page.rows
@@ -148,16 +158,17 @@ class TestPage:
         assert page.active_label.text() == "3"
         assert page.monthly_label.text() == "$ 3.000,00"
 
-    def test_nearest_charge_comes_first(self, qtbot, services, event_bus, pesos):
+    def test_nearest_charge_comes_first(self, qtbot, database, services, event_bus, pesos):
         """Created in any order, they list by date: within «Próximos 7 días» and after."""
         for day, name in [(date(2026, 11, 20), "Día 20"), (date(2026, 12, 2), "2 de dic"),
                           (date(2026, 11, 11), "Día 11"), (date(2026, 11, 8), "Día 8"),
                           (date(2026, 11, 30), "Día 30")]:  # fmt: skip
             create(services, pesos.id, due=day, name=name)
-        page = RecurringPage(services, event_bus, light_theme())
+        on_the_6th = services_for(database, StoppedClock(datetime(2026, 11, 6, 12)))
+        page = RecurringPage(on_the_6th, event_bus, light_theme())
         qtbot.addWidget(page)
 
-        page.refresh(date(2026, 11, 6))
+        page.refresh()
 
         assert [row.charge.name for row in page.rows] == [
             "Día 8", "Día 11", "Día 20", "Día 30", "2 de dic"
@@ -167,7 +178,7 @@ class TestPage:
         charge = create(services, pesos.id)
         page = RecurringPage(services, event_bus, light_theme())
         qtbot.addWidget(page)
-        page.refresh(TODAY)
+        page.refresh()
 
         run_action(page.rows[0].row_actions(), "Omitir")
         assert services.recurring.get(charge.id).next_due_on == date(2026, 12, 5)
@@ -247,7 +258,7 @@ class TestDollarChargesPaidInPesos:
         self, qtbot, services, event_bus, pesos, subscription
     ):
         services.exchange_rates.set_rate(TODAY, Decimal("1500"))
-        dialog = make(qtbot, PayChargeDialog(services, event_bus, subscription, TODAY))
+        dialog = make(qtbot, PayChargeDialog(services, event_bus, subscription))
 
         assert dialog.charge_label.text() == "US$ 100,00"
         assert dialog.form.labelForField(dialog.amount_input).text() == "Pesos que salieron"
@@ -257,19 +268,19 @@ class TestDollarChargesPaidInPesos:
         click(qtbot, dialog.save_button)
 
         charge = services.recurring.get(subscription.id)
-        again = make(qtbot, PayChargeDialog(services, event_bus, charge, TODAY))
+        again = make(qtbot, PayChargeDialog(services, event_bus, charge))
         assert again.amount_input.money() == ars("165000")
         assert again.rate_hint.text() == "A $ 1.650,00 por dólar, como el último pago."
 
     def test_without_a_rate_the_pesos_start_empty(self, qtbot, services, event_bus, subscription):
-        dialog = make(qtbot, PayChargeDialog(services, event_bus, subscription, TODAY))
+        dialog = make(qtbot, PayChargeDialog(services, event_bus, subscription))
 
         assert dialog.amount_input.line_edit.text() == ""
         assert "Sin cotización" in dialog.rate_hint.text()
 
     def test_page_shows_the_estimate(self, services, page, subscription):
         services.exchange_rates.set_rate(TODAY, Decimal("1500"))
-        page.refresh(TODAY)
+        page.refresh()
 
         (row,) = page.rows
         texts = [label.text() for label in row.findChildren(QLabel)]

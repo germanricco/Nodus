@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import date
-
 from PySide6.QtWidgets import QCheckBox, QLabel, QLineEdit, QWidget
 
 from nodus.i18n import _
@@ -191,7 +189,6 @@ class PayChargeDialog(FormDialog):
         services: Services,
         event_bus: EventBus,
         charge: RecurringCharge,
-        today: date | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(_("Pagar {name}").format(name=charge.name), parent, _("Registrar pago"))
@@ -199,7 +196,7 @@ class PayChargeDialog(FormDialog):
         self._event_bus = event_bus
         self._charge = charge
 
-        self._today = today or date.today()
+        self._today = services.clock.today()
         self.amount_input = AmountInput(charge.amount.currency)
         self.account_input = account_input_for(services, self.amount_input, [charge.account_id])
         self.account_input.select(charge.account_id)

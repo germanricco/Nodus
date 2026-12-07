@@ -259,7 +259,7 @@ class TestAccountsPage:
 
 class TestValueAdjustment:
     def make(self, qtbot, services, event_bus, account) -> ValueAdjustmentDialog:
-        dialog = ValueAdjustmentDialog(services, event_bus, account, today=TODAY)
+        dialog = ValueAdjustmentDialog(services, event_bus, account)
         qtbot.addWidget(dialog)
         return dialog
 

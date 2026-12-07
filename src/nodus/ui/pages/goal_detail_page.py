@@ -3,8 +3,6 @@ of its accounts adds to it."""
 
 from __future__ import annotations
 
-from datetime import date
-
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QWidget
@@ -86,8 +84,6 @@ class GoalDetailPage(DetailPage):
     """A goal at a glance: target, saved (with this month's change), what is missing,
     what it takes a month and the user's pace; the sentence of its state; what it had at
     each month end against the target; and its accounts.
-
-    ``today`` is fixed by tests; otherwise the real date is used.
     """
 
     record_requested = Signal(object)  # RecordLink
@@ -100,7 +96,6 @@ class GoalDetailPage(DetailPage):
         self._event_bus = event_bus
         self._hidden = services.settings.amounts_hidden()
         self.goal: Goal | None = None
-        self.today: date | None = None
 
         self.edit_button = self.add_header_button(_("Editar"))
         self.edit_button.clicked.connect(self.edit)
@@ -157,7 +152,7 @@ class GoalDetailPage(DetailPage):
         except NotFoundError:
             self.back_requested.emit()
             return
-        today = self.today or date.today()
+        today = self._services.clock.today()
         progress = self._services.goals.progress(goal, today)
         self.set_title(goal.name)
         self._show_figures(goal, progress)
@@ -198,9 +193,7 @@ class GoalDetailPage(DetailPage):
         return self.goal
 
     def edit(self) -> None:
-        GoalDialog(
-            self._services, self._event_bus, self.shown_goal, today=self.today, parent=self.window()
-        ).exec()
+        GoalDialog(self._services, self._event_bus, self.shown_goal, parent=self.window()).exec()
 
     def toggle_archived(self) -> None:
         toggle_goal_archived(self._services, self._event_bus, self.shown_goal)

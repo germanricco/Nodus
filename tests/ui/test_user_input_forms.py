@@ -154,12 +154,12 @@ DIALOGS = {
     "tag": lambda s, b, t, w: TagDialog(s, b),
     "group": lambda s, b, t, w: GroupDialog(s, b),
     "budget": lambda s, b, t, w: BudgetDialog(s, b, Month.of(TODAY)),
-    "goal": lambda s, b, t, w: GoalDialog(s, b, today=TODAY),
+    "goal": lambda s, b, t, w: GoalDialog(s, b),
     "charge": lambda s, b, t, w: RecurringChargeDialog(s, b),
-    "pay charge": lambda s, b, t, w: PayChargeDialog(s, b, w["charge"], today=TODAY),
+    "pay charge": lambda s, b, t, w: PayChargeDialog(s, b, w["charge"]),
     "transaction": lambda s, b, t, w: TransactionDialog(s, b, t),
     "bulk edit": lambda s, b, t, w: BulkEditDialog(s, b, [w["expense"]]),
-    "value": lambda s, b, t, w: ValueAdjustmentDialog(s, b, w["investment"], today=TODAY),
+    "value": lambda s, b, t, w: ValueAdjustmentDialog(s, b, w["investment"]),
 }
 
 HOSTILE = {
@@ -207,7 +207,7 @@ def test_every_form_takes_any_text(
 
 
 def test_goal_preview_with_a_target_that_is_not_a_number(qtbot, services, event_bus, world):
-    dialog = GoalDialog(services, event_bus, today=TODAY)
+    dialog = GoalDialog(services, event_bus)
     qtbot.addWidget(dialog)
     dialog.target_input.line_edit.setText("abc")
 

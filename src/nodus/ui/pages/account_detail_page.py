@@ -90,7 +90,6 @@ class AccountDetailPage(DetailPage):
         self._services = services
         self._event_bus = event_bus
         self.account: Account | None = None
-        self.today: date | None = None  # fixed by tests; otherwise the real date
         self._hidden = services.settings.amounts_hidden()
         self._daily = True
         self._add_header_buttons()
@@ -190,7 +189,7 @@ class AccountDetailPage(DetailPage):
         except NotFoundError:
             self.back_requested.emit()
             return
-        today = self.today or date.today()
+        today = self._services.clock.today()
         self.set_title(account.name)
         self.context_label.setText(self._context(account))
         self.context_label.setToolTip(_(EXCLUDED_HINT) if account.excluded else "")
@@ -391,7 +390,7 @@ class AccountDetailPage(DetailPage):
         """Saves the chosen range, the same for every account, and redraws."""
         self._services.settings.set_account_chart_months(CHART_RANGES[index][0])
         if self.account is not None:
-            self._show_chart(self.account, self.today or date.today())
+            self._show_chart(self.account, self._services.clock.today())
 
     def _set_amounts_hidden(self, hidden: bool) -> None:
         self._hidden = hidden

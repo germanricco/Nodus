@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import date
-
 from PySide6.QtWidgets import QLabel, QPushButton, QWidget
 
 from nodus.i18n import _
@@ -32,7 +30,6 @@ class ValueAdjustmentDialog(FormDialog):
         services: Services,
         event_bus: EventBus,
         account: Account,
-        today: date | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(
@@ -45,7 +42,7 @@ class ValueAdjustmentDialog(FormDialog):
         self._account = account
 
         self.date_input = DateInput()
-        self.date_input.set_day(today or date.today())
+        self.date_input.set_day(services.clock.today())
         self.balance_label = QLabel()
         self.value_input = AmountInput(account.currency)
         self.difference_label = QLabel()

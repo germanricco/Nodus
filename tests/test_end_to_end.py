@@ -250,7 +250,7 @@ def test_refunds_up_to_the_expense_and_past_it(journey, monkeypatch):
 def test_a_goal_grows_with_its_account(journey):
     today = date.today()
     ahorro = journey.account("Ahorro", "500", Currency.USD)
-    dialog = GoalDialog(journey.services, journey.event_bus, today=today, parent=journey.window)
+    dialog = GoalDialog(journey.services, journey.event_bus, parent=journey.window)
     dialog.name_input.setText("Viaje")
     dialog.currency_input.setCurrentIndex(dialog.currency_input.findData(Currency.USD))
     dialog.target_input.line_edit.setText("2.000")

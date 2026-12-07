@@ -178,9 +178,8 @@ class BudgetsPage(Page):
         self.unbudgeted_link = QPushButton()
         self.total_bar: BudgetBar | None = None
         self._scroll: QScrollArea | None = None
-        self._today: date | None = None
 
-        self.month_selector.period_changed.connect(lambda _period: self.refresh(self._today))
+        self.month_selector.period_changed.connect(lambda _period: self.refresh())
 
     @property
     def month(self) -> Month:
@@ -189,11 +188,8 @@ class BudgetsPage(Page):
     def show_month(self, month: Month) -> None:
         self.month_selector.set_period(Period.of_months(month))
 
-    def refresh(self, today: date | None = None) -> None:
-        """``today`` is fixed by tests, and kept by later refreshes; otherwise the
-        real date is used."""
-        self._today = today = today or self._today
-        today = today or date.today()
+    def refresh(self) -> None:
+        today = self._services.clock.today()
         bars: dict[int | None, ProgressStrip] = {r.budget.category.id: r.bar for r in self.rows}
         if self.total_bar is not None:
             bars[None] = self.total_bar  # the month's bar, keyed apart from any category

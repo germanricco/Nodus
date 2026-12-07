@@ -214,8 +214,8 @@ class RecurringPage(Page):
         self.yearly_label = QLabel()
         self.active_label = QLabel()
 
-    def refresh(self, today: date | None = None) -> None:
-        today = today or date.today()
+    def refresh(self) -> None:
+        today = self._services.clock.today()
         clear_layout(self._sections)
         self.rows = []
         self.installment_rows = []

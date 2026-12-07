@@ -175,7 +175,6 @@ class GoalDialog(FormDialog):
         event_bus: EventBus,
         goal: Goal | None = None,
         account: Account | None = None,
-        today: date | None = None,
         parent: QWidget | None = None,
     ) -> None:
         title = _("Editar meta") if goal else _("Nueva meta")
@@ -183,7 +182,7 @@ class GoalDialog(FormDialog):
         self._services = services
         self._event_bus = event_bus
         self._goal = goal
-        self._today = today or date.today()
+        self._today = services.clock.today()
         self._hidden = services.settings.amounts_hidden()
 
         currency = goal.currency if goal else services.settings.net_worth_currency()

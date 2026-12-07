@@ -33,7 +33,7 @@ def page(qtbot, services, event_bus, theme_manager) -> BudgetsPage:
     qtbot.addWidget(budgets)
     in_view(budgets, event_bus, theme_manager)
     budgets.show_month(NOVEMBER)
-    budgets.refresh(TODAY)
+    budgets.refresh()
     return budgets
 
 
@@ -187,7 +187,7 @@ class TestPage:
         services.budgets.set_limit(food, NOVEMBER.previous(), ars("300"))
         services.budgets.set_limit(food, NOVEMBER, ars("500"))
 
-        page.refresh(TODAY)
+        page.refresh()
         assert page.rows[0].budget.limit == ars("500")
 
         page.month_selector.previous_button.click()
@@ -195,7 +195,7 @@ class TestPage:
 
     def test_pace_mark_only_in_the_current_month(self, services, page):
         services.budgets.set_limit(expense("Ocio", services), NOVEMBER.previous(), ars("100"))
-        page.refresh(TODAY)
+        page.refresh()
         assert page.rows[0].bar.shows_pace
 
         page.show_month(NOVEMBER.previous())
@@ -205,7 +205,7 @@ class TestPage:
     def test_remove_keeps_earlier_months(self, services, page, monkeypatch):
         food = expense("Supermercado y comida", services)
         services.budgets.set_limit(food, NOVEMBER.previous(), ars("300"))
-        page.refresh(TODAY)
+        page.refresh()
         monkeypatch.setattr(confirm_dialog, "confirm", lambda *_args, **_kwargs: True)
 
         page.rows[0].remove_requested.emit()
@@ -216,7 +216,7 @@ class TestPage:
     def test_a_click_opens_the_category_and_its_menu_the_month(self, qtbot, services, page):
         food = expense("Supermercado y comida", services)
         services.budgets.set_limit(food, NOVEMBER, ars("300"))
-        page.refresh(TODAY)
+        page.refresh()
 
         with qtbot.waitSignal(page.record_requested) as opened:
             qtbot.mouseClick(page.rows[0].line, Qt.MouseButton.LeftButton)
@@ -235,7 +235,7 @@ class TestPage:
         services.budgets.set_limit(food, NOVEMBER, ars("300"))
         spend(services, pesos.id, "500", rent)
         page.resize(900, 900)
-        page.refresh(TODAY)
+        page.refresh()
         page.show()
         qtbot.waitExposed(page)
         budgeted, unbudgeted = page.rows[0], page.unbudgeted_rows[0]
@@ -261,7 +261,7 @@ class TestPage:
         category, once."""
         food = expense("Supermercado y comida", services)
         services.budgets.set_limit(food, NOVEMBER, ars("300"))
-        page.refresh(TODAY)
+        page.refresh()
         row = page.rows[0]
         opened = []
         page.record_requested.connect(opened.append)
@@ -288,7 +288,7 @@ def test_a_refresh_with_the_same_figures_leaves_the_bars_still(
     food = expense("Supermercado y comida", services)
     services.budgets.set_limit(food, NOVEMBER, ars("1000"))
     spend(services, pesos.id, "400", food)
-    page.refresh(TODAY)
+    page.refresh()
     page.show()
     qtbot.waitUntil(lambda: page.rows[0].bar.progress == 1)
 
