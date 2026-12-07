@@ -14,7 +14,6 @@ from PySide6.QtWidgets import (
     QMainWindow,
     QPushButton,
     QScrollArea,
-    QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -34,8 +33,6 @@ from nodus.ui.event_bus import EventBus
 from nodus.ui.navigation import DetailId, PageId, RecordLink, TransactionFocus
 from nodus.ui.pages.base.detail_page import DetailPage
 from nodus.ui.pages.base.page import Page
-from nodus.ui.pages.budgets_page import BudgetsPage
-from nodus.ui.pages.transactions_page import TransactionsPage
 from nodus.ui.rate_updater import shared_rate_updater, updated_text
 from nodus.ui.refresh import refresh_on_changes
 from nodus.ui.shell.coach_marks import CoachMarks
@@ -47,10 +44,9 @@ from nodus.ui.shell.command_palette import (
     record_commands,
 )
 from nodus.ui.shell.help_panel import HelpPanel
-from nodus.ui.shell.history import NavigationHistory, Place
+from nodus.ui.shell.navigator import Navigator
 from nodus.ui.shell.notices import NOTICES
 from nodus.ui.shell.notification_panel import NotificationPanel
-from nodus.ui.shell.page_registry import DETAIL_OF_LIST, DETAIL_TYPES, PAGE_TYPES
 from nodus.ui.shell.sidebar import Sidebar
 from nodus.ui.shell.top_bar import TopBar
 from nodus.ui.shell.tour import TOUR_STEPS
@@ -65,7 +61,6 @@ from nodus.ui.shortcuts import (
     SEARCH,
     UNDO,
     page_keys,
-    with_keys,
 )
 from nodus.ui.text.help_texts import HelpTopic, topic_for_page
 from nodus.ui.text.labels import TOUR_LABEL
@@ -98,12 +93,13 @@ class MainWindow(QMainWindow):
         self.notification_panel.action_requested.connect(self._act_on_notice)
         self.notification_panel.dismiss_requested.connect(self._dismiss_notice)
         self.notification_panel.news_requested.connect(self._show_release_news)
-        self._stack = QStackedWidget()
-        self._stack.setObjectName("PageStack")
-        # Built the first time each one is shown (``page``, ``detail``): opening the
-        # window only pays for Inicio.
-        self._pages: dict[PageId, Page] = {}
-        self._details: dict[DetailId, DetailPage] = {}
+        # What a page asks of the window rather than to see another page.
+        requests: dict[str, Callable[..., object]] = {
+            "new_transaction_requested": self.open_new_transaction,
+            "tour_requested": self.start_tour,
+            "help_requested": self.toggle_help,
+        }
+        self._navigator = Navigator(services, event_bus, theme_manager, requests, self)
 
         content = QWidget()
         content.setObjectName("ContentArea")
@@ -111,7 +107,7 @@ class MainWindow(QMainWindow):
         content_layout.setContentsMargins(0, 0, 0, 0)
         content_layout.setSpacing(0)
         content_layout.addWidget(self.top_bar)
-        content_layout.addWidget(self._stack, stretch=1)
+        content_layout.addWidget(self._navigator.stack, stretch=1)
         self.toasts = ToastStack(content, theme_manager)
         # A click on the page takes the focus off a button, and its ring with it.
         content.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
@@ -134,7 +130,7 @@ class MainWindow(QMainWindow):
         self.sidebar.record_requested.connect(self.open_record)
         self.top_bar.add_transaction_requested.connect(self.open_new_transaction)
         self.top_bar.help_requested.connect(self.toggle_help)
-        self.history = NavigationHistory()
+        self._navigator.shown.connect(self._page_shown)
         for shortcut, action in (
             (HELP, self.toggle_help),
             (UNDO, self.undo_last),
@@ -160,7 +156,7 @@ class MainWindow(QMainWindow):
         # Whoever asked for the rates, at the start of Nodus or from Ajustes.
         self._rate_updater.updated.connect(self._announce_rates)
         refresh_on_changes(
-            event_bus, theme_manager, self.refresh_screen, self._refresh_current_page
+            event_bus, theme_manager, self.refresh_screen, self._navigator.refresh_current
         )
         event_bus.accounts_changed.connect(self._offer_tour_soon)
         self.show_page(PageId.DASHBOARD)
@@ -172,14 +168,14 @@ class MainWindow(QMainWindow):
     def refresh_screen(self) -> None:
         """What a change refreshes (``refresh``): the page in view, the accounts of the
         sidebar and the bell."""
-        self._refresh_current_page()
+        self._navigator.refresh_current()
         self.sidebar.refresh_accounts()
         self.refresh_notifications()
 
-    def _refresh_current_page(self) -> None:
-        page = self._stack.currentWidget()
-        if isinstance(page, Page):
-            page.request_refresh()
+    def _page_shown(self, page_id: PageId) -> None:
+        """A page came into view: its place lit in the sidebar, and room for Ayuda."""
+        self.sidebar.select(page_id)
+        self._make_room_for_help_soon()
 
     def toast(
         self,
@@ -314,11 +310,7 @@ class MainWindow(QMainWindow):
     @property
     def current_page_id(self) -> PageId:
         """The sidebar's page of what is shown; a detail counts as its list."""
-        shown = self._stack.currentWidget()
-        for page_id, page in self._pages.items():
-            if page is shown:
-                return page_id
-        return next(d.list_page for d, page in self._details.items() if page is shown)
+        return self._navigator.current_page_id
 
     def _tour_from_help(self) -> None:
         """The tour points at the whole window, so the help makes way."""
@@ -426,102 +418,41 @@ class MainWindow(QMainWindow):
             dismiss(self, notice)
             self.refresh_notifications()
 
+    # Navigation (``Navigator``)
+
     @property
     def current_page(self) -> Page:
-        page = self._stack.currentWidget()
-        assert isinstance(page, Page)  # the stack holds only pages
-        return page
+        return self._navigator.current_page
 
     def page(self, page_id: PageId) -> Page:
-        """The page ``page_id``, built, wired and filled the first time it is asked for."""
-        if page_id not in self._pages:
-            page = self._build_page(page_id)
-            self._pages[page_id] = page
-            self._stack.addWidget(page)
-            page.refresh()
-        return self._pages[page_id]
-
-    def _build_page(self, page_id: PageId) -> Page:
-        """A new page ``page_id`` (``PAGE_TYPES``) with its requests connected."""
-        page = PAGE_TYPES[page_id](self._services, self._event_bus, self.theme_manager)
-        search = page.search_input
-        if search is not None:
-            what = search.toolTip() or search.placeholderText().rstrip("…")
-            search.setToolTip(with_keys(what, SEARCH.label))
-        detail = DETAIL_OF_LIST.get(page_id)
-        requested = getattr(page, "detail_requested", None)  # a list page's
-        if detail is not None and requested is not None:
-            requested.connect(partial(self.show_detail, detail))
-        self._connect_requests(page)
-        return page
-
-    def _connect_requests(self, page: Page) -> None:
-        """Connects what a page may ask of the window, by the name of its signal: every
-        page that has one asks for the same thing."""
-        for name, slot in (
-            ("navigate_requested", self.show_page),
-            ("transactions_requested", self.show_transactions),
-            ("budgets_requested", self.show_budgets),
-            ("new_transaction_requested", self.open_new_transaction),
-            ("tour_requested", self.start_tour),
-            ("help_requested", self.toggle_help),
-            ("record_requested", self.open_record),
-        ):
-            signal = getattr(page, name, None)
-            if signal is not None:
-                signal.connect(slot)
-
-    def open_record(self, link: RecordLink) -> None:
-        """The page of the record a click led to."""
-        self.show_detail(link.detail, link.item_id)
-
-    def show_page(self, page_id: PageId) -> None:
-        built = page_id in self._pages
-        page = self.page(page_id)
-        if built:  # a page just built was filled already
-            page.refresh()
-        self._stack.setCurrentWidget(page)
-        self.sidebar.select(page_id)
-        self.history.visit(Place(page_id))
-        self._make_room_for_help_soon()
+        return self._navigator.page(page_id)
 
     def detail(self, detail_id: DetailId) -> DetailPage:
-        """The detail page ``detail_id``, built and wired the first time it is asked for."""
-        if detail_id not in self._details:
-            services, bus, theme = self._services, self._event_bus, self.theme_manager
-            detail = DETAIL_TYPES[detail_id](services, bus, theme)
-            detail.back_requested.connect(partial(self.show_page, detail_id.list_page))
-            self._connect_requests(detail)
-            self._details[detail_id] = detail
-            self._stack.addWidget(detail)
-        return self._details[detail_id]
+        return self._navigator.detail(detail_id)
+
+    def show_page(self, page_id: PageId) -> None:
+        self._navigator.show_page(page_id)
 
     def show_detail(self, detail_id: DetailId, item_id: int) -> None:
-        """Opens the page about one item, with its list page selected in the sidebar."""
-        page = self.detail(detail_id)
-        page.show_item(item_id)
-        self._stack.setCurrentWidget(page)
-        self.sidebar.select(detail_id.list_page)
-        self.history.visit(Place(detail_id, item_id))
-        self._make_room_for_help_soon()
-        page.setFocus()
+        self._navigator.show_detail(detail_id, item_id)
+
+    def open_record(self, link: RecordLink) -> None:
+        self._navigator.open_record(link)
+
+    def show_transactions(self, focus: TransactionFocus) -> None:
+        self._navigator.show_transactions(focus)
+
+    def show_budgets(self, month: Month) -> None:
+        self._navigator.show_budgets(month)
 
     def go_back(self) -> None:
-        """The page shown before this one (Alt+←)."""
-        self._go_to(self.history.back())
+        self._navigator.go_back()
 
     def go_forward(self) -> None:
-        """The page gone back from (Alt+→)."""
-        self._go_to(self.history.forward())
+        self._navigator.go_forward()
 
-    def _go_to(self, place: Place | None) -> None:
-        if place is None:
-            return
-        with self.history.moving():
-            if isinstance(place.page, DetailId) and place.item_id is not None:
-                self.show_detail(place.page, place.item_id)
-            elif isinstance(place.page, PageId):
-                self.show_page(place.page)
+    def focus_search(self) -> None:
+        self._navigator.focus_search()
 
     def open_palette(self) -> CommandPalette:
         """Ctrl+K: the palette over the window, with the ones chosen last first."""
@@ -572,31 +503,6 @@ class MainWindow(QMainWindow):
     def _run_command(self, command: Command) -> None:
         self._services.settings.add_recent_command(command.key)
         command.run()
-
-    def focus_search(self) -> None:
-        """Ctrl+F: the search of the page, or of Transacciones where the page has none,
-        ready to type in."""
-        search = self.current_page.search_input
-        if search is None or not search.isVisibleTo(self.current_page):
-            self.show_page(PageId.TRANSACTIONS)
-            search = self.current_page.search_input
-        if search is not None:
-            search.setFocus(Qt.FocusReason.ShortcutFocusReason)
-            search.selectAll()
-
-    def show_transactions(self, focus: TransactionFocus) -> None:
-        """Opens the transactions page on what ``focus`` asks for."""
-        page = self.page(PageId.TRANSACTIONS)
-        assert isinstance(page, TransactionsPage)
-        page.focus(focus)
-        self.show_page(PageId.TRANSACTIONS)
-
-    def show_budgets(self, month: Month) -> None:
-        """Opens the budgets page on ``month``."""
-        page = self.page(PageId.BUDGETS)
-        assert isinstance(page, BudgetsPage)
-        page.show_month(month)
-        self.show_page(PageId.BUDGETS)
 
     def open_new_transaction(self, start: TransactionStart | None = None) -> None:
         """Opens the transaction dialog, filled with what ``start`` knows, or leads to
