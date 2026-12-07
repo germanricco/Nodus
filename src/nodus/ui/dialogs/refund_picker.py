@@ -62,7 +62,8 @@ class RefundPickerDialog(FormDialog):
         self.chosen: Transaction | None = None
 
         self.period_selector = PeriodSelector(
-            Period.last_months(CANDIDATE_MONTHS, self._services.clock.today())
+            self._services.clock.today,
+            Period.last_months(CANDIDATE_MONTHS, self._services.clock.today()),
         )
         self.search_input = QLineEdit()
         self.search_input.setPlaceholderText(_("Buscar…"))

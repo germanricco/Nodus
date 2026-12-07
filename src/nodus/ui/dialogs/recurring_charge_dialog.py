@@ -113,7 +113,7 @@ class RecurringChargeDialog(FormDialog):
         for frequency, label in FREQUENCY_LABELS.items():
             self.frequency_input.addItem(_(label), frequency)
         self.frequency_input.setCurrentIndex(self.frequency_input.findData(Frequency.MONTHLY))
-        self.due_input = DateInput()
+        self.due_input = DateInput(self._services.clock.today)
         self.note_input = QLineEdit()
         self.note_input.setPlaceholderText(_("Opcional"))
         self.dollars_input = QCheckBox(_("Se cobra en dólares"))
@@ -202,7 +202,7 @@ class PayChargeDialog(FormDialog):
         self.account_input.select(charge.account_id)
         self.charge_label = QLabel(charge.amount.format())
         self.rate_hint = hint_label()
-        self.date_input = DateInput()
+        self.date_input = DateInput(self._services.clock.today)
         self.date_input.set_day(self._today)
         self.next_hint = hint_label(
             _("Se registra como gasto y el próximo cobro pasa al {date}.").format(

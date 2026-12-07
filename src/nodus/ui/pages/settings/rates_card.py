@@ -156,7 +156,7 @@ class RatesCard(Card):
 
     def _add_rate_form(self) -> None:
         """Typing a rate in, for a day, with its error under it."""
-        self.rate_date_input = DateInput()
+        self.rate_date_input = DateInput(self._services.clock.today)
         self.rate_value_input = AmountInput(HOME_CURRENCY)
         self.rate_value_input.setFixedWidth(Layout.NUMBER_FIELD_WIDTH)
         self.save_rate_button = QPushButton(_("Guardar cotización"))

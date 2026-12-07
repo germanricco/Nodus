@@ -305,7 +305,7 @@ class CategoriesPage(Page):
         self._chosen: dict[int, Category] = {}  # by id, in the order they were chosen
 
         self.period_selector = PeriodSelector(
-            Period.of_months(Month.of(self._services.clock.today()))
+            self._services.clock.today, Period.of_months(Month.of(self._services.clock.today()))
         )
         self.add_header_filter(self.period_selector)
         self.search_input: QLineEdit = QLineEdit()

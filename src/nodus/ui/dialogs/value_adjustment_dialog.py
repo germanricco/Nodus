@@ -41,7 +41,7 @@ class ValueAdjustmentDialog(FormDialog):
         self._event_bus = event_bus
         self._account = account
 
-        self.date_input = DateInput()
+        self.date_input = DateInput(self._services.clock.today)
         self.date_input.set_day(services.clock.today())
         self.balance_label = QLabel()
         self.value_input = AmountInput(account.currency)

@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import date
-
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QScrollArea, QStackedWidget
 
@@ -48,7 +46,9 @@ class AnalysisPage(Page):
             [_("Tendencias"), _("Flujo de caja"), _("Patrimonio neto")],
             [_(view.DESCRIPTION) for view in self.views],
         )
-        self.period_selector = PeriodSelector(Period.last_months(DEFAULT_MONTHS, date.today()))
+        self.period_selector = PeriodSelector(
+            services.clock.today, Period.last_months(DEFAULT_MONTHS, services.clock.today())
+        )
         self.add_header_filter(self.period_selector)
 
         self._stack = QStackedWidget()

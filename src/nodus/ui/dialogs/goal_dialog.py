@@ -210,7 +210,7 @@ class GoalDialog(FormDialog):
             lambda: self.target_input.set_currency(self.currency_input.currentData())
         )
         self.dated_input = QCheckBox(_("Con fecha"))
-        self.date_input = DateInput()
+        self.date_input = DateInput(self._services.clock.today)
         self.date_input.set_day(Month.of(self._today).shifted(DEFAULT_MONTHS).end)
         self._date_row = date_row = QWidget()
         date_layout = QHBoxLayout(date_row)

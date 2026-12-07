@@ -8,19 +8,36 @@ from nodus.ui.dialogs.export import export_filename
 from nodus.ui.period_selector import PeriodSelector
 
 NOVEMBER = Period.of_months(Month(2026, 11))
+# Not the day the tests run on, so a selector that asked the system would show it.
+MARCH_15 = date(2027, 3, 15)
+
+
+def on_march_15() -> date:
+    return MARCH_15
 
 
 def make_selector(qtbot, period=NOVEMBER) -> PeriodSelector:
-    selector = PeriodSelector(period)
+    selector = PeriodSelector(on_march_15, period)
     qtbot.addWidget(selector)
     return selector
 
 
-def test_starts_on_current_month(qtbot):
-    selector = PeriodSelector()
+def test_starts_on_the_month_of_its_day(qtbot):
+    selector = PeriodSelector(on_march_15)
     qtbot.addWidget(selector)
 
-    assert selector.period() == Period.of_months(Month.of(date.today()))
+    assert selector.period() == Period.of_months(Month(2027, 3))
+
+
+def test_a_quick_choice_counts_from_the_day_it_is_chosen(qtbot):
+    days = [MARCH_15]
+    selector = PeriodSelector(lambda: days[-1])
+    qtbot.addWidget(selector)
+    days.append(date(2027, 4, 1))  # Nodus stayed open past midnight
+
+    selector.choose(QuickPeriod.CURRENT_MONTH)
+
+    assert selector.period() == Period.of_months(Month(2027, 4))
 
 
 def test_arrows_move_by_the_period_length(qtbot):
@@ -40,8 +57,8 @@ def test_quick_menu_lists_every_choice_and_applies_it(qtbot):
 
     selector.quick_menu.actions()[4].trigger()  # Este año
 
-    assert selector.period() == Period.year(date.today().year)
-    assert selector.period_button.text() == str(date.today().year)
+    assert selector.period() == Period.year(2027)
+    assert selector.period_button.text() == "2027"
 
 
 def test_custom_range_is_labelled_and_moves_by_its_length(monkeypatch, qtbot):
@@ -64,7 +81,7 @@ def test_custom_range_is_labelled_and_moves_by_its_length(monkeypatch, qtbot):
 
 
 def test_range_dialog_rejects_an_end_before_the_start(qtbot):
-    dialog = DateRangeDialog(NOVEMBER)
+    dialog = DateRangeDialog(NOVEMBER, on_march_15)
     qtbot.addWidget(dialog)
     dialog.start_input.set_day(date(2026, 11, 20))
     dialog.end_input.set_day(date(2026, 11, 10))

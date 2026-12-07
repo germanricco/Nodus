@@ -44,6 +44,7 @@ class TagsPage(SummaryPage[TagSummary]):
             (NO_TAGS_TEXT, NO_MATCHES_TEXT),
             TagTableModel(theme_manager.theme),
             theme_manager,
+            services.clock.today,
         )
         self._services = services
         self._event_bus = event_bus
@@ -55,7 +56,7 @@ class TagsPage(SummaryPage[TagSummary]):
         return saved_id(summary.tag)
 
     def focus_of(self, summary: TagSummary) -> TransactionFocus:
-        period = history_period(summary.first_on, summary.last_on)
+        period = history_period(summary.first_on, summary.last_on, self._services.clock.today())
         return TransactionFocus(period, tag_id=summary.tag.id)
 
     def create_item(self) -> None:

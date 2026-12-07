@@ -13,6 +13,8 @@ from nodus.models.period import FIRST_DAY, LAST_DAY
 from nodus.ui.theme.design import Popup
 from nodus.ui.widgets.inputs.date_input import Calendar, DateInput
 
+MARCH_15 = date(2027, 3, 15)  # not the day the tests run on
+
 
 def open_calendar(qtbot, field: DateInput) -> Calendar:
     click_at(field)
@@ -66,14 +68,21 @@ def test_a_click_on_the_date_text_lands_on_its_line_edit(qtbot, services, event_
 
 def test_the_calendar_keeps_to_the_days_a_date_can_take(qtbot):
     """Past ``LAST_DAY`` the next charge or the last installment could not be computed."""
-    field = DateInput()
+    field = DateInput(lambda: MARCH_15)
     qtbot.addWidget(field)
     assert (field.minimumDate().toPython(), field.maximumDate().toPython()) == (FIRST_DAY, LAST_DAY)
 
 
 def test_in_english_the_date_field_writes_the_month_first(qtbot, english):
-    field = DateInput()
+    field = DateInput(lambda: MARCH_15)
     qtbot.addWidget(field)
     field.set_day(date(2026, 11, 5))
 
     assert field.text() == "11/05/2026"
+
+
+def test_starts_on_its_day(qtbot):
+    field = DateInput(lambda: MARCH_15)
+    qtbot.addWidget(field)
+
+    assert field.day() == MARCH_15

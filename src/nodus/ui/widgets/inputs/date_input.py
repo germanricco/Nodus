@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import date
 
 from PySide6.QtCore import QDate, QEvent, QObject, QPointF, QRect, QRectF, QSize, Qt
@@ -30,8 +31,9 @@ class Calendar(QCalendarWidget):
     muted, so the month reads at a glance; today is in bold.
     """
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(self, today: Callable[[], date], parent: QWidget | None = None) -> None:
         super().__init__(parent)
+        self._today = today
         self.setVerticalHeaderFormat(QCalendarWidget.VerticalHeaderFormat.NoVerticalHeader)
         self.setHorizontalHeaderFormat(QCalendarWidget.HorizontalHeaderFormat.ShortDayNames)
         self.setGridVisible(False)
@@ -85,7 +87,7 @@ class Calendar(QCalendarWidget):
             color = grid.color(QPalette.ColorRole.Text)
         painter.setPen(color)
         font = QFont(self.font())
-        if day == QDate.currentDate():
+        if day.toPython() == self._today():
             font.setWeight(QFont.Weight.Bold)
         painter.setFont(font)
         painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, str(day.day()))
@@ -101,13 +103,13 @@ class DateInput(QDateEdit):
     after reaching the field with Tab.
     """
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(self, today: Callable[[], date], parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setCalendarPopup(True)
-        self.setCalendarWidget(Calendar(self))
+        self.setCalendarWidget(Calendar(today, self))
         self.setDisplayFormat(qt_date_format())
         self.setDateRange(_qdate(FIRST_DAY), _qdate(LAST_DAY))
-        self.set_day(date.today())
+        self.set_day(today())
         self.lineEdit().installEventFilter(self)
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802

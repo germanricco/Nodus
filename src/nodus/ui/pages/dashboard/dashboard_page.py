@@ -82,7 +82,7 @@ class DashboardPage(Page):
         self._services = services
         self._event_bus = event_bus
         self._theme_manager = theme_manager
-        self.period_selector = PeriodSelector()
+        self.period_selector = PeriodSelector(self._services.clock.today)
         self.add_header_filter(self.period_selector)
         mark_target(self.period_selector, tour.PERIOD)
 

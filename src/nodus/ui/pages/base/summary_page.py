@@ -4,6 +4,7 @@ delete them."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import date
 from typing import Generic, Protocol, TypeVar
 
@@ -197,6 +198,7 @@ class SummaryPage(Page, Generic[S]):
         texts: tuple[str, str],
         model: SummaryTableModel[S],
         theme_manager: ThemeManager,
+        today: Callable[[], date],
         chosen_word: str = N_("seleccionadas"),
     ) -> None:
         """``noun`` names one item ("beneficiario"); ``texts`` are what the empty table
@@ -207,7 +209,7 @@ class SummaryPage(Page, Generic[S]):
         self._noun = noun
         self._summaries: list[S] = []
 
-        self.period_selector = PeriodSelector(Period.of_months(Month.of(date.today())))
+        self.period_selector = PeriodSelector(today, Period.of_months(Month.of(today())))
         self.add_header_filter(self.period_selector)
         self.search_input: QLineEdit = QLineEdit()
         self.search_input.setPlaceholderText(_("Buscar {noun}…").format(noun=_(noun)))

@@ -77,6 +77,7 @@ class PayeesPage(SummaryPage[PayeeSummary]):
             (NO_PAYEES_TEXT, NO_MATCHES_TEXT),
             PayeeTableModel(theme_manager.theme),
             theme_manager,
+            services.clock.today,
             chosen_word=N_("seleccionados"),
         )
         self._services = services
@@ -105,7 +106,7 @@ class PayeesPage(SummaryPage[PayeeSummary]):
         return saved_id(summary.payee)
 
     def focus_of(self, summary: PayeeSummary) -> TransactionFocus:
-        period = history_period(summary.first_on, summary.last_on)
+        period = history_period(summary.first_on, summary.last_on, self._services.clock.today())
         return TransactionFocus(period, payee_id=summary.payee.id)
 
     def create_item(self) -> None:

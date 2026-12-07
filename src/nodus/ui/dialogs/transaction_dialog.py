@@ -164,7 +164,7 @@ class TransactionDialog(FormDialog):
         self.payee_input = PayeeInput(services.payees, self._payee_context)
         self.category_input = CategoryComboBox()
         self.category_input.set_placeholder(_(CATEGORY_PLACEHOLDER))
-        self.date_input = DateInput()
+        self.date_input = DateInput(self._services.clock.today)
         # What may be left empty goes last, under «Opcional», so what is asked stands out
         # and nothing is hidden.
         self.optional_section = form_section(_("Opcional"))
