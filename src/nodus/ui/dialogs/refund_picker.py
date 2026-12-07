@@ -3,8 +3,6 @@ the dialog that picks the expense."""
 
 from __future__ import annotations
 
-from datetime import date
-
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QHBoxLayout,
@@ -63,7 +61,9 @@ class RefundPickerDialog(FormDialog):
         self._builder = TransactionListBuilder(services)
         self.chosen: Transaction | None = None
 
-        self.period_selector = PeriodSelector(Period.last_months(CANDIDATE_MONTHS, date.today()))
+        self.period_selector = PeriodSelector(
+            Period.last_months(CANDIDATE_MONTHS, self._services.clock.today())
+        )
         self.search_input = QLineEdit()
         self.search_input.setPlaceholderText(_("Buscar…"))
         self.search_input.setToolTip(_("Busca en la nota, el beneficiario y las etiquetas"))

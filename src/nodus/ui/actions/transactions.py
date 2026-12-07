@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import date
 
 from PySide6.QtWidgets import QWidget
 
@@ -134,7 +133,7 @@ def pay_off_actions(
                 effect=Effect.TOGGLE,
             )
         ]
-    day = max(date.today(), plan.first_due_on)
+    day = max(services.clock.today(), plan.first_due_on)
     return [
         RowAction(
             _("Adelantar las cuotas que faltan"),

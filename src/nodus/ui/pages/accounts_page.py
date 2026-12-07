@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import date
-
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
     QHBoxLayout,
@@ -258,7 +256,7 @@ class AccountsPage(Page):
         balances = self._services.accounts.balances()
         active = [a for a in accounts if not a.is_archived]
         archived = [a for a in accounts if a.is_archived]
-        self.net_worth_card.show_day(date.today())
+        self.net_worth_card.show_day(self._services.clock.today())
         if self._services.account_groups.list_groups():
             sections = self._services.account_groups.sections(active)
             self._group_ids = [saved_id(s.group) for s in sections if s.group is not None]
@@ -321,7 +319,9 @@ class AccountsPage(Page):
         header.setContentsMargins(0, 0, RowSpace.SIDE, 0)
         title = card_title(group.name if group else _("Sin grupo"))
         header.addWidget(title, stretch=1)
-        total = self._services.account_groups.total(section.accounts, balances, date.today())
+        total = self._services.account_groups.total(
+            section.accounts, balances, self._services.clock.today()
+        )
         text, tooltip = total_text(total, self._services.settings.amounts_hidden())
         subtotal = QLabel(text)
         subtotal.setObjectName("GroupTotal")

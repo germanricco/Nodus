@@ -3,7 +3,6 @@ the history."""
 
 from __future__ import annotations
 
-from datetime import date
 from decimal import Decimal
 
 from PySide6.QtCore import Qt, Signal
@@ -225,7 +224,7 @@ class RatesCard(Card):
         automatic = feed.is_automatic()
         self.refresh_rate_button.setVisible(automatic)
         self.rate_source_row.set_detail(
-            _("Actualizada hoy") if automatic and not feed.due(date.today()) else ""
+            _("Actualizada hoy") if automatic and not feed.due(self._services.clock.today()) else ""
         )
 
     def save_rate(self) -> None:
@@ -257,7 +256,7 @@ class RatesCard(Card):
         self.rate_currency_row.setVisible(len(in_use) > 1)
 
     def _refresh_rates(self) -> None:
-        today = date.today()
+        today = self._services.clock.today()
         currency = self.rate_currency()
         self.rate_error_label.hide()
         self.rate_date_input.set_day(today)

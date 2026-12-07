@@ -121,7 +121,7 @@ class TransactionListBuilder:
         self._transfers = self._services.transfers.get_many(
             list({t.transfer_id for t in transactions if t.transfer_id is not None})
         )
-        self._today = date.today()
+        self._today = self._services.clock.today()
         items: list[TransactionListItem] = []
         seen_transfers: set[str] = set()
         for transaction in transactions:

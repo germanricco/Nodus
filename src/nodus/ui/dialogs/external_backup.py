@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import date
 from pathlib import Path
 
 from PySide6.QtWidgets import QFileDialog, QMessageBox, QPushButton, QWidget
@@ -35,7 +34,7 @@ def save_copy_outside(
         return False
     try:
         with busy(button, _("Guardando…")):
-            services.backups.export_to(folder, date.today())
+            services.backups.export_to(folder, services.clock.today())
     except BackupError as error:
         user_error(
             parent,

@@ -30,6 +30,7 @@ class RateUpdater(QObject):
     def __init__(self, services: Services, event_bus: EventBus, parent: QObject | None = None):
         super().__init__(parent)
         self._feed = services.rate_feed
+        self._clock = services.clock
         self._event_bus = event_bus
         self._call: BackgroundCall | None = None
         self.running = False
@@ -40,7 +41,7 @@ class RateUpdater(QObject):
         startup. While a request runs, another is not started."""
         if self.running or not self._feed.is_automatic():
             return
-        today = date.today()
+        today = self._clock.today()
         currencies = self._feed.currencies() if force else self._feed.due(today)
         if not currencies:
             return

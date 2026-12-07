@@ -215,7 +215,7 @@ class NetWorthCard(Card):
         has_total = total is not None
         for widget in (self.total_label, self.composition):
             widget.setVisible(has_total)
-        self.day_label.setVisible(has_total and day != date.today())
+        self.day_label.setVisible(has_total and day != self._services.clock.today())
         self.missing_rate.setVisible(not has_total)
         if total is not None:
             self.total_label.set_money(total)
@@ -229,7 +229,11 @@ class NetWorthCard(Card):
         self._show_composition(net_worth, currency, day)
         self._show_rates(net_worth, day)
         if self.chart is not None:
-            history = self._services.net_worth.history(period, date.today()) if period else []
+            history = (
+                self._services.net_worth.history(period, self._services.clock.today())
+                if period
+                else []
+            )
             opening_day = period.start - timedelta(days=1) if period else None
             opening = self._services.net_worth.net_worth(opening_day) if opening_day else None
             self._show_trend(history, opening, opening_day, currency, has_total)

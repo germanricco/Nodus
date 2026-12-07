@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 from pathlib import Path
 
 from PySide6.QtWidgets import QFileDialog, QPushButton, QWidget
@@ -45,7 +44,7 @@ def restore_copy(
         return False
     try:
         with busy(button, _("Restaurando…")):
-            services.backups.restore(Path(path), datetime.now())
+            services.backups.restore(Path(path), services.clock.now())
     except ValidationError as error:
         user_error(
             parent, _(TITLE), str(error), _("Elige otra copia. Tus datos siguen como estaban.")

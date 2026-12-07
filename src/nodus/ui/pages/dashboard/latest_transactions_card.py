@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import date
 from functools import partial
 
 from PySide6.QtCore import Signal
@@ -58,7 +57,7 @@ class LatestTransactionsCard(Card):
         # Extra rows leave room for transfers, whose two legs become one item.
         # Only what already happened: installments still to come are not the latest. Only
         # the user's own: Home is about their money.
-        end = min(period.end, date.today())
+        end = min(period.end, self._services.clock.today())
         transactions = self._services.transactions.list_transactions(
             TransactionFilter(start=period.start, end=end, limit=count * 2, own_only=True)
         )

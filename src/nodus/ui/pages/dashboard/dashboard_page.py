@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import date
 from enum import Enum, auto
 from pathlib import Path
 
@@ -181,14 +180,14 @@ class DashboardPage(Page):
         period = self.period_selector.period()
         dashboard = self._services.dashboard
         comparison = dashboard.comparison(period)
-        self.net_worth_card.show_day(min(period.end, date.today()), period)
-        self.upcoming_card.show_data(date.today())
+        self.net_worth_card.show_day(min(period.end, self._services.clock.today()), period)
+        self.upcoming_card.show_data(self._services.clock.today())
         self.latest_card.show_period(
             period,
             LATEST_COUNT_BELOW_UPCOMING if self.upcoming_card.isVisibleTo(self) else LATEST_COUNT,
         )
         self.flow_card.show_data(comparison, dashboard.monthly_flow(period))
-        self.budgets_card.show_month(self._budgets_month(), date.today())
+        self.budgets_card.show_month(self._budgets_month(), self._services.clock.today())
         self.categories_card.show_data(comparison)
         self._arrange()
 

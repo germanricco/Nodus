@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date
 
 from PySide6.QtGui import QShortcut, QShowEvent
 from PySide6.QtWidgets import QHBoxLayout, QLineEdit, QVBoxLayout, QWidget
@@ -539,7 +538,7 @@ class TransactionDialog(FormDialog):
         in_installments = (
             self.mode_input.index() == EXPENSE_MODE and self.installment_fields.in_installments
         )
-        return in_installments or self.date_input.day() > date.today()
+        return in_installments or self.date_input.day() > self._services.clock.today()
 
     def _save_another(self) -> None:
         """Saves, and clears what changes from one movement to the next; the mode, the

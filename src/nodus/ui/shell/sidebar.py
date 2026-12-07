@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import date
-
 from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import (
@@ -250,7 +248,7 @@ class Sidebar(QFrame):
                 continue
             group = section.group
             group_id = saved_id(group)
-            total = groups.total(section.accounts, balances, date.today())
+            total = groups.total(section.accounts, balances, self._services.clock.today())
             text, tooltip = total_text(total, self._services.settings.amounts_hidden())
             row = SidebarGroupRow(group.name, group_id in folded, text, tooltip)
             row.clicked.connect(lambda g=group_id: self.toggle_group(g))
@@ -267,7 +265,9 @@ class Sidebar(QFrame):
         if not accounts:
             return ""
         hidden = self._services.settings.amounts_hidden()
-        total = self._services.account_groups.total(accounts, balances, date.today())
+        total = self._services.account_groups.total(
+            accounts, balances, self._services.clock.today()
+        )
         text, _tooltip = total_text(total, hidden)
         lines = [_("Total: {amount}").format(amount=text)]
         lines += [f"{a.name}: {amount_text(balances[saved_id(a)], hidden)}" for a in accounts]

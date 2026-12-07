@@ -171,7 +171,7 @@ class NetWorthView(AnalysisView):
 
     def show_period(self, period: Period) -> None:
         self._period = period
-        self.card.show_day(min(period.end, date.today()), period)
+        self.card.show_day(min(period.end, self._services.clock.today()), period)
         self._fill_table()
 
     def _fill_table(self) -> None:
@@ -179,7 +179,7 @@ class NetWorthView(AnalysisView):
             return
         currency = self.card.currency()
         ends = self._services.net_worth.month_ends_with_effects(
-            self._period, date.today(), currency
+            self._period, self._services.clock.today(), currency
         )
         self.model.set_points(ends.points, ends.opening, currency, ends.rate_effects)
         fit_rows(self.table)

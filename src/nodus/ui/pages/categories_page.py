@@ -4,7 +4,6 @@ with its subcategories, and the actions to manage them."""
 from __future__ import annotations
 
 import dataclasses
-from datetime import date
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QKeyEvent, QResizeEvent
@@ -305,7 +304,9 @@ class CategoriesPage(Page):
         self._children: dict[int, list[CategoryRow]] = {}  # by the id of their category
         self._chosen: dict[int, Category] = {}  # by id, in the order they were chosen
 
-        self.period_selector = PeriodSelector(Period.of_months(Month.of(date.today())))
+        self.period_selector = PeriodSelector(
+            Period.of_months(Month.of(self._services.clock.today()))
+        )
         self.add_header_filter(self.period_selector)
         self.search_input: QLineEdit = QLineEdit()
         self.search_input.setPlaceholderText(_("Buscar categoría…"))

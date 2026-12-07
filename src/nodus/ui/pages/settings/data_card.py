@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import date
 from pathlib import Path
 
 from PySide6.QtCore import Qt, Signal
@@ -155,7 +154,7 @@ class DataCard(Card):
     def backup_now(self) -> None:
         try:
             with busy(self.backup_now_button, _("Guardando…")):
-                self._services.backups.create(date.today())
+                self._services.backups.create(self._services.clock.today())
         except BackupError as error:
             user_error(
                 self.window(),
@@ -178,7 +177,7 @@ class DataCard(Card):
             self.window(),
             self._services,
             self._services.transactions.list_transactions(TransactionFilter()),
-            all_transactions_filename(date.today()),
+            all_transactions_filename(self._services.clock.today()),
             button=self.export_all_button,
         )
 

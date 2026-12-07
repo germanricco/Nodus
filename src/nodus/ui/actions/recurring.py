@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import date
-
 from PySide6.QtWidgets import QWidget
 
 from nodus.i18n import _
@@ -22,7 +20,7 @@ def toggle_seen(
 ) -> None:
     """«Ya lo vi» on ``charge``, or «Volver a avisarme» when it is put off, told in a
     toast with the day its warning comes back."""
-    today = date.today()
+    today = services.clock.today()
     if services.recurring.is_quiet(charge, today):
         services.recurring.remind_again(saved_id(charge), today)
         text = _("Te volvemos a avisar de {name}.").format(name=charge.name)
