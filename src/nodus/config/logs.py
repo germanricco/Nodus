@@ -19,6 +19,7 @@ import traceback
 from dataclasses import dataclass
 from logging.handlers import RotatingFileHandler
 from pathlib import Path, PureWindowsPath
+from types import TracebackType
 from typing import TextIO
 
 from nodus import __version__, is_installed
@@ -125,8 +126,13 @@ class LogFormatter(logging.Formatter):
     def __init__(self) -> None:
         super().__init__("%(asctime)s %(levelname)s %(name)s: %(message)s")
 
-    def formatException(self, ei) -> str:  # noqa: N802 - logging's name
-        return "\n".join(error_lines(ei[1]))
+    def formatException(  # noqa: N802 - logging's name
+        self,
+        ei: tuple[type[BaseException], BaseException, TracebackType | None]
+        | tuple[None, None, None],
+    ) -> str:
+        error = ei[1]
+        return "\n".join(error_lines(error)) if error is not None else ""
 
 
 class RunLog:

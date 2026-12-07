@@ -11,7 +11,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from functools import partial
 
-from PySide6.QtCore import QModelIndex, Qt
+from PySide6.QtCore import QEvent, QModelIndex, QObject, Qt
 from PySide6.QtGui import QKeyEvent, QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import QAbstractItemView, QDialog, QLineEdit, QVBoxLayout, QWidget
 
@@ -189,7 +189,7 @@ class CommandPalette(QDialog):
         self.close()
         self._on_run(command)
 
-    def eventFilter(self, watched, event) -> bool:  # noqa: N802
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802
         if isinstance(event, QKeyEvent) and event.type() == QKeyEvent.Type.KeyPress:
             if PREVIOUS_ROW.matches(event) or NEXT_ROW.matches(event):
                 self._move(-1 if PREVIOUS_ROW.matches(event) else 1)
