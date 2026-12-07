@@ -146,8 +146,7 @@ def test_a_failed_check_keeps_the_version_already_found(
     checks = []
     offline = OSError("sin conexión")
     window = window_with_answers(qtbot, services, event_bus, theme_manager, [NEWER, offline])
-    real_show = window._show_release
-    monkeypatch.setattr(window, "_show_release", lambda c: (checks.append(c), real_show(c)))
+    window.update_checked.connect(checks.append)
 
     window.check_for_updates()
     qtbot.waitUntil(lambda: any(check.failed for check in checks))

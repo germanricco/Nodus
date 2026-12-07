@@ -6,7 +6,7 @@ from collections.abc import Callable
 from datetime import date
 from functools import partial
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QKeySequence, QResizeEvent, QShortcut, QShowEvent
 from PySide6.QtWidgets import (
     QApplication,
@@ -84,6 +84,9 @@ from nodus.ui.widgets.toast import ToastStack
 
 class MainWindow(QMainWindow):
     """Sidebar on the left; top bar and the current page on the right."""
+
+    # Each update check once it is done (``UpdateCheck``): what it found, or that it failed.
+    update_checked = Signal(object)
 
     def __init__(
         self, services: Services, event_bus: EventBus, theme_manager: ThemeManager
@@ -374,6 +377,7 @@ class MainWindow(QMainWindow):
             self.refresh_notifications()
         milliseconds = int(check.next_in.total_seconds() * 1000)
         QTimer.singleShot(milliseconds, self, self.check_for_updates)
+        self.update_checked.emit(check)
 
     # Notifications
 
