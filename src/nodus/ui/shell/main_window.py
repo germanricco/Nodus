@@ -13,7 +13,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QMainWindow,
     QPushButton,
-    QScrollArea,
     QVBoxLayout,
     QWidget,
 )
@@ -43,6 +42,7 @@ from nodus.ui.shell.command_palette import (
     page_commands,
     record_commands,
 )
+from nodus.ui.shell.help_dock import HelpDock
 from nodus.ui.shell.help_panel import HelpPanel
 from nodus.ui.shell.navigator import Navigator
 from nodus.ui.shell.notices import NOTICES
@@ -62,7 +62,7 @@ from nodus.ui.shortcuts import (
     UNDO,
     page_keys,
 )
-from nodus.ui.text.help_texts import HelpTopic, topic_for_page
+from nodus.ui.text.help_texts import HelpTopic
 from nodus.ui.text.labels import TOUR_LABEL
 from nodus.ui.theme.design import Layout
 from nodus.ui.theme.theme_manager import ThemeManager
@@ -119,11 +119,19 @@ class MainWindow(QMainWindow):
         layout.setSpacing(0)
         layout.addWidget(self.sidebar)
         layout.addWidget(content, stretch=1)
-        self._central_layout = layout
-        self._help_panel: HelpPanel | None = None  # built the first time it opens
-        self._folded_for_help = False  # the sidebar folded to make room for Ayuda
-        self._sidebar_by_hand = False  # folded or unfolded by the user while Ayuda is open
-        self.sidebar.collapse_button.clicked.connect(self._sidebar_moved_by_hand)
+        nav = self._navigator
+        self._help_dock = HelpDock(
+            theme_manager,
+            layout,
+            self.sidebar,
+            lambda: nav.current_page,
+            lambda: nav.current_page_id,
+            self,
+        )
+        self._help_dock.page_requested.connect(self.show_page)
+        self._help_dock.tour_requested.connect(self.start_tour)
+        # The panel had the focus; Qt would hand it to the sidebar's first button.
+        self._help_dock.closed.connect(content.setFocus)
         self.setCentralWidget(central)
 
         self.sidebar.page_requested.connect(self.show_page)
@@ -175,7 +183,7 @@ class MainWindow(QMainWindow):
     def _page_shown(self, page_id: PageId) -> None:
         """A page came into view: its place lit in the sidebar, and room for Ayuda."""
         self.sidebar.select(page_id)
-        self._make_room_for_help_soon()
+        self._help_dock.make_room_soon()
 
     def toast(
         self,
@@ -188,7 +196,7 @@ class MainWindow(QMainWindow):
 
     def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802
         super().resizeEvent(event)
-        self._make_room_for_help_soon()
+        self._help_dock.make_room_soon()
 
     def showEvent(self, event: QShowEvent) -> None:  # noqa: N802
         """Opens with the focus on the page, not on the first button of the sidebar,
@@ -233,89 +241,23 @@ class MainWindow(QMainWindow):
             NewsDialog.for_entries(entries, parent=self).exec()
         self.offer_tour()
 
+    # Ayuda (``HelpDock``)
+
     @property
     def help_panel(self) -> HelpPanel:
-        """Ayuda, beside the page; built and wired the first time it is asked for."""
-        if self._help_panel is None:
-            panel = HelpPanel(self.theme_manager)
-            panel.hide()
-            self._central_layout.addWidget(panel)
-            panel.page_requested.connect(self.show_page)
-            panel.spotlight_changed.connect(self.sidebar.spotlight)
-            panel.tour_requested.connect(self._tour_from_help)
-            # The panel had the focus; Qt would hand it to the sidebar's first button.
-            panel.closed.connect(self._content.setFocus)
-            panel.closed.connect(self._unfold_after_help)
-            self._help_panel = panel
-        return self._help_panel
-
-    def _make_room_for_help_soon(self) -> None:
-        """Once the page has taken the width left beside Ayuda: see ``_make_room_for_help``."""
-        QTimer.singleShot(0, self, self._make_room_for_help)
-
-    def _make_room_for_help(self) -> None:
-        """Folds the sidebar while Ayuda is open if the page shown would be cut: a page
-        that never scrolls sideways and needs more width than it has. Closing Ayuda
-        unfolds it again."""
-        panel = self._help_panel
-        if panel is None or not panel.isVisible() or self.sidebar.is_collapsed:
-            return
-        if self._sidebar_by_hand:  # the user's choice wins until Ayuda closes
-            return
-        self._central_layout.activate()  # the page takes its width now, not later
-        if self._page_is_cut():
-            self.sidebar.set_collapsed(True)
-            self._folded_for_help = True
-
-    def _page_is_cut(self) -> bool:
-        page = self.current_page
-        return any(
-            (content := area.widget()) is not None
-            and area.horizontalScrollBarPolicy() == Qt.ScrollBarPolicy.ScrollBarAlwaysOff
-            and content.minimumSizeHint().width() > area.viewport().width()
-            for area in page.findChildren(QScrollArea)
-        )
-
-    def _unfold_after_help(self) -> None:
-        if self._folded_for_help:
-            self.sidebar.set_collapsed(False)
-        self._folded_for_help = self._sidebar_by_hand = False
-
-    def _sidebar_moved_by_hand(self) -> None:
-        self._folded_for_help = False
-        if self._help_panel is not None and self._help_panel.isVisible():
-            self._sidebar_by_hand = True
+        return self._help_dock.panel
 
     def toggle_help(self) -> None:
         """F1, the «?» of the top bar and Ajustes open Ayuda, or close it when open."""
-        if self.help_panel.isVisible():
-            self.help_panel.close_panel()
-        else:
-            self.show_help()
+        self._help_dock.toggle()
 
     def show_help(self, topic: HelpTopic | None = None) -> None:
-        """Opens Ayuda on ``topic``, or on the topic of the page shown: the help about
-        where the user is, with that page lit up in the sidebar."""
-        panel = self.help_panel
-        panel.search_input.clear()
-        topic = topic or topic_for_page(self.current_page_id)
-        if topic is None:
-            panel.show_index()
-        else:
-            panel.show_topic(topic)
-        panel.show()
-        panel.setFocus()
-        self._make_room_for_help_soon()
+        self._help_dock.show(topic)
 
     @property
     def current_page_id(self) -> PageId:
         """The sidebar's page of what is shown; a detail counts as its list."""
         return self._navigator.current_page_id
-
-    def _tour_from_help(self) -> None:
-        """The tour points at the whole window, so the help makes way."""
-        self.help_panel.close_panel()
-        self.start_tour()
 
     def _offer_tour_soon(self) -> None:
         """After the first account, once the form that created it has closed."""
