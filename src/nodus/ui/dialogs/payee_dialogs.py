@@ -12,7 +12,7 @@ from nodus.services.container import Services
 from nodus.services.errors import Field
 from nodus.ui.dialogs.form_dialog import SAVE_CHANGES, TYPE_NAME, FormDialog
 from nodus.ui.dialogs.merge_dialog import MergeDialog, MergeItem
-from nodus.ui.event_bus import EventBus
+from nodus.ui.event_bus import EventBus, emit_together
 from nodus.ui.undo import offer_undo
 from nodus.ui.widgets.inputs.selectors import CategoryComboBox
 from nodus.ui.widgets.style import hint_label
@@ -114,6 +114,5 @@ class MergePayeeDialog(MergeDialog):
     def merge(self, source_ids: list[int], target_id: int) -> None:
         self._services.payees.merge_many(source_ids, target_id)
         bus = self._event_bus
-        bus.payees_changed.emit()
-        bus.transactions_changed.emit()
+        emit_together(bus.payees_changed, bus.transactions_changed)
         offer_undo(self, self._services, bus.payees_changed, bus.transactions_changed)

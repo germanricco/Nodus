@@ -14,7 +14,7 @@ from collections.abc import Callable
 
 from PySide6.QtCore import SignalInstance
 
-from nodus.ui.event_bus import EventBus
+from nodus.ui.event_bus import EventBus, after_changes
 from nodus.ui.theme.theme_manager import ThemeManager
 
 
@@ -35,8 +35,9 @@ def refresh_on_changes(
     on_data: Callable[[], None],
     on_theme: Callable[[], None],
 ) -> None:
-    """Calls ``on_data`` after every change in ``screen_signals``, and ``on_theme``
-    after the theme changes: a page that paints its rows' colors reads them anew."""
+    """Calls ``on_data`` after every change in ``screen_signals``, once for the signals
+    of one change (``emit_together``), and ``on_theme`` after the theme changes: a page
+    that paints its rows' colors reads them anew."""
     for signal in screen_signals(event_bus):
-        signal.connect(lambda *_args: on_data())
+        signal.connect(lambda *_args: after_changes(on_data))
     theme_manager.theme_changed.connect(lambda _theme: on_theme())

@@ -13,7 +13,7 @@ from nodus.services.errors import Field
 from nodus.ui.dialogs.color_choice import color_picker, remember_color
 from nodus.ui.dialogs.form_dialog import SAVE_CHANGES, TYPE_NAME, FormDialog
 from nodus.ui.dialogs.merge_dialog import MergeDialog, MergeItem
-from nodus.ui.event_bus import EventBus
+from nodus.ui.event_bus import EventBus, emit_together
 from nodus.ui.undo import offer_undo
 
 
@@ -24,8 +24,7 @@ def tag_changes(event_bus: EventBus) -> tuple[SignalInstance, SignalInstance]:
 
 def announce_tag_change(event_bus: EventBus) -> None:
     """Announces ``tag_changes``."""
-    for change in tag_changes(event_bus):
-        change.emit()
+    emit_together(*tag_changes(event_bus))
 
 
 class TagDialog(FormDialog):

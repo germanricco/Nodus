@@ -39,7 +39,7 @@ from nodus.ui.dialogs.form_dialog import (
 from nodus.ui.dialogs.installment_fields import TOTAL, InstallmentFields, ask_count
 from nodus.ui.dialogs.refund_extra_dialog import RefundExtraDialog
 from nodus.ui.dialogs.refund_picker import RefundField
-from nodus.ui.event_bus import EventBus
+from nodus.ui.event_bus import EventBus, emit_together
 from nodus.ui.shortcuts import SAVE_AND_ADD_ANOTHER, with_keys
 from nodus.ui.text.formatting import unbroken
 from nodus.ui.text.labels import rate_text
@@ -616,13 +616,16 @@ class TransactionDialog(FormDialog):
         )
 
     def save(self) -> None:
+        bus = self._event_bus
         if self.is_transfer_mode:
             self._save_transfer()
+            emit_together(bus.transactions_changed)
         else:
-            self._save_transaction()
-        self._event_bus.transactions_changed.emit()
+            creates_tags = self._save_transaction()
+            emit_together(*([bus.tags_changed] if creates_tags else []), bus.transactions_changed)
 
-    def _save_transaction(self) -> None:
+    def _save_transaction(self) -> bool:
+        """Saves the movement of the form, and says whether it created a tag."""
         category_id = self.category_input.current_id()
         assert category_id is not None  # ``missing`` asks for it first
         draft = TransactionDraft(
@@ -653,8 +656,7 @@ class TransactionDialog(FormDialog):
             self._services.installments.save(draft, plan, self._transaction)
         if not self._transaction:
             self._services.settings.set_last_account_id(draft.account_id)
-        if creates_tags:
-            self._event_bus.tags_changed.emit()
+        return creates_tags
 
     def _save_transfer(self) -> None:
         source = required_account(self.account_input)

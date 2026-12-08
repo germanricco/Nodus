@@ -1,6 +1,40 @@
 """Application-wide notifications about data changes."""
 
+from __future__ import annotations
+
+from collections.abc import Callable
+
 from PySide6.QtCore import QObject, Signal, SignalInstance
+
+# What ``after_changes`` holds while ``emit_together`` is emitting, None otherwise.
+_pending: list[Callable[[], None]] | None = None
+
+
+def emit_together(*signals: SignalInstance) -> None:
+    """Emits the signals of one change, each heard by all its listeners at once; whatever
+    a listener sends to ``after_changes`` runs once, when the last one is out. Saving a
+    movement with a new tag changes movements and tags, and the screen is rebuilt once,
+    not once per signal. Nested, the outermost one runs them."""
+    global _pending
+    outermost = _pending is None
+    if outermost:
+        _pending = []
+    try:
+        for signal in signals:
+            signal.emit()
+    finally:
+        if outermost:
+            held, _pending = _pending, None
+            for callback in held or []:
+                callback()
+
+
+def after_changes(callback: Callable[[], None]) -> None:
+    """Runs ``callback`` now, or once at the end of the ``emit_together`` under way."""
+    if _pending is None:
+        callback()
+    elif callback not in _pending:
+        _pending.append(callback)
 
 
 class EventBus(QObject):
@@ -42,5 +76,4 @@ class EventBus(QObject):
 
     def emit_all(self) -> None:
         """Announces that everything may have changed, as after restoring a backup."""
-        for signal in self.data_signals():
-            signal.emit()
+        emit_together(*self.data_signals())

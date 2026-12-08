@@ -13,7 +13,7 @@ from nodus.services.errors import Field
 from nodus.ui.dialogs.color_choice import color_picker, remember_color
 from nodus.ui.dialogs.form_dialog import SAVE_CHANGES, TYPE_NAME, FormDialog
 from nodus.ui.dialogs.merge_dialog import MergeDialog, MergeItem
-from nodus.ui.event_bus import EventBus
+from nodus.ui.event_bus import EventBus, emit_together
 from nodus.ui.text.labels import TRANSACTION_TYPE_LABELS
 from nodus.ui.undo import offer_undo
 from nodus.ui.widgets.inputs.combo_box import ComboBox
@@ -139,6 +139,5 @@ class MergeCategoryDialog(MergeDialog):
             bus.payees_changed,
             bus.budgets_changed,
         )
-        for signal in signals:
-            signal.emit()
+        emit_together(*signals)
         offer_undo(self, self._services, *signals)

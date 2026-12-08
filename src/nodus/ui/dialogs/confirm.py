@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
 )
 
 from nodus.i18n import _
+from nodus.ui.event_bus import emit_together
 from nodus.ui.theme.design import Layout, title_bar_font
 
 
@@ -61,8 +62,7 @@ def delete_with_confirm(
     if not confirm(parent, title, text):
         return False
     delete()
-    for change in changes:
-        change.emit()
+    emit_together(*changes)
     return True
 
 

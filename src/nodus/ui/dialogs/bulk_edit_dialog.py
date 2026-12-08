@@ -10,7 +10,7 @@ from nodus.models.identity import saved_id
 from nodus.models.transaction import Transaction, TransactionType
 from nodus.services.container import Services
 from nodus.ui.dialogs.form_dialog import FormDialog
-from nodus.ui.event_bus import EventBus
+from nodus.ui.event_bus import EventBus, emit_together
 from nodus.ui.text.labels import transactions_text
 from nodus.ui.undo import offer_undo
 from nodus.ui.widgets.inputs.payee_input import PayeeInput
@@ -107,12 +107,12 @@ class BulkEditDialog(FormDialog):
         changes = self.changes()
         creates_tags = self._services.tags.any_new(changes.add_tags)
         self._services.bulk_edits.apply(self._ids, changes)
-        self._event_bus.transactions_changed.emit()
-        if changes.payee_name.strip():
-            self._event_bus.payees_changed.emit()
-        if creates_tags:
-            self._event_bus.tags_changed.emit()
         bus = self._event_bus
+        emit_together(
+            bus.transactions_changed,
+            *([bus.payees_changed] if changes.payee_name.strip() else []),
+            *([bus.tags_changed] if creates_tags else []),
+        )
         # undoing may also delete the payee or tags it created, so every list refreshes
         offer_undo(
             self, self._services, bus.transactions_changed, bus.payees_changed, bus.tags_changed

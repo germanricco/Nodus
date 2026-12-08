@@ -9,6 +9,7 @@ from nodus.i18n import N_, _
 from nodus.services.app.undo_service import UndoRecord
 from nodus.services.container import Services
 from nodus.services.errors import ValidationError
+from nodus.ui.event_bus import emit_together
 from nodus.ui.widgets.toast import show_toast, toast_host
 
 UNDO_TEXT = N_("Deshacer")
@@ -35,6 +36,5 @@ def undo(
     except ValidationError as error:  # UndoError: what changed since, said for the user
         show_toast(widget, str(error))
         return
-    for signal in signals:
-        signal.emit()
+    emit_together(*signals)
     show_toast(widget, _(UNDONE_TEXT))

@@ -10,18 +10,21 @@ from __future__ import annotations
 from datetime import date
 
 import pytest
-from factories import ars, expense_draft, usd
+from factories import ars, category_id, expense_draft, transaction_dialog, usd
 from PySide6.QtCore import QCoreApplication, QEvent, Signal
 from PySide6.QtWidgets import QLabel
 
 from nodus.models.goal import GoalShare
 from nodus.models.transaction import TransactionType
 from nodus.services.planning.goal_service import GoalDraft
-from nodus.ui.event_bus import EventBus
+from nodus.ui.dialogs.bulk_edit_dialog import BulkEditDialog
+from nodus.ui.dialogs.category_dialog import MergeCategoryDialog
+from nodus.ui.event_bus import EventBus, emit_together
 from nodus.ui.navigation import DetailId, PageId
 from nodus.ui.pages.categories_page import CategoryRow
 from nodus.ui.refresh import screen_signals
 from nodus.ui.theme.theme import ThemeMode
+from nodus.ui.undo import undo
 
 CHANGES = [
     "accounts_changed",
@@ -175,3 +178,97 @@ def test_categories_offers_the_movements_of_a_first_transaction(
     rows = window.page(PageId.CATEGORIES).findChildren(CategoryRow)
     (row,) = [r for r in rows if r.category.id == category.id]
     assert row.has_movements
+
+
+class TestOneActionOneRefresh:
+    """An action that changes several kinds of data refreshes the screen once, not once
+    per signal: saving a movement with a new tag, a bulk edit, a merge, an undo or a
+    restored copy each rebuilt the page, the sidebar and the bell two to ten times."""
+
+    @pytest.fixture
+    def screen(self, monkeypatch, window):
+        """How many times the page in view (Movimientos) and the sidebar refreshed."""
+        window.show_page(PageId.TRANSACTIONS)
+        page = count_refreshes(monkeypatch, window.page(PageId.TRANSACTIONS))
+        sidebar: list[int] = []
+        original = window.sidebar.refresh_accounts
+
+        def refresh_accounts(*a, **k):
+            sidebar.append(1)
+            return original(*a, **k)
+
+        monkeypatch.setattr(window.sidebar, "refresh_accounts", refresh_accounts)
+        return lambda: (len(page), len(sidebar))
+
+    def test_signals_emitted_together_reach_every_listener(self, window, event_bus, screen):
+        heard: list[str] = []
+        event_bus.payees_changed.connect(lambda: heard.append("payees"))
+        event_bus.tags_changed.connect(lambda: heard.append("tags"))
+
+        emit_together(event_bus.transactions_changed, event_bus.payees_changed,
+                      event_bus.tags_changed)  # fmt: skip
+
+        assert heard == ["payees", "tags"]
+        assert screen() == (1, 1)
+
+    def test_nested_they_refresh_once_at_the_end(self, window, event_bus, screen):
+        def nested() -> None:
+            emit_together(event_bus.tags_changed)
+            assert screen() == (0, 0)  # still inside the outer change
+
+        event_bus.payees_changed.connect(nested)
+        emit_together(event_bus.transactions_changed, event_bus.payees_changed)
+
+        assert screen() == (1, 1)
+
+    def test_a_signal_on_its_own_still_refreshes_at_once(self, window, event_bus, screen):
+        event_bus.transactions_changed.emit()
+        event_bus.accounts_changed.emit()
+
+        assert screen() == (2, 2)
+
+    def test_a_restored_copy(self, window, event_bus, screen):
+        event_bus.emit_all()
+
+        assert screen() == (1, 1)
+
+    def test_a_movement_with_a_new_tag(self, qtbot, window, services, event_bus, pesos, screen):
+        dialog = transaction_dialog(qtbot, services, event_bus)
+        dialog.amount_input.line_edit.setText("2.500")
+        dialog.payee_input.set_text("Coto")
+        dialog.category_input.select(category_id(services, "Ocio", TransactionType.EXPENSE))
+        dialog.tag_input.set_names(["Viaje"])
+
+        dialog.save()
+
+        assert services.tags.list_tags()
+        assert screen() == (1, 1)
+
+    def test_a_bulk_edit_and_its_undo(self, qtbot, window, services, event_bus, pesos, screen):
+        expenses = [
+            services.transactions.create(expense_draft(services, pesos.id, ars(a)))
+            for a in ("10", "20")
+        ]
+        dialog = BulkEditDialog(services, event_bus, expenses)
+        qtbot.addWidget(dialog)
+        dialog.payee_input.line_edit.setText("Coto")
+        dialog.add_tags_input.set_names(["Viaje"])
+
+        dialog.save()
+        assert screen() == (1, 1)
+
+        undo(window, services, None, event_bus.transactions_changed, event_bus.payees_changed,
+             event_bus.tags_changed)  # fmt: skip
+        assert screen() == (2, 2)
+
+    def test_a_merge_of_categories(self, qtbot, window, services, event_bus, screen):
+        ocio = category_id(services, "Ocio", TransactionType.EXPENSE)
+        ropa = category_id(services, "Ropa", TransactionType.EXPENSE)
+        dialog = MergeCategoryDialog(
+            services, event_bus, [services.categories.get(i) for i in (ocio, ropa)]
+        )
+        qtbot.addWidget(dialog)
+
+        dialog.merge([ocio, ropa], ropa)
+
+        assert screen() == (1, 1)

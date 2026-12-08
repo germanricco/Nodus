@@ -26,7 +26,7 @@ from nodus.ui.dialogs.form_dialog import (
     TYPE_NAME,
     FormDialog,
 )
-from nodus.ui.event_bus import EventBus
+from nodus.ui.event_bus import EventBus, emit_together
 from nodus.ui.text.labels import FREQUENCY_LABELS
 from nodus.ui.undo import offer_undo
 from nodus.ui.widgets.inputs.amount_input import AmountInput
@@ -264,7 +264,6 @@ class PayChargeDialog(FormDialog):
             self.date_input.day(),
             saved_id(required_account(self.account_input)),
         )
-        self._event_bus.transactions_changed.emit()
-        self._event_bus.recurring_changed.emit()
         bus = self._event_bus
+        emit_together(bus.transactions_changed, bus.recurring_changed)
         offer_undo(self, self._services, bus.transactions_changed, bus.recurring_changed)
