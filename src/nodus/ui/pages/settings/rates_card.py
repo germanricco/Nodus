@@ -68,7 +68,7 @@ class RateRow(QWidget):
         day.setMinimumWidth(Layout.DAY_FIELD_MIN_WIDTH)
         layout.addWidget(day)
         layout.addWidget(QLabel(format_rate(rate)), stretch=1)
-        self.more_button = MoreButton(self.row_actions)
+        self.more_button = MoreButton(self.row_actions, format_date(rate.rate_date))
         layout.addWidget(self.more_button)
         install_row_actions(self, self.row_actions)
 

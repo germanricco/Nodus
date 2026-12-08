@@ -13,6 +13,7 @@ from PySide6.QtCore import (
 )
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
+    QAbstractButton,
     QFrame,
     QGraphicsDropShadowEffect,
     QLabel,
@@ -23,6 +24,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from nodus.i18n import _
 from nodus.models.money import Money
 from nodus.ui.theme.design import Dwell, Elevation, Line, Opacity, Popup, Space
 from nodus.ui.theme.theme import Theme
@@ -171,6 +173,16 @@ def scrolling(widget: QWidget, horizontal: bool = True) -> QScrollArea:
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
     scroll.setWidget(widget)
     return scroll
+
+
+def name_after(button: QAbstractButton, action: str, subject: str = "") -> None:
+    """Names ``button`` after what it does and, if given, what it does it to: «Más
+    acciones: Banco». A screen reader then tells apart the same button on every row, or
+    two that open different things."""
+    name = _("{action}: {subject}").format(action=action, subject=subject) if subject else action
+    button.setAccessibleName(name)
+    if not button.text():  # an icon says nothing to the mouse either
+        button.setToolTip(name)
 
 
 def secondary_button(text: str, on_click: Callable[[], object] | SignalInstance) -> QPushButton:

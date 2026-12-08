@@ -101,7 +101,7 @@ class UpcomingPaymentRow(QWidget):
             estimate_label.setAlignment(RIGHT_ALIGNED)
             amounts.addWidget(estimate_label)
         layout.addLayout(amounts)
-        self.pay_button = PayButton()
+        self.pay_button = PayButton(charge.name)
         self.pay_button.clicked.connect(lambda: self.pay_requested.emit(charge))
         layout.addWidget(self.pay_button)
 

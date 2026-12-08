@@ -91,7 +91,7 @@ class RecurringChargeRow(ScheduleRow):
             status = due_status_label(charge, today, quiet)
         else:
             status = muted_label(_(PAUSED_TITLE))
-        pay_button = PayButton()
+        pay_button = PayButton(charge.name)
         super().__init__(
             category.color,
             charge.name,

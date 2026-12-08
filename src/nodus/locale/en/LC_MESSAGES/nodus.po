@@ -2941,6 +2941,11 @@ msgstr "Only categories of one kind, without subcategories and not built in, can
 
 #: nodus/ui/pages/categories_page.py
 #, python-brace-format
+msgid "{name} ({kind})"
+msgstr "{name} ({kind})"
+
+#: nodus/ui/pages/categories_page.py
+#, python-brace-format
 msgid "Elegir «{name}»"
 msgstr "Choose “{name}”"
 
@@ -3488,6 +3493,10 @@ msgstr "View payee"
 msgid "Ver todos"
 msgstr "View all"
 
+#: nodus/ui/pages/dashboard/budgets_card.py
+msgid "presupuestos"
+msgstr "budgets"
+
 #: nodus/ui/pages/dashboard/cash_flow_card.py
 msgid "Ahorro frente al período anterior"
 msgstr "Savings compared with the previous period"
@@ -3544,6 +3553,10 @@ msgstr "View all"
 #: nodus/ui/pages/dashboard/upcoming_payments_card.py
 msgid "Lo que suman tus cargos recurrentes en un mes"
 msgstr "What your recurring charges add up to in a month"
+
+#: nodus/ui/pages/dashboard/upcoming_payments_card.py
+msgid "pagos"
+msgstr "payments"
 
 #: nodus/ui/pages/dashboard/upcoming_payments_card.py
 #, python-brace-format
@@ -3628,6 +3641,10 @@ msgid "Abrir carpeta"
 msgstr "Open folder"
 
 #: nodus/ui/pages/settings/about_card.py
+msgid "registros"
+msgstr "logs"
+
+#: nodus/ui/pages/settings/about_card.py
 msgid "Comentarios"
 msgstr "Feedback"
 
@@ -3660,6 +3677,10 @@ msgid "Archivo de datos"
 msgstr "Data file"
 
 #: nodus/ui/pages/settings/data_card.py
+msgid "datos"
+msgstr "data"
+
+#: nodus/ui/pages/settings/data_card.py
 msgid "Copia de seguridad"
 msgstr "Backup"
 
@@ -3675,6 +3696,10 @@ msgstr ""
 #: nodus/ui/pages/settings/data_card.py
 msgid "Hacer copia"
 msgstr "Back up now"
+
+#: nodus/ui/pages/settings/data_card.py
+msgid "copias"
+msgstr "backups"
 
 #: nodus/ui/pages/settings/data_card.py
 msgid ""
@@ -5113,6 +5138,11 @@ msgstr "Show"
 #: nodus/ui/widgets/section_toggle.py
 msgid "Ocultar"
 msgstr "Hide"
+
+#: nodus/ui/widgets/style.py
+#, python-brace-format
+msgid "{action}: {subject}"
+msgstr "{action}: {subject}"
 
 #: nodus/ui/widgets/charts/bar_chart.py
 #, python-brace-format

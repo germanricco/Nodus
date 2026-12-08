@@ -14,7 +14,7 @@ from nodus.ui.theme.theme_manager import ThemeManager
 from nodus.ui.widgets.card import Card, card_header, see_all_link
 from nodus.ui.widgets.charts.budget_bar import spent_of_limit
 from nodus.ui.widgets.charts.chart_base import shown_fractions
-from nodus.ui.widgets.style import clear_layout, muted_label
+from nodus.ui.widgets.style import clear_layout, muted_label, name_after
 from nodus.ui.widgets.tables.budget_row import BudgetRow
 from nodus.ui.widgets.tables.row_layout import row_list
 
@@ -37,6 +37,7 @@ class BudgetsCard(Card):
         self.when_label = muted_label("")
         header.addWidget(self.when_label)
         self.see_all_button = see_all_link(header, _("Ver todos"), self.see_all_requested)
+        name_after(self.see_all_button, _("Ver todos"), _("presupuestos"))
         self._rows = row_list()
         self.body.addLayout(self._rows)
         self.body.addStretch()

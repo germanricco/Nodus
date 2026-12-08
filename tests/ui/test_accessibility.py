@@ -1,6 +1,8 @@
 """What a screen reader and a hand need on every page: a name for every button that
-shows only an icon, and targets of at least 24×24 px (WCAG 2.2, 2.5.8)."""
+shows only an icon, a different name for buttons that act on different things, and
+targets of at least 24×24 px (WCAG 2.2, 2.4.6 and 2.5.8)."""
 
+from collections import Counter
 from datetime import date
 
 import pytest
@@ -28,6 +30,17 @@ def unnamed(root: QWidget) -> list[str]:
         for button in root.findChildren(QAbstractButton)
         if button.isVisible() and not button.text() and not button.accessibleName()
     ]
+
+
+def repeated(window: MainWindow) -> list[str]:
+    """Names that more than one visible button on the page answers to: a screen reader
+    could not tell which one it is on."""
+    names = Counter(
+        button.accessibleName() or button.text()
+        for button in window.current_page.findChildren(QAbstractButton)
+        if button.isVisible() and (button.accessibleName() or button.text())
+    )
+    return [name for name, count in names.items() if count > 1]
 
 
 def small(root: QWidget) -> list[str]:
@@ -71,6 +84,10 @@ def first_places(full: MainWindow, check) -> dict[str, str]:
 
 def test_every_icon_button_has_a_name(full):
     assert first_places(full, unnamed) == {}
+
+
+def test_no_two_buttons_on_a_page_share_a_name(full):
+    assert first_places(full, repeated) == {}
 
 
 def test_every_target_is_at_least_24_px(full):

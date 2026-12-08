@@ -113,7 +113,7 @@ class AccountRow(QWidget):
         balance_label.setObjectName("RowAmount")
         layout.addWidget(balance_label)
 
-        self.more_button = MoreButton(self.row_actions)
+        self.more_button = MoreButton(self.row_actions, account.name)
         layout.addWidget(self.more_button)
         layout.addWidget(open_cue())
         install_row_actions(self, self.row_actions, open_on_click=DetailId.ACCOUNT.open_text)
@@ -328,7 +328,7 @@ class AccountsPage(Page):
         subtotal.setToolTip(tooltip)
         header.addWidget(subtotal)
         if group is not None:
-            header.addWidget(MoreButton(lambda: self.group_actions(group)))
+            header.addWidget(MoreButton(lambda: self.group_actions(group), group.name))
         else:
             header.addSpacing(MoreButton.SIZE + header.spacing())
         # Room for the rows' «›», so the «⋯» of the group sits over theirs.

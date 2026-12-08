@@ -38,6 +38,7 @@ from nodus.ui.widgets.style import (
     clear_layout,
     hint_label,
     muted_label,
+    name_after,
 )
 from nodus.ui.widgets.tables.budget_row import BudgetRow, CategoryRow
 from nodus.ui.widgets.tables.row_actions import Effect, MoreButton, RowAction
@@ -97,7 +98,7 @@ class BudgetPageRow(BudgetRow):
         super().__init__(budget, theme, start)
         self.pill = self.line.add(budget_pill(budget))
         self.pill.setToolTip(usage_text(budget))
-        self.more_button = self.line.add(MoreButton(self.row_actions))
+        self.more_button = self.line.add(MoreButton(self.row_actions, budget.category.name))
 
     def row_actions(self) -> list[RowAction]:
         """Its category's page first, as a click on the row; its movements of the month;
@@ -130,8 +131,9 @@ class UnbudgetedRow(CategoryRow):
         self.line.add(amount_label(total.total))
         self.limit_button = self.line.add(QPushButton(_("Poner límite")))
         self.limit_button.setObjectName("SmallButton")
+        name_after(self.limit_button, _("Poner límite"), total.category.name)
         self.limit_button.clicked.connect(self.limit_requested.emit)
-        self.more_button = self.line.add(MoreButton(self.row_actions))
+        self.more_button = self.line.add(MoreButton(self.row_actions, total.category.name))
 
     def row_actions(self) -> list[RowAction]:
         """Its category's page first, as a click on the row; its movements of the month;

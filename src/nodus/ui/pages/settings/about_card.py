@@ -14,7 +14,7 @@ from nodus.ui.text.labels import TOUR_LABEL
 from nodus.ui.widgets.card import Card
 from nodus.ui.widgets.inputs.toggle_switch import ToggleSwitch
 from nodus.ui.widgets.setting_row import SettingRow
-from nodus.ui.widgets.style import secondary_button
+from nodus.ui.widgets.style import name_after, secondary_button
 
 
 class AboutCard(Card):
@@ -50,6 +50,7 @@ class AboutCard(Card):
         self.logs_button = logs_row.add(
             secondary_button(_("Abrir carpeta"), lambda: open_folder(services.settings.logs_folder))
         )
+        name_after(self.logs_button, _("Abrir carpeta"), _("registros"))
         feedback_row = SettingRow(_("Comentarios"), _("Una idea o un error, sin crear una cuenta."))
         feedback_row.add(
             secondary_button(_("Enviar comentarios"), lambda: open_url(feedback_url()))

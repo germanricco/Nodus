@@ -98,7 +98,7 @@ class GoalCard(Card):
         top.addWidget(name, stretch=1)
         self.pill = goal_pill(progress)
         top.addWidget(self.pill)
-        self.more_button = MoreButton(self.row_actions)
+        self.more_button = MoreButton(self.row_actions, goal.name)
         top.addWidget(self.more_button)
         top.addWidget(open_cue())
         self.body.addLayout(top)

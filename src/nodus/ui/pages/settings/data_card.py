@@ -26,7 +26,7 @@ from nodus.ui.widgets.busy import busy
 from nodus.ui.widgets.card import Card
 from nodus.ui.widgets.inputs.toggle_switch import ToggleSwitch
 from nodus.ui.widgets.setting_row import SettingRow
-from nodus.ui.widgets.style import secondary_button, separator
+from nodus.ui.widgets.style import name_after, secondary_button, separator
 from nodus.ui.widgets.toast import show_toast
 
 
@@ -67,7 +67,10 @@ class DataCard(Card):
         self.data_path_label.setWordWrap(False)
         self.data_path_label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.data_path_label.setToolTip(str(data_file))
-        data_row.add(secondary_button(_("Abrir carpeta"), lambda: open_folder(data_file.parent)))
+        folder_button = data_row.add(
+            secondary_button(_("Abrir carpeta"), lambda: open_folder(data_file.parent))
+        )
+        name_after(folder_button, _("Abrir carpeta"), _("datos"))
         return data_row
 
     def _backup_rows(self) -> tuple[SettingRow, ...]:
@@ -83,7 +86,10 @@ class DataCard(Card):
         self.backup_now_button = self.backup_row.add(
             secondary_button(_("Hacer copia"), self.backup_now)
         )
-        self.backup_row.add(secondary_button(_("Abrir carpeta"), self._open_backups_folder))
+        folder_button = self.backup_row.add(
+            secondary_button(_("Abrir carpeta"), self._open_backups_folder)
+        )
+        name_after(folder_button, _("Abrir carpeta"), _("copias"))
 
         self.outside_row = SettingRow(_("Copia fuera de la PC"))
         self.outside_row.setToolTip(

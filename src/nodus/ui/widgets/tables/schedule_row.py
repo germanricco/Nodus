@@ -56,6 +56,6 @@ class ScheduleRow(QWidget):
             layout.addWidget(button)
         else:  # the button's room and its gap stay, so amounts line up across rows
             layout.addSpacing(layout.spacing() + MoreButton.SIZE)
-        self.more_button = MoreButton(actions)
+        self.more_button = MoreButton(actions, title)
         layout.addWidget(self.more_button)
         install_row_actions(self, actions)

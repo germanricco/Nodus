@@ -29,7 +29,7 @@ from nodus.ui.pages.base.page import Page
 from nodus.ui.period_selector import PeriodSelector
 from nodus.ui.shortcuts import CLEAR_SELECTION, DELETE_ROWS
 from nodus.ui.text.formatting import rate_text
-from nodus.ui.text.labels import KIND_TITLES, unconverted_note
+from nodus.ui.text.labels import KIND_TITLES, TRANSACTION_TYPE_LABELS, unconverted_note
 from nodus.ui.theme.design import Layout, RowRole
 from nodus.ui.theme.theme import Theme
 from nodus.ui.theme.theme_manager import ThemeManager
@@ -121,7 +121,11 @@ class CategoryRow(QWidget):
         self.fold_button.setHidden(not subcategories)
         self.subcategories_label.setHidden(not (subcategories and folded))
 
-        self.more_button = MoreButton(self.row_actions)
+        # Expenses and income both have an «Otros»: the kind tells them apart.
+        subject = _("{name} ({kind})").format(
+            name=category.name, kind=_(TRANSACTION_TYPE_LABELS[category.kind])
+        )
+        self.more_button = MoreButton(self.row_actions, subject)
         layout.addWidget(self.more_button)
         # Its box chooses it, so it opens with a double click, as the lists that are tables.
         install_row_actions(self, self.row_actions, fold=self._fold if subcategories else None)

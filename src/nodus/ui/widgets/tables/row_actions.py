@@ -43,7 +43,7 @@ from nodus.ui.theme.focus import keyboard_only
 from nodus.ui.theme.icons import icon as tinted_icon
 from nodus.ui.theme.icons import tinted_pixmap
 from nodus.ui.theme.theme_manager import active_theme
-from nodus.ui.widgets.style import make_hoverable, set_style_property
+from nodus.ui.widgets.style import make_hoverable, name_after, set_style_property
 
 MORE_ACTIONS = N_("Más acciones")
 
@@ -336,17 +336,19 @@ class _RowHandler(QObject):
 
 class MoreButton(QPushButton):
     """The «⋯» at the end of a row. A click opens the menu of ``actions_for()`` under it,
-    aligned to its right edge so it never covers the row's text."""
+    aligned to its right edge so it never covers the row's text. On a row, ``subject``
+    names what the row is, so each «⋯» is told apart (``name_after``)."""
 
     SIZE = ControlSize.SMALL_BUTTON
 
-    def __init__(self, actions_for: ActionsFor, parent: QWidget | None = None) -> None:
+    def __init__(
+        self, actions_for: ActionsFor, subject: str = "", parent: QWidget | None = None
+    ) -> None:
         super().__init__(parent)
         self._actions_for = actions_for
         self.opened_menu: QMenu | None = None
         self.setObjectName("MoreButton")
-        self.setToolTip(_(MORE_ACTIONS))
-        self.setAccessibleName(_(MORE_ACTIONS))
+        name_after(self, _(MORE_ACTIONS), subject)
         self.setFixedSize(self.SIZE, self.SIZE)
         self.setIconSize(QSize(IconSize.L, IconSize.L))
         self.setCursor(Qt.CursorShape.PointingHandCursor)
