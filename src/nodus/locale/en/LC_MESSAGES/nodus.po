@@ -2941,6 +2941,11 @@ msgstr "Only categories of one kind, without subcategories and not built in, can
 
 #: nodus/ui/pages/categories_page.py
 #, python-brace-format
+msgid "{name} de {parent} ({kind})"
+msgstr "{name} in {parent} ({kind})"
+
+#: nodus/ui/pages/categories_page.py
+#, python-brace-format
 msgid "{name} ({kind})"
 msgstr "{name} ({kind})"
 

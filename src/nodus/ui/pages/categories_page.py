@@ -63,6 +63,18 @@ CANNOT_MERGE_TEXT = N_(
 )
 
 
+def row_subject(category: Category, parent_name: str = "") -> str:
+    """What a screen reader says a row is about, unique on the page: expenses and income
+    both have an «Otros», so the kind tells them apart, and two subcategories may share a
+    name under different parents, so a subcategory also says its parent."""
+    kind = _(TRANSACTION_TYPE_LABELS[category.kind])
+    if parent_name:
+        return _("{name} de {parent} ({kind})").format(
+            name=category.name, parent=parent_name, kind=kind
+        )
+    return _("{name} ({kind})").format(name=category.name, kind=kind)
+
+
 class CategoryRow(QWidget):
     """One category in the period: color and name, how much of its kind it weighs (bar and
     percent), the amount and the menu of what it allows. Budgets stay in Presupuestos.
@@ -97,15 +109,17 @@ class CategoryRow(QWidget):
         can_merge: bool = False,
         chosen: bool = False,
         folded: bool = False,
+        parent_name: str = "",
     ) -> None:
         """``hidden`` masks the amount; ``has_movements`` says whether the category has
         any at all, in any period; ``start`` is where its bar begins (``ProgressStrip``);
         ``can_merge`` whether it can join another (``CategoryService.can_merge``);
         ``chosen`` whether its box starts checked; ``folded`` whether its subcategories
-        start hidden."""
+        start hidden; ``parent_name`` names the category a subcategory belongs to."""
         super().__init__()
         self.figures = figures
         self.category = category = figures.category
+        self.subject = row_subject(category, parent_name)
         self.has_movements = has_movements
         self.can_merge = can_merge
         layout = row_layout(self, RowRole.SINGLE)
@@ -120,11 +134,7 @@ class CategoryRow(QWidget):
         self.fold_button.setHidden(not subcategories)
         self.subcategories_label.setHidden(not (subcategories and folded))
 
-        # Expenses and income both have an «Otros»: the kind tells them apart.
-        subject = _("{name} ({kind})").format(
-            name=category.name, kind=_(TRANSACTION_TYPE_LABELS[category.kind])
-        )
-        self.more_button = MoreButton(self.row_actions, subject)
+        self.more_button = MoreButton(self.row_actions, self.subject)
         layout.addWidget(self.more_button)
         # Its box chooses it, so it opens with a double click, as the lists that are tables.
         install_row_actions(self, self.row_actions, fold=self._fold if subcategories else None)
@@ -134,7 +144,7 @@ class CategoryRow(QWidget):
         keep their place, so every name starts at the same column."""
         category = self.category
         self.check_box = QCheckBox()
-        self.check_box.setAccessibleName(_("Elegir «{name}»").format(name=category.name))
+        self.check_box.setAccessibleName(_("Elegir «{name}»").format(name=self.subject))
         self.check_box.setChecked(chosen)
         self.check_box.toggled.connect(lambda on: self.chosen_changed.emit(category, on))
         keep_place(self.check_box)
@@ -469,7 +479,10 @@ class CategoriesPage(Page):
             group.setLayout(rows)
             folded = figures.category.id in folded_ids
             rows.addWidget(self._row(figures, hidden, starts, folded))
-            children = [self._row(child, hidden, starts) for child in figures.children]
+            children = [
+                self._row(child, hidden, starts, parent_name=figures.category.name)
+                for child in figures.children
+            ]
             for child in children:
                 rows.addWidget(child)
                 child.setHidden(folded)
@@ -495,6 +508,7 @@ class CategoriesPage(Page):
         hidden: bool,
         starts: dict[int, float],
         folded: bool = False,
+        parent_name: str = "",
     ) -> CategoryRow:
         category = figures.category
         focus = history_focus(self._services, category_id=category.id)
@@ -507,6 +521,7 @@ class CategoriesPage(Page):
             can_merge=category.id in self._mergeable,
             chosen=category.id in self._chosen,
             folded=folded,
+            parent_name=parent_name,
         )
         row.chosen_changed.connect(self._choose)
         row.fold_toggled.connect(self._fold)

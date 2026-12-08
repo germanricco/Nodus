@@ -7,6 +7,8 @@ from collections import Counter
 from places import every_place, settle
 from PySide6.QtWidgets import QAbstractButton, QCheckBox, QWidget
 
+from nodus.models.transaction import TransactionType
+from nodus.ui.navigation import PageId
 from nodus.ui.shell.main_window import MainWindow
 
 TARGET = 24
@@ -84,3 +86,15 @@ def test_a_short_window_scrolls_the_help_instead_of_squeezing_its_topics(window)
         if button.isVisible() and button.height() < button.sizeHint().height()
     ]
     assert squeezed == []
+
+
+def test_subcategories_named_alike_under_different_parents_have_their_own_names(full):
+    """«Varios» under «Hogar» and under «Viajes» are two categories: their menu and box
+    say which one, so a screen reader tells them apart."""
+    categories = full.services.categories
+    for parent_name in ("Hogar", "Viajes"):
+        parent = categories.create(parent_name, TransactionType.EXPENSE, "#000000")
+        categories.create("Varios", TransactionType.EXPENSE, "#000000", parent_id=parent.id)
+    full.show_page(PageId.CATEGORIES)
+    settle()
+    assert repeated(full) == []
