@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import sqlite3
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -175,12 +175,22 @@ class CategoryService:
     def can_merge(self, category_id: int) -> bool:
         """Whether ``category_id`` can join another: one the user manages, without
         subcategories (they would go with it) and with somewhere to go."""
-        category = self.get(category_id)
-        return (
-            not category.is_fixed
-            and not self._categories.subcategory_ids(category_id)
-            and bool(self.merge_targets(category_id))
-        )
+        self.get(category_id)
+        return category_id in self.mergeable_ids()
+
+    def mergeable_ids(self) -> set[int]:
+        """Every category ``can_merge`` allows, from one listing: a page that asks about
+        each of its rows reads the categories once, not once per row. Its targets
+        (``merge_targets``) are the others of its kind the user manages, so a category
+        without subcategories has somewhere to go when its kind has two of them."""
+        categories = self._categories.list()
+        parents = {c.parent_id for c in categories if c.parent_id is not None}
+        managed = Counter(c.kind for c in categories if not c.is_fixed)
+        return {
+            saved_id(c)
+            for c in categories
+            if not c.is_fixed and c.id not in parents and managed[c.kind] > 1
+        }
 
     def merge(self, source_id: int, target_id: int) -> None:
         """Moves the movements and recurring charges of ``source_id`` to ``target_id``, and

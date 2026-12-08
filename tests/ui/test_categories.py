@@ -447,3 +447,24 @@ class TestCategoryFigures:
         assert row.amount_label.text() == "-$\xa045,00"
         assert row.bar.isHidden()
         assert row.percent_label.text() == ""
+
+
+def test_a_refresh_reads_the_categories_once_however_many_there_are(services, database, page):
+    """Each row once asked for every category to know whether it could merge, so a
+    refresh grew with the square of the categories."""
+
+    def category_reads() -> int:
+        statements: list[str] = []
+        database.connection.set_trace_callback(statements.append)
+        try:
+            page.refresh()
+        finally:
+            database.connection.set_trace_callback(None)
+        # Reads of the categories themselves; a filter of movements by category also names them.
+        return sum("FROM categories" in s and "transactions" not in s for s in statements)
+
+    before = category_reads()
+    for index in range(10):
+        services.categories.create(f"Extra {index}", EXPENSE, "#000000")
+
+    assert category_reads() == before

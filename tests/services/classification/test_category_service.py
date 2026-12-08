@@ -306,6 +306,27 @@ class TestMerge:
         with pytest.raises(ValidationError):
             services.categories.merge(otros.id, ocio)
 
+    def test_mergeable_ids_answer_can_merge_for_every_category_at_once(self, services):
+        vivienda = category_id(services, "Vivienda", EXPENSE)
+        alquiler = services.categories.create("Alquiler", EXPENSE, "#000000", vivienda)
+        sueldo = category_id(services, "Sueldo", INCOME)
+        # Income keeps a single category of the user's: it has nowhere to go.
+        others = [c.id for c in services.categories.list_categories(INCOME) if not c.is_fixed]
+        services.categories.delete_many([i for i in others if i != sueldo])
+
+        mergeable = services.categories.mergeable_ids()
+
+        assert alquiler.id in mergeable
+        assert category_id(services, "Ocio", EXPENSE) in mergeable
+        assert vivienda not in mergeable  # it has a subcategory
+        assert sueldo not in mergeable  # alone in its kind
+        assert not {c.id for c in services.categories.list_categories() if c.is_fixed} & mergeable
+        assert mergeable == {
+            c.id
+            for c in services.categories.list_categories()
+            if services.categories.can_merge(c.id)
+        }
+
     def test_only_into_a_category_of_its_kind(self, services):
         ocio = category_id(services, "Ocio", EXPENSE)
         sueldo = category_id(services, "Sueldo", INCOME)

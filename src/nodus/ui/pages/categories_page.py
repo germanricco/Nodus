@@ -303,6 +303,7 @@ class CategoriesPage(Page):
         self._rows: dict[int, CategoryRow] = {}
         self._children: dict[int, list[CategoryRow]] = {}  # by the id of their category
         self._chosen: dict[int, Category] = {}  # by id, in the order they were chosen
+        self._mergeable: set[int] = set()  # the ids «Unir con…» is enabled for
 
         self.period_selector = PeriodSelector(
             self._services.clock.today, Period.of_months(Month.of(self._services.clock.today()))
@@ -416,6 +417,7 @@ class CategoriesPage(Page):
         clear_layout(self._sections)
         self._rows = {}
         self._children = {}
+        self._mergeable = self._services.categories.mergeable_ids()
         hidden = self._services.settings.amounts_hidden()
         wanted = normalize_name(self.search_input.text())
         for section in report.sections:
@@ -499,7 +501,7 @@ class CategoriesPage(Page):
             hidden,
             has_movements=focus is not None,
             start=starts.get(saved_id(category)),
-            can_merge=self._services.categories.can_merge(saved_id(category)),
+            can_merge=category.id in self._mergeable,
             chosen=category.id in self._chosen,
             folded=folded,
         )
