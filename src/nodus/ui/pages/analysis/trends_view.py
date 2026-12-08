@@ -12,7 +12,7 @@ from nodus.services.reports.analysis_service import Metric, MonthTrend, Trends
 from nodus.services.reports.dashboard_service import CategoryTotal
 from nodus.ui.navigation import RecordLink, TransactionFocus
 from nodus.ui.pages.analysis.common import VERSUS_PREVIOUS_TEXT, AnalysisView, chart_card, rows_card
-from nodus.ui.text.formatting import percent
+from nodus.ui.text.formatting import amount_text, percent
 from nodus.ui.text.labels import movements_text, unconverted_note
 from nodus.ui.theme.design import Space
 from nodus.ui.theme.theme import Theme
@@ -55,6 +55,7 @@ class TrendsView(AnalysisView):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(Space.L)
 
+        self._hidden = False
         self.metric_input = SegmentedControl([metric.label for metric in METRICS])
         metric_row = QHBoxLayout()
         metric_row.addWidget(self.metric_input)
@@ -106,14 +107,17 @@ class TrendsView(AnalysisView):
     def _reload(self) -> None:
         trends = self._trends = self._services.analysis.trends(self._period, self.chosen_metric)
         expenses = trends.metric is Metric.EXPENSES
+        hidden = self._hidden = self._services.settings.amounts_hidden()
+        self.total_label.set_hidden(hidden)
         self.total_label.set_money(trends.total)
+        self.chart.set_amounts_hidden(hidden)
         # More spending is bad news; more income or savings is good news.
         self.change_badge.set_higher_is_better(not expenses)
         self.change_badge.set_change(trends.change)
         self.previous_label.setText(
-            _("Sin datos") if trends.change is None else trends.previous_total.format()
+            _("Sin datos") if trends.change is None else amount_text(trends.previous_total, hidden)
         )
-        self.average_label.setText(trends.average.format())
+        self.average_label.setText(amount_text(trends.average, hidden))
         self.figures.relayout()  # the figures may need more room now
 
         has_data = any(not month.total.is_zero for month in trends.months)
@@ -146,7 +150,7 @@ class TrendsView(AnalysisView):
         if self.chosen_metric is Metric.SAVINGS:
             color = self._theme.income if not month.total.is_negative else self._theme.expense
             saving = (StackSegment(None, color, month.total.cents),)
-            line = _("Ahorro {amount}").format(amount=month.total.format())
+            line = _("Ahorro {amount}").format(amount=amount_text(month.total, self._hidden))
             return StackedBar(month.month.short_name, saving, title, (line,), month.month)
         by_id = {total.category.id: total for total in month.by_category}
         segments = [
@@ -158,8 +162,8 @@ class TrendsView(AnalysisView):
         rest = sum(t.total.cents for t in month.by_category if t.category.id not in stacked)
         if rest:
             segments.append(StackSegment(None, self._theme.text_muted, rest))
-        lines = [_("Total {amount}").format(amount=month.total.format())] + [
-            f"{total.category.name} {total.total.format()}"
+        lines = [_("Total {amount}").format(amount=amount_text(month.total, self._hidden))] + [
+            f"{total.category.name} {amount_text(total.total, self._hidden)}"
             for total in month.by_category[:TOOLTIP_CATEGORIES]
         ]
         return StackedBar(month.month.short_name, tuple(segments), title, tuple(lines), month.month)
@@ -181,7 +185,7 @@ class TrendsView(AnalysisView):
             # With its movements under it, as the payees beside it: the rows line up.
             row = CategoryLine(category.color, category.name, movements_text(total.count), link)
             row.add(muted_label(percent(total.total, trends.total)))
-            row.add(amount_label(total.total))
+            row.add(amount_label(total.total, self._hidden))
             row.opened.connect(self.record_requested)
             self._category_rows.addWidget(row)
 
@@ -197,7 +201,7 @@ class TrendsView(AnalysisView):
             link = RecordLink.payee(saved_id(total.payee)) if total.payee else None
             row = CategoryLine(color, name, movements_text(total.count), link)
             row.add(muted_label(percent(total.total, trends.total)))
-            row.add(amount_label(total.total))
+            row.add(amount_label(total.total, self._hidden))
             row.opened.connect(self.record_requested)
             self._payee_rows.addWidget(row)
 
@@ -209,7 +213,7 @@ class TrendsView(AnalysisView):
                 tag.color, tag.name, movements_text(total.count), RecordLink.tag(saved_id(tag))
             )
             row.add(muted_label(percent(total.total, trends.total)))
-            row.add(amount_label(total.total))
+            row.add(amount_label(total.total, self._hidden))
             row.opened.connect(self.record_requested)
             self._tag_rows.addWidget(row)
 

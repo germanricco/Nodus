@@ -30,6 +30,7 @@ from nodus.services.errors import Field
 from nodus.services.planning.goal_service import GoalDraft
 from nodus.ui.dialogs.form_dialog import SAVE_CHANGES, TYPE_AMOUNT, TYPE_NAME, FormDialog
 from nodus.ui.event_bus import EventBus
+from nodus.ui.text.formatting import amount_text
 from nodus.ui.text.labels import currency_label
 from nodus.ui.theme.design import Space
 from nodus.ui.widgets.charts.goal_bar import MISSING_RATE_SENTENCE
@@ -38,7 +39,6 @@ from nodus.ui.widgets.inputs.amount_input import AmountInput
 from nodus.ui.widgets.inputs.combo_box import ComboBox
 from nodus.ui.widgets.inputs.date_input import DateInput
 from nodus.ui.widgets.inputs.input_error import InputError
-from nodus.ui.widgets.money_label import amount_text
 from nodus.ui.widgets.style import hint_label
 
 PERCENT_WIDTH = 48  # geometry: room for «100»

@@ -9,6 +9,7 @@ from enum import Enum
 from nodus.i18n import _, ngettext
 from nodus.models.currency import Currency
 from nodus.models.identity import saved_id
+from nodus.models.money import Money
 from nodus.models.period import format_date
 from nodus.services.accounts.account_service import AccountService
 from nodus.services.accounts.exchange_rate_service import ExchangeRateService
@@ -263,7 +264,9 @@ class NotificationService:
             return Notice(
                 NoticeKind.CHARGES_DUE,
                 f"{charge.name} {_due_phrase(charge.days_until(today))}",
-                _("{amount} · Regístralo desde Recurrentes.").format(amount=charge.amount.format()),
+                _("{amount} · Regístralo desde Recurrentes.").format(
+                    amount=self._amount_text(charge.amount)
+                ),
                 items=items,
             )
         title = ngettext(
@@ -275,6 +278,10 @@ class NotificationService:
             )
         names = ", ".join(c.name for c in charges) + "."
         return Notice(NoticeKind.CHARGES_DUE, title, names, items=items)
+
+    def _amount_text(self, money: Money) -> str:
+        """The amount, or only its currency while the user hides amounts."""
+        return money.format_masked() if self._settings.amounts_hidden() else money.format()
 
     def _budgets_notice(self, today: date) -> Notice | None:
         """The budgets already passed this month, in a single notice. Spending more on
@@ -288,7 +295,9 @@ class NotificationService:
             return Notice(
                 NoticeKind.BUDGET_OVER,
                 _("{category} pasó su límite").format(category=budget.category.name),
-                _("Excedido en {amount} este mes.").format(amount=(-budget.remaining).format()),
+                _("Excedido en {amount} este mes.").format(
+                    amount=self._amount_text(-budget.remaining)
+                ),
                 items=items,
             )
         return Notice(

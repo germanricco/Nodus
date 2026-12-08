@@ -11,6 +11,7 @@ from nodus.models.money import Money
 from nodus.models.period import Month
 from nodus.models.recurring_charge import Frequency
 from nodus.models.transaction import TransactionType
+from nodus.ui.text.formatting import amount_text
 
 ACCOUNT_TYPE_LABELS = {
     AccountType.BANK: N_("Cuenta bancaria"),
@@ -76,18 +77,18 @@ def due_label(days: int) -> str:
     return _("en {days} días").format(days=days)
 
 
-def estimate_text(amount: Money, estimate: Money | None) -> str:
+def estimate_text(amount: Money, estimate: Money | None, hidden: bool) -> str:
     """ "≈ $ 165.000,00", what a payment of a charge in another currency is expected to
     take; empty when it is paid in its own currency or there is no estimate."""
     if estimate is None or estimate.currency is amount.currency:
         return ""
-    return f"≈ {estimate.format()}"
+    return f"≈ {amount_text(estimate, hidden)}"
 
 
-def charge_amount_text(amount: Money, estimate: Money | None) -> str:
+def charge_amount_text(amount: Money, estimate: Money | None, hidden: bool) -> str:
     """ "US$ 100,00 ≈ $ 165.000,00" for a charge paid in another currency; the plain
     amount otherwise."""
-    return f"{amount.format()} {estimate_text(amount, estimate)}".rstrip()
+    return f"{amount_text(amount, hidden)} {estimate_text(amount, estimate, hidden)}".rstrip()
 
 
 def rate_text(base: Currency, quote: Currency, value: Decimal) -> str:

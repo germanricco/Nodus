@@ -27,13 +27,14 @@ from nodus.ui.navigation import PageId, RecordLink
 from nodus.ui.shell import tour
 from nodus.ui.shell.coach_marks import mark_target
 from nodus.ui.shortcuts import page_keys, with_keys
+from nodus.ui.text.formatting import amount_text
 from nodus.ui.text.labels import EXCLUDED_HINT, EXCLUDED_MARK
 from nodus.ui.theme.design import ControlSize, IconSize, Layout, RowRole, Space
 from nodus.ui.theme.icons import icon, logo_pixmap
 from nodus.ui.theme.theme import Theme
 from nodus.ui.theme.theme_manager import ThemeManager
 from nodus.ui.widgets.elided_label import ElidedLabel
-from nodus.ui.widgets.money_label import MoneyLabel, amount_text, total_text
+from nodus.ui.widgets.money_label import MoneyLabel, total_text
 from nodus.ui.widgets.section_toggle import SectionToggle
 from nodus.ui.widgets.style import (
     clear_layout,

@@ -41,7 +41,7 @@ from nodus.ui.dialogs.refund_extra_dialog import RefundExtraDialog
 from nodus.ui.dialogs.refund_picker import RefundField
 from nodus.ui.event_bus import EventBus, emit_together
 from nodus.ui.shortcuts import SAVE_AND_ADD_ANOTHER, with_keys
-from nodus.ui.text.formatting import unbroken
+from nodus.ui.text.formatting import amount_text, unbroken
 from nodus.ui.text.labels import rate_text
 from nodus.ui.theme.design import Space
 from nodus.ui.theme.theme_manager import ThemeManager
@@ -51,7 +51,6 @@ from nodus.ui.widgets.inputs.payee_input import PayeeInput
 from nodus.ui.widgets.inputs.segmented import SegmentedControl
 from nodus.ui.widgets.inputs.selectors import AccountComboBox, CategoryComboBox
 from nodus.ui.widgets.inputs.tag_input import TagInput
-from nodus.ui.widgets.money_label import amount_text
 from nodus.ui.widgets.style import form_section, hint_label, secondary_button
 
 # Segment order of the mode selector.

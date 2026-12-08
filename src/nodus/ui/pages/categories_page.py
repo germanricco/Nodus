@@ -28,7 +28,7 @@ from nodus.ui.navigation import PageId, history_focus
 from nodus.ui.pages.base.page import Page
 from nodus.ui.period_selector import PeriodSelector
 from nodus.ui.shortcuts import CLEAR_SELECTION, DELETE_ROWS
-from nodus.ui.text.formatting import rate_text
+from nodus.ui.text.formatting import amount_text, rate_text
 from nodus.ui.text.labels import KIND_TITLES, TRANSACTION_TYPE_LABELS, unconverted_note
 from nodus.ui.theme.design import Layout, RowRole
 from nodus.ui.theme.theme import Theme
@@ -39,7 +39,6 @@ from nodus.ui.widgets.charts.share_bar import ShareBar
 from nodus.ui.widgets.color_dot import ColorDot
 from nodus.ui.widgets.elided_label import ElidedLabel
 from nodus.ui.widgets.empty_state import EmptyState
-from nodus.ui.widgets.money_label import amount_text
 from nodus.ui.widgets.style import RIGHT_ALIGNED, clear_layout, hint_label, muted_label, separator
 from nodus.ui.widgets.tables.fold_button import FoldButton
 from nodus.ui.widgets.tables.row_actions import (

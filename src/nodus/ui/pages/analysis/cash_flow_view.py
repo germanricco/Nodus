@@ -19,7 +19,7 @@ from nodus.ui.pages.analysis.common import (
     ModelIndex,
     chart_card,
 )
-from nodus.ui.text.formatting import rate_text
+from nodus.ui.text.formatting import amount_text, rate_text
 from nodus.ui.text.labels import unconverted_note
 from nodus.ui.theme.design import Chart, Space
 from nodus.ui.theme.theme import Theme
@@ -47,11 +47,14 @@ class CashFlowTableModel(QAbstractTableModel):
     def __init__(self, theme: Theme) -> None:
         super().__init__()
         self._months: list[MonthFlow] = []
+        self._hidden = False
         self._theme = theme
 
-    def set_months(self, months: list[MonthFlow]) -> None:
+    def set_months(self, months: list[MonthFlow], hidden: bool) -> None:
+        """The rows, with only the currency of each amount when they are hidden."""
         self.beginResetModel()
         self._months = months
+        self._hidden = hidden
         self.endResetModel()
 
     def set_theme(self, theme: Theme) -> None:
@@ -81,9 +84,9 @@ class CashFlowTableModel(QAbstractTableModel):
         if role == Qt.ItemDataRole.DisplayRole:
             return [
                 format_month(flow.month),
-                flow.income.format(),
-                flow.expenses.format(),
-                flow.savings.format(),
+                amount_text(flow.income, self._hidden),
+                amount_text(flow.expenses, self._hidden),
+                amount_text(flow.savings, self._hidden),
                 rate_text(flow.savings_rate),
             ][column]
         if role == Qt.ItemDataRole.ForegroundRole and column in (INCOME, EXPENSES, SAVINGS):
@@ -167,6 +170,10 @@ class CashFlowView(AnalysisView):
     def show_period(self, period: Period) -> None:
         report = self._report = self._services.analysis.cash_flow(period)
         current = report.current
+        hidden = self._services.settings.amounts_hidden()
+        for label in (self.income_label, self.expenses_label, self.savings_label):
+            label.set_hidden(hidden)
+        self.chart.set_amounts_hidden(hidden)
         self.income_label.set_money(current.income)
         self.expenses_label.set_money(-current.expenses)
         self.savings_label.set_money(current.savings)
@@ -181,10 +188,10 @@ class CashFlowView(AnalysisView):
         self.chart.setVisible(has_data)
         self.empty_label.setVisible(not has_data)
         self.table_card.setVisible(has_data)  # it would be a table without rows
-        self.chart.set_groups(flow_bar_groups(report.months))
+        self.chart.set_groups(flow_bar_groups(report.months, hidden))
         self.unconverted_label.setText(unconverted_note(report.unconverted))
         self.unconverted_label.setVisible(bool(report.unconverted))
-        self.model.set_months(months_to_list(report.months, report.history))
+        self.model.set_months(months_to_list(report.months, report.history), hidden)
         fit_rows(self.table)
 
     def _month_clicked(self, index: int) -> None:

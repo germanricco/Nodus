@@ -1,6 +1,9 @@
 """Fixtures for interface tests."""
 
+from datetime import date
+
 import pytest
+from demo_data import load_demo_data
 from factories import light_theme
 from PySide6.QtWidgets import QApplication
 
@@ -50,3 +53,11 @@ def window(qtbot, services, event_bus, theme_manager) -> MainWindow:
     qtbot.addWidget(main_window)
     main_window.show()
     return main_window
+
+
+@pytest.fixture
+def full(window: MainWindow, services) -> MainWindow:
+    """The window over the demonstration data, wide enough for every page."""
+    load_demo_data(services, date.today())
+    window.resize(1280, 900)
+    return window

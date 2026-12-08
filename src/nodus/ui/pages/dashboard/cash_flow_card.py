@@ -79,8 +79,11 @@ class CashFlowCard(Card):
         self._theme = theme
         theme_manager.theme_changed.connect(self._set_theme)
 
-    def show_data(self, comparison: Comparison, flow: list[MonthFlow]) -> None:
+    def show_data(self, comparison: Comparison, flow: list[MonthFlow], hidden: bool) -> None:
         summary = comparison.current
+        for label in (self.savings_label, self.income_label, self.expenses_label):
+            label.set_hidden(hidden)
+        self.chart.set_amounts_hidden(hidden)
         self.savings_label.set_money(summary.savings)
         self.caption_label.setText(" · ".join([_("Ahorro"), summary.period.label()]))
         self.change_badge.set_change(comparison.savings_change)
@@ -99,7 +102,7 @@ class CashFlowCard(Card):
         self._months = [month.month for month in flow]
         single_month = len(summary.period.months()) == 1
         self.chart.set_groups(
-            flow_bar_groups(flow, summary.period.first_month if single_month else None)
+            flow_bar_groups(flow, hidden, summary.period.first_month if single_month else None)
         )
 
     def _set_theme(self, theme: Theme) -> None:

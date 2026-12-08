@@ -43,7 +43,7 @@ class BudgetsCard(Card):
         self.body.addStretch()
         self.rows: list[BudgetRow] = []
 
-    def show_month(self, month: Month, today: date) -> None:
+    def show_month(self, month: Month, today: date, hidden: bool) -> None:
         budgets = self._services.budgets.month_budgets(month, today)
         self.setVisible(bool(budgets.budgets))
         self.when_label.setText(days_left_text(month, today) or format_month(month))
@@ -53,7 +53,7 @@ class BudgetsCard(Card):
         theme = self._theme_manager.theme
         for budget in budgets.budgets[:BUDGETS_COUNT]:
             row = BudgetRow(budget, theme, shown.get(budget.category.id))
-            row.line.add(muted_label(spent_of_limit(budget, compact=True)))
+            row.line.add(muted_label(spent_of_limit(budget, hidden, compact=True)))
             row.opened.connect(self.record_requested)
             self._rows.addWidget(row)
             self.rows.append(row)

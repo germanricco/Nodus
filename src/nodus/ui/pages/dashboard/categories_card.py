@@ -13,7 +13,7 @@ from nodus.models.money import Money
 from nodus.services.conversion import relative_change
 from nodus.services.reports.dashboard_service import CategoryChange, Comparison
 from nodus.ui.navigation import RecordLink
-from nodus.ui.text.formatting import percent
+from nodus.ui.text.formatting import amount_text, percent
 from nodus.ui.theme.design import Layout
 from nodus.ui.theme.theme_manager import ThemeManager
 from nodus.ui.widgets.card import Card, titled_figure
@@ -69,9 +69,9 @@ class CategoriesCard(Card):
         self.rows: list[CategoryLine] = []
         self.bars: dict[int | None, ShareBar] = {}
 
-    def show_data(self, comparison: Comparison) -> None:
+    def show_data(self, comparison: Comparison, hidden: bool) -> None:
         summary = comparison.current
-        self.total_label.setText(summary.expenses.format())
+        self.total_label.setText(amount_text(summary.expenses, hidden))
         self.change_badge.set_change(comparison.expenses_change)
         starts = shown_fractions(self.bars)
         clear_layout(self._rows)
@@ -91,13 +91,15 @@ class CategoriesCard(Card):
             share_label = row.add(muted_label(percent(item.current, total)))
             share_label.setFixedWidth(Layout.SHARE_PERCENT_WIDTH)
             share_label.setAlignment(RIGHT_ALIGNED)
-            amount = row.add(amount_label(item.current))
+            amount = row.add(amount_label(item.current, hidden))
             amount.setMinimumWidth(Layout.SHARE_AMOUNT_WIDTH)
             badge = ChangeBadge(higher_is_better=False, none_text=_("Nueva"))
             # In the row before set_change shows it, or it would flash as its own window.
             row.add(badge)
             badge.set_change(item.change)
-            badge.setToolTip(_("Período anterior: {amount}").format(amount=item.previous.format()))
+            badge.setToolTip(
+                _("Período anterior: {amount}").format(amount=amount_text(item.previous, hidden))
+            )
             badge.setMinimumWidth(Layout.CHANGE_BADGE_MIN_WIDTH)
             badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
             row.opened.connect(self.record_requested)

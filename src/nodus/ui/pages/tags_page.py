@@ -45,6 +45,7 @@ class TagsPage(SummaryPage[TagSummary]):
             TagTableModel(theme_manager.theme),
             theme_manager,
             services.clock.today,
+            services.settings.amounts_hidden,
         )
         self._services = services
         self._event_bus = event_bus

@@ -108,6 +108,10 @@ class Money:
         and "-US$10.00" in English."""
         return f"{self._sign}{with_symbol(self.currency.symbol, self._unsigned_number())}"
 
+    def format_masked(self) -> str:
+        """ "$ ••••": only the currency, for an amount the user chose to hide."""
+        return with_symbol(self.currency.symbol, "••••")
+
     def format_number(self) -> str:
         """The number alone, without symbol: "1.234,56", "-10,00" (or "1,234.56")."""
         return f"{self._sign}{self._unsigned_number()}"

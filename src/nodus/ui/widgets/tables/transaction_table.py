@@ -236,7 +236,7 @@ class TransactionTableModel(QAbstractTableModel):
             return item.category_name
         if item.is_transfer:
             return item.short_amount_text
-        return signed(item.transaction.signed_amount)
+        return signed(item.transaction.signed_amount, item.amounts_hidden)
 
     def _second_line(self, item: TransactionListItem, column: int) -> str:
         if column == MOVEMENT:

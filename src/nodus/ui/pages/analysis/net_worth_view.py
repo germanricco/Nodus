@@ -21,7 +21,7 @@ from nodus.ui.pages.base.net_worth_card import (
     NetWorthCard,
     rate_effect_text,
 )
-from nodus.ui.text.formatting import format_date, signed
+from nodus.ui.text.formatting import amount_text, format_date, signed
 from nodus.ui.text.labels import NO_RATE_TEXT, held_in_label
 from nodus.ui.theme.design import Chart, Space
 from nodus.ui.theme.theme import Theme
@@ -41,6 +41,7 @@ class NetWorthTableModel(QAbstractTableModel):
     def __init__(self, theme: Theme) -> None:
         super().__init__()
         self._points: list[NetWorthPoint] = []
+        self._hidden = False
         self._rate_effects: list[Money | None] = []
         self._opening: NetWorth | None = None
         self._currency = HOME_CURRENCY
@@ -53,10 +54,13 @@ class NetWorthTableModel(QAbstractTableModel):
         opening: NetWorth | None,
         currency: Currency,
         rate_effects: list[Money | None] | None = None,
+        hidden: bool = False,
     ) -> None:
         """``opening`` is the net worth before the first point, to show its change;
-        ``rate_effects``, how much of each point's change comes from the rates."""
+        ``rate_effects``, how much of each point's change comes from the rates; with
+        ``hidden``, the amounts show only their currency."""
         self.beginResetModel()
+        self._hidden = hidden
         self._points, self._opening, self._currency = points, opening, currency
         self._rate_effects = rate_effects or [None] * len(points)
         self._held = list(points[0].net_worth.by_currency) if points else []
@@ -102,9 +106,9 @@ class NetWorthTableModel(QAbstractTableModel):
             total = point.net_worth.total_in[self._currency]
             return [
                 self._month_text(point.day),
-                *(by_currency[currency].format() for currency in self._held),
-                total.format() if total is not None else _(NO_RATE_TEXT).lower(),
-                signed(change) if change is not None else "—",
+                *(amount_text(by_currency[currency], self._hidden) for currency in self._held),
+                amount_text(total, self._hidden) if total is not None else _(NO_RATE_TEXT).lower(),
+                signed(change, self._hidden) if change is not None else "—",
             ][column]
         is_change = column == self.change_column
         if role == Qt.ItemDataRole.ToolTipRole and is_change:
@@ -171,6 +175,9 @@ class NetWorthView(AnalysisView):
 
     def show_period(self, period: Period) -> None:
         self._period = period
+        hidden = self._services.settings.amounts_hidden()
+        if hidden != self.card.amounts_hidden:
+            self.card.set_amounts_hidden(hidden)
         self.card.show_day(min(period.end, self._services.clock.today()), period)
         self._fill_table()
 
@@ -181,5 +188,7 @@ class NetWorthView(AnalysisView):
         ends = self._services.net_worth.month_ends_with_effects(
             self._period, self._services.clock.today(), currency
         )
-        self.model.set_points(ends.points, ends.opening, currency, ends.rate_effects)
+        self.model.set_points(
+            ends.points, ends.opening, currency, ends.rate_effects, self.card.amounts_hidden
+        )
         fit_rows(self.table)

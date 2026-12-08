@@ -22,7 +22,7 @@ from nodus.ui.dialogs.transaction_dialog import TransactionStart
 from nodus.ui.event_bus import EventBus
 from nodus.ui.navigation import DetailId, RecordLink, TransactionFocus
 from nodus.ui.pages.base.summary_detail_page import NO_MOVEMENTS, SummaryDetailPage
-from nodus.ui.text.formatting import percent
+from nodus.ui.text.formatting import amount_text, percent
 from nodus.ui.text.labels import movements_text
 from nodus.ui.theme.design import Chart
 from nodus.ui.theme.theme_manager import ThemeManager
@@ -31,7 +31,6 @@ from nodus.ui.widgets.change_badge import ChangeBadge
 from nodus.ui.widgets.charts.chart_base import compact_pesos, distinct_colors
 from nodus.ui.widgets.charts.stacked_bar_chart import StackedBar, StackedBarChart, StackSegment
 from nodus.ui.widgets.link_line import Link, LinkLine
-from nodus.ui.widgets.money_label import amount_text
 from nodus.ui.widgets.style import amount_label, clear_layout, muted_label
 from nodus.ui.widgets.tables.category_line import CategoryLine
 from nodus.ui.widgets.tables.row_actions import Effect, RowAction
@@ -209,6 +208,7 @@ class CategoryDetailPage(SummaryDetailPage[CategorySummary]):
     def _show_months(self, summary: CategorySummary, colors: dict[int, str]) -> None:
         """A bar per month: in one piece, or stacked by subcategory, the largest at the
         bottom, with the month's largest pieces in its box."""
+        self.chart.set_amounts_hidden(self._hidden)
         self.chart.set_bars(
             [
                 self._bar(summary, index, month, total, colors)
@@ -269,9 +269,7 @@ class CategoryDetailPage(SummaryDetailPage[CategorySummary]):
                 link,
             )
             line.add(muted_label(percent(part.total, summary.totals.net)))
-            amount = amount_label(part.total)
-            amount.setText(amount_text(part.total, self._hidden))
-            line.add(amount)
+            line.add(amount_label(part.total, self._hidden))
             line.opened.connect(self.record_requested)
             self._part_rows.addWidget(line)
             self.part_lines.append(line)

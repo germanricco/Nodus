@@ -1,7 +1,7 @@
 """Formatting of values for display. Date and month formats live in models, so services can
 use them too; they are re-exported here for the interface."""
 
-from nodus.models.language_format import format_percent, with_symbol
+from nodus.models.language_format import format_percent
 from nodus.models.money import Money
 from nodus.models.period import format_date, format_month
 
@@ -21,7 +21,12 @@ def unbroken(text: str) -> str:
 
 def masked(money: Money) -> str:
     """ "$ ••••": only the currency of an amount the user chose to hide."""
-    return with_symbol(money.currency.symbol, "••••")
+    return money.format_masked()
+
+
+def amount_text(money: Money, hidden: bool) -> str:
+    """The amount, or only its currency when the user hides amounts."""
+    return masked(money) if hidden else money.format()
 
 
 def signed(money: Money, hidden: bool = False) -> str:

@@ -9,6 +9,7 @@ from PySide6.QtWidgets import QLabel, QWidget
 from nodus.i18n import _
 from nodus.models.budget import Budget, BudgetState, LimitProgress, used_percent_label
 from nodus.models.language_format import format_percent
+from nodus.ui.text.formatting import amount_text, masked
 from nodus.ui.theme.design import ControlSize, Line, Opacity
 from nodus.ui.theme.theme import Theme
 from nodus.ui.widgets.change_badge import Tone, status_pill
@@ -30,9 +31,12 @@ def state_color(theme: Theme, state: BudgetState) -> str:
     }[state]
 
 
-def spent_of_limit(budget: Budget, compact: bool = False) -> str:
-    """ "$ 260.000,00 de $ 400.000,00", or "$ 260 k de $ 400 k" where room is short."""
-    if compact:
+def spent_of_limit(budget: Budget, hidden: bool, compact: bool = False) -> str:
+    """ "$ 260.000,00 de $ 400.000,00", or "$ 260 k de $ 400 k" where room is short;
+    "$ •••• de $ ••••" when amounts are hidden."""
+    if hidden:
+        spent, limit = masked(budget.spent), masked(budget.limit)
+    elif compact:
         currency = budget.limit.currency
         spent = format_compact(budget.spent.cents, currency)
         limit = format_compact(budget.limit.cents, currency)
@@ -41,30 +45,30 @@ def spent_of_limit(budget: Budget, compact: bool = False) -> str:
     return _("{spent} de {limit}").format(spent=spent, limit=limit)
 
 
-def share_of_limit(progress: LimitProgress) -> str:
+def share_of_limit(progress: LimitProgress, hidden: bool) -> str:
     """ "36 % de $ 580.000,00": how much of the limit went, beside the month's bar."""
     return _("{percent} de {limit}").format(
-        percent=used_percent_label(progress.used), limit=progress.limit.format()
+        percent=used_percent_label(progress.used), limit=amount_text(progress.limit, hidden)
     )
 
 
-def usage_text(budget: Budget) -> str:
+def usage_text(budget: Budget, hidden: bool) -> str:
     """ "65 % usado · $ 260.000,00 de $ 400.000,00"."""
     return _("{percent} usado · {spent_of_limit}").format(
-        percent=used_percent_label(budget.used), spent_of_limit=spent_of_limit(budget)
+        percent=used_percent_label(budget.used), spent_of_limit=spent_of_limit(budget, hidden)
     )
 
 
-def remaining_text(budget: Budget) -> str:
+def remaining_text(budget: Budget, hidden: bool) -> str:
     """ "Quedan $ 140.000,00", or "Excedido en $ 20.900,00" past the limit."""
     if budget.state is BudgetState.OVER:
-        return _("Excedido en {amount}").format(amount=(-budget.remaining).format())
-    return _("Quedan {amount}").format(amount=budget.remaining.format())
+        return _("Excedido en {amount}").format(amount=amount_text(-budget.remaining, hidden))
+    return _("Quedan {amount}").format(amount=amount_text(budget.remaining, hidden))
 
 
-def budget_pill(budget: Budget) -> QLabel:
+def budget_pill(budget: Budget, hidden: bool) -> QLabel:
     """What is left, in a pill colored like the budget's bar."""
-    return status_pill(remaining_text(budget), STATE_TONES[budget.state])
+    return status_pill(remaining_text(budget, hidden), STATE_TONES[budget.state])
 
 
 def paint_progress(

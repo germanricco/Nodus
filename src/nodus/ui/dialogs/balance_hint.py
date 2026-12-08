@@ -13,8 +13,7 @@ from nodus.models.money import Money
 from nodus.models.transaction import Transaction
 from nodus.services.accounts.account_service import AccountService
 from nodus.services.app.settings_service import SettingsService
-from nodus.ui.text.formatting import unbroken
-from nodus.ui.widgets.money_label import amount_text
+from nodus.ui.text.formatting import amount_text, unbroken
 from nodus.ui.widgets.style import style_as_hint
 
 

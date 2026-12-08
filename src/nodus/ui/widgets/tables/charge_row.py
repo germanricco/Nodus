@@ -77,7 +77,7 @@ class UpcomingPaymentRow(QWidget):
     seen_toggled = Signal(object)  # RecurringCharge
 
     def __init__(
-        self, charge: RecurringCharge, today: date, quiet: bool, estimate: str = ""
+        self, charge: RecurringCharge, today: date, quiet: bool, estimate: str, hidden: bool
     ) -> None:
         super().__init__()
         self.charge = charge
@@ -93,7 +93,7 @@ class UpcomingPaymentRow(QWidget):
         )
         layout.addLayout(texts, stretch=1)
         amounts = row_lines()
-        amount = amount_label(charge.amount)
+        amount = amount_label(charge.amount, hidden)
         amount.setObjectName("RowAmount")
         amounts.addWidget(amount)
         if estimate:  # on a line of its own, so the narrow card keeps its width

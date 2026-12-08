@@ -21,6 +21,7 @@ from nodus.ui.event_bus import EventBus
 from nodus.ui.navigation import PageId, TransactionFocus
 from nodus.ui.pages.base.page import Page
 from nodus.ui.period_selector import PeriodSelector
+from nodus.ui.text.formatting import amount_text
 from nodus.ui.text.labels import days_left_text, names_text, unconverted_note
 from nodus.ui.theme.design import Space
 from nodus.ui.theme.theme import Theme
@@ -61,12 +62,12 @@ def remaining_caption(month: MonthBudgets) -> str:
     return N_("Te quedan para gastar")
 
 
-def over_text(month: MonthBudgets) -> str:
+def over_text(month: MonthBudgets, hidden: bool) -> str:
     """ "Ocio se pasó $ 10.500,00", or "2 presupuestos excedidos: Ocio y Servicios"."""
     over = month.over
     if len(over) == 1:
         return _("{name} se pasó {amount}").format(
-            name=over[0].category.name, amount=(-over[0].remaining).format()
+            name=over[0].category.name, amount=amount_text(-over[0].remaining, hidden)
         )
     return ngettext(
         "{count} presupuesto excedido: {names}",
@@ -75,7 +76,7 @@ def over_text(month: MonthBudgets) -> str:
     ).format(count=len(over), names=names_text([b.category.name for b in over]))
 
 
-def unbudgeted_text(month: MonthBudgets) -> str:
+def unbudgeted_text(month: MonthBudgets, hidden: bool) -> str:
     """ "Vivienda y Educación gastaron $ 610.000,00 sin presupuesto": what the limits do
     not see, so the figure above is not taken for all that can be spent."""
     names = [t.category.name for t in month.unbudgeted]
@@ -83,7 +84,7 @@ def unbudgeted_text(month: MonthBudgets) -> str:
         "{names} gastó {amount} sin presupuesto",
         "{names} gastaron {amount} sin presupuesto",
         len(names),
-    ).format(names=names_text(names), amount=month.unbudgeted_spent.format())
+    ).format(names=names_text(names), amount=amount_text(month.unbudgeted_spent, hidden))
 
 
 class BudgetPageRow(BudgetRow):
@@ -94,10 +95,10 @@ class BudgetPageRow(BudgetRow):
     edit_requested = Signal()
     remove_requested = Signal()
 
-    def __init__(self, budget: Budget, theme: Theme, start: float | None = None) -> None:
+    def __init__(self, budget: Budget, theme: Theme, start: float | None, hidden: bool) -> None:
         super().__init__(budget, theme, start)
-        self.pill = self.line.add(budget_pill(budget))
-        self.pill.setToolTip(usage_text(budget))
+        self.pill = self.line.add(budget_pill(budget, hidden))
+        self.pill.setToolTip(usage_text(budget, hidden))
         self.more_button = self.line.add(MoreButton(self.row_actions, budget.category.name))
 
     def row_actions(self) -> list[RowAction]:
@@ -126,9 +127,9 @@ class UnbudgetedRow(CategoryRow):
     transactions_requested = Signal()
     limit_requested = Signal()
 
-    def __init__(self, total: CategoryTotal) -> None:
+    def __init__(self, total: CategoryTotal, hidden: bool) -> None:
         super().__init__(total.category)
-        self.line.add(amount_label(total.total))
+        self.line.add(amount_label(total.total, hidden))
         self.limit_button = self.line.add(QPushButton(_("Poner límite")))
         self.limit_button.setObjectName("SmallButton")
         name_after(self.limit_button, _("Poner límite"), total.category.name)
@@ -180,6 +181,7 @@ class BudgetsPage(Page):
         self.unbudgeted_link = QPushButton()
         self.total_bar: BudgetBar | None = None
         self._scroll: QScrollArea | None = None
+        self._hidden = False
 
         self.month_selector.period_changed.connect(lambda _period: self.refresh())
 
@@ -196,6 +198,7 @@ class BudgetsPage(Page):
         if self.total_bar is not None:
             bars[None] = self.total_bar  # the month's bar, keyed apart from any category
         self._shown = shown_fractions(bars)
+        self._hidden = self._services.settings.amounts_hidden()
         clear_layout(self._sections)
         self.rows, self.unbudgeted_rows = [], []
         self.total_bar = self.unbudgeted_card = None
@@ -242,9 +245,12 @@ class BudgetsPage(Page):
         card = Card(format_month(month.month) + (f" · {days_left}" if days_left else ""))
         total = month.total
         self.remaining_label = MoneyLabel(month.remaining)
+        self.remaining_label.set_hidden(self._hidden)
         per_day = month.per_day
         self.per_day_label = muted_label(
-            _("Unos {amount} por día").format(amount=per_day.format()) if per_day else ""
+            _("Unos {amount} por día").format(amount=amount_text(per_day, self._hidden))
+            if per_day
+            else ""
         )
         card.body.addWidget(
             HeroFigure(_(remaining_caption(month)), self.remaining_label, self.per_day_label)
@@ -255,7 +261,7 @@ class BudgetsPage(Page):
         bar_row.setSpacing(Space.M)
         self.total_bar = BudgetBar(self._theme_manager.theme, total, self._shown.get(None))
         bar_row.addWidget(self.total_bar, stretch=1)
-        self.share_label = muted_label(share_of_limit(total))
+        self.share_label = muted_label(share_of_limit(total, self._hidden))
         bar_row.addWidget(self.share_label)
         card.body.addSpacing(Space.XS)
         card.body.addLayout(bar_row)
@@ -263,10 +269,10 @@ class BudgetsPage(Page):
         # Only what happens, and on a second line when the window is narrow.
         alerts = QWidget()
         flow = FlowLayout(alerts, h_spacing=Space.L, v_spacing=Space.XS)
-        self.over_label = muted_label(over_text(month) if month.over else "")
+        self.over_label = muted_label(over_text(month, self._hidden) if month.over else "")
         if month.over:
             flow.addWidget(self.over_label)
-        self.unbudgeted_link = QPushButton(unbudgeted_text(month) + " ›")
+        self.unbudgeted_link = QPushButton(unbudgeted_text(month, self._hidden) + " ›")
         self.unbudgeted_link.setObjectName("LinkButton")
         self.unbudgeted_link.setCursor(Qt.CursorShape.PointingHandCursor)
         self.unbudgeted_link.setToolTip(_("Ver las categorías sin presupuesto"))
@@ -298,7 +304,7 @@ class BudgetsPage(Page):
         card.body.addLayout(column)
         theme = self._theme_manager.theme
         for budget in month.budgets:
-            row = BudgetPageRow(budget, theme, self._shown.get(budget.category.id))
+            row = BudgetPageRow(budget, theme, self._shown.get(budget.category.id), self._hidden)
             category = budget.category
             row.opened.connect(self.record_requested)
             row.transactions_requested.connect(lambda c=category: self._show_transactions(c))
@@ -316,7 +322,7 @@ class BudgetsPage(Page):
         card.body.addLayout(column)
         for total in totals:
             category = total.category
-            row = UnbudgetedRow(total)
+            row = UnbudgetedRow(total, self._hidden)
             row.opened.connect(self.record_requested)
             row.transactions_requested.connect(lambda c=category: self._show_transactions(c))
             row.limit_requested.connect(lambda c=category: self.open_budget_dialog(c))

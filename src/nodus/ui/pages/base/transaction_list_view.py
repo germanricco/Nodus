@@ -48,13 +48,15 @@ from nodus.ui.widgets.tables.transaction_table import (
 )
 
 
-def summary_html(caption: str, count: int, totals: FilteredTotals, theme: Theme) -> str:
+def summary_html(
+    caption: str, count: int, totals: FilteredTotals, theme: Theme, hidden: bool = False
+) -> str:
     """What the list shows, over it: "Noviembre 2026 · 12 movimientos · Entró … · Salió …
     · Neto …", led by ``caption`` when there is one. The numbers are those of
     ``FilteredTotals``: no transfers, and refunds take off from spending."""
     parts = [f"<b>{escape(caption)}</b>"] if caption else []
     parts.append(escape(movements_text(count)))
-    figures = totals_html(totals, theme)
+    figures = totals_html(totals, theme, hidden)
     if count and figures:
         parts.append(figures)
     if totals.unconverted:
@@ -62,10 +64,10 @@ def summary_html(caption: str, count: int, totals: FilteredTotals, theme: Theme)
     return " · ".join(parts)
 
 
-def totals_html(totals: FilteredTotals, theme: Theme) -> str:
+def totals_html(totals: FilteredTotals, theme: Theme, hidden: bool) -> str:
     """What came in, what went out and the net, each signed and in its color; only the
     net when there is just one of the two, as for a filter of one category. Empty when
-    there is neither."""
+    there is neither. With ``hidden``, each keeps its sign and color, not its figure."""
     if not (totals.income.cents or totals.expenses.cents):
         return ""
 
@@ -73,7 +75,7 @@ def totals_html(totals: FilteredTotals, theme: Theme) -> str:
         """In one piece: a word joiner keeps the sign with its amount, so the line wraps
         between the figures and never after «+» or «-» (Qt ignores ``white-space`` on a
         span)."""
-        text = signed(money)
+        text = signed(money, hidden)
         text = f"{text[0]}\N{WORD JOINER}{text[1:]}"
         return f'<span style="color:{theme.amount_color(money)}">{escape(text)}</span>'
 
@@ -121,6 +123,7 @@ class TransactionListView(Card):
         self._builder = TransactionListBuilder(services)
         self._caption = ""
         self._totals: FilteredTotals | None = None
+        self._hidden = False
 
         self.selection_bar = SelectionBar(_("seleccionadas"))
         self.edit_button = self.selection_bar.add_action(_("Editar…"), self.edit_selected)
@@ -162,7 +165,8 @@ class TransactionListView(Card):
         (what they are: the period and its filters); False when there are none, so the
         caller can say why in ``empty_state``."""
         transactions = self._services.transactions.list_transactions(criteria)
-        self.model.set_items(self._builder.build(transactions))
+        self._hidden = self._services.settings.amounts_hidden()
+        self.model.set_items(self._builder.build(transactions, self._hidden))
         self._caption = caption
         self._totals = self._services.dashboard.totals(criteria)
         self._account_id = criteria.account_id
@@ -281,6 +285,7 @@ class TransactionListView(Card):
                     self.model.rowCount(),
                     self._totals,
                     self._theme_manager.theme,
+                    self._hidden,
                 )
             )
 
@@ -295,4 +300,6 @@ class TransactionListView(Card):
         totals = self._services.dashboard.totals_of(
             [item.transaction for item in items], self._account_id
         )
-        self.selection_bar.set_count(len(items), totals_html(totals, self._theme_manager.theme))
+        self.selection_bar.set_count(
+            len(items), totals_html(totals, self._theme_manager.theme, self._hidden)
+        )

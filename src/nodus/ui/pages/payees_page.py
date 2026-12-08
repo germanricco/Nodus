@@ -78,6 +78,7 @@ class PayeesPage(SummaryPage[PayeeSummary]):
             PayeeTableModel(theme_manager.theme),
             theme_manager,
             services.clock.today,
+            services.settings.amounts_hidden,
             chosen_word=N_("seleccionados"),
         )
         self._services = services

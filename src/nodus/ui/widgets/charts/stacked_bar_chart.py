@@ -223,7 +223,11 @@ class StackedBarChart(BarColumnsChart):
         painter.setPen(pen)
         painter.drawLine(QPointF(self.LEFT, y), QPointF(self.width(), y))
         # The label sits on a patch of the card's color, so it still reads if it meets a bar.
-        text = _("Promedio {amount}").format(amount=self._format_value(average))
+        text = (
+            _("Promedio")
+            if self.amounts_hidden
+            else _("Promedio {amount}").format(amount=self._format_value(average))
+        )
         width = painter.fontMetrics().horizontalAdvance(text) + 12
         right = max(self.average_label_right(), self.LEFT + width)
         box = QRectF(right - width, y - 18, width, 16)

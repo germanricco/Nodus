@@ -20,6 +20,7 @@ from PySide6.QtWidgets import QWidget
 from nodus.models.currency import Currency
 from nodus.models.money import Money
 from nodus.models.period import Month, format_date, format_day_month
+from nodus.ui.text.formatting import amount_text
 from nodus.ui.theme.design import Chart, Line, Opacity, Space, TextRole, role_font
 from nodus.ui.theme.theme import Theme
 from nodus.ui.widgets.charts.chart_base import (
@@ -30,7 +31,6 @@ from nodus.ui.widgets.charts.chart_base import (
     starting_values,
     with_alpha,
 )
-from nodus.ui.widgets.money_label import amount_text
 
 # Up/down dots are drawn only while they stay readable.
 MAX_CHANGE_DOTS = 31
@@ -135,6 +135,14 @@ class LineChart(ColumnHoverChart):
         """A value to mark across the chart, always in view; None takes it away."""
         self._reference = value
         self.update()
+
+    def axis_text(self, value: float) -> str:
+        """How the axis writes ``value``: empty while the amounts are hidden."""
+        return self._format_axis(value)
+
+    def value_text(self, value: float) -> str:
+        """How the box over a point writes ``value``."""
+        return self._format_value(value)
 
     def set_points(self, points: list[LinePoint]) -> None:
         """Shows ``points``, moving from what was shown before."""

@@ -9,15 +9,10 @@ from PySide6.QtWidgets import QLabel, QWidget
 from nodus.i18n import _
 from nodus.models.money import Money
 from nodus.services.accounts.account_group_service import GroupTotal
-from nodus.ui.text.formatting import masked, signed
+from nodus.ui.text.formatting import amount_text, signed
 from nodus.ui.theme.design import Easing, Motion, motion_ms
 from nodus.ui.widgets.charts import chart_base
 from nodus.ui.widgets.style import RIGHT_ALIGNED, set_style_property
-
-
-def amount_text(money: Money, hidden: bool) -> str:
-    """The amount, or only its currency when the user hides amounts."""
-    return masked(money) if hidden else money.format()
 
 
 def month_change_text(change: Money | None, hidden: bool) -> str:
@@ -35,7 +30,7 @@ def total_text(total: GroupTotal, hidden: bool) -> tuple[str, str]:
     rate is missing to add it up."""
     if total.amount is None:
         return "—", _("Falta una cotización para sumar las cuentas de este grupo.")
-    text = masked(total.amount) if hidden else total.amount.format()
+    text = amount_text(total.amount, hidden)
     if total.approximate:
         return f"≈ {text}", _("Convertido con la cotización del día.")
     return text, ""
@@ -76,7 +71,7 @@ class MoneyLabel(QLabel):
             self.set_money(self._value)
 
     def _text(self, money: Money) -> str:
-        return masked(money) if self._hidden else money.format()
+        return amount_text(money, self._hidden)
 
     def _figure(self) -> Money | None:
         """The amount it stands for, whatever it shows now."""

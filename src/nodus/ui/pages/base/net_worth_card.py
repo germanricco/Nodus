@@ -195,6 +195,10 @@ class NetWorthCard(Card):
     def currency(self) -> Currency:
         return CURRENCIES[self.currency_input.index()]
 
+    @property
+    def amounts_hidden(self) -> bool:
+        return self._hidden
+
     def set_amounts_hidden(self, hidden: bool) -> None:
         """Masks every figure, the chart's included; the shares and the change in percent
         stay, since they tell nothing about how much there is."""

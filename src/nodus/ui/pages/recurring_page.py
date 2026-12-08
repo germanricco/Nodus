@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
 from nodus.i18n import N_, _
 from nodus.models.category import Category
 from nodus.models.identity import saved_id
+from nodus.models.money import Money
 from nodus.models.recurring_charge import SOON_DAYS, DueStatus, RecurringCharge
 from nodus.services.container import Services
 from nodus.services.transactions.installment_service import InstallmentSummary
@@ -23,6 +24,7 @@ from nodus.ui.dialogs.recurring_charge_dialog import RecurringChargeDialog
 from nodus.ui.event_bus import EventBus
 from nodus.ui.navigation import PageId
 from nodus.ui.pages.base.page import Page
+from nodus.ui.text.formatting import amount_text
 from nodus.ui.text.labels import FREQUENCY_LABELS, charge_amount_text, due_label
 from nodus.ui.theme.design import Space
 from nodus.ui.theme.theme_manager import ThemeManager
@@ -54,12 +56,17 @@ EMPTY_TEXT = N_(
 )
 
 
-def summary_text(summary: RecurringSummary) -> tuple[str, str]:
+def summary_text(summary: RecurringSummary, hidden: bool) -> tuple[str, str]:
     """The monthly and yearly totals, with charges that lack a rate added apart, one
     amount per currency."""
-    monthly = " + ".join(m.format() for m in (summary.monthly, *summary.unconverted_monthly))
-    yearly = " + ".join(m.format() for m in (summary.yearly, *summary.unconverted_yearly))
+    monthly = amounts_text([summary.monthly, *summary.unconverted_monthly], hidden)
+    yearly = amounts_text([summary.yearly, *summary.unconverted_yearly], hidden)
     return monthly, yearly
+
+
+def amounts_text(amounts: list[Money], hidden: bool) -> str:
+    """ "$ 120.000,00 + US$ 20,00": amounts in different currencies, side by side."""
+    return " + ".join(amount_text(amount, hidden) for amount in amounts)
 
 
 class RecurringChargeRow(ScheduleRow):
@@ -168,6 +175,7 @@ class InstallmentPlanRow(ScheduleRow):
         color: str,
         today: date,
         actions: list[RowAction],
+        hidden: bool,
     ) -> None:
         upcoming = summary.upcoming
         assert upcoming is not None
@@ -181,7 +189,7 @@ class InstallmentPlanRow(ScheduleRow):
                 account=item.account_text,
                 category=item.category_name,
             ),
-            upcoming.amount.format(),
+            amount_text(upcoming.amount, hidden),
             status_pill(due_label((upcoming.occurred_on - today).days), Tone.NEUTRAL),
             lambda: actions,
         )
@@ -213,9 +221,11 @@ class RecurringPage(Page):
         self.installments_label = QLabel()
         self.yearly_label = QLabel()
         self.active_label = QLabel()
+        self._hidden = False
 
     def refresh(self) -> None:
         today = self._services.clock.today()
+        self._hidden = self._services.settings.amounts_hidden()
         clear_layout(self._sections)
         self.rows = []
         self.installment_rows = []
@@ -248,7 +258,9 @@ class RecurringPage(Page):
                     charge, categories[charge.category_id], accounts[charge.account_id], today,
                     self._services.recurring.is_quiet(charge, today),
                     charge_amount_text(
-                        charge.amount, self._services.recurring.estimated_payment(charge, today)
+                        charge.amount,
+                        self._services.recurring.estimated_payment(charge, today),
+                        self._hidden,
                     ),
                 )  # fmt: skip
                 self._connect(row)
@@ -271,7 +283,9 @@ class RecurringPage(Page):
         card = Card(f"{name} ({len(purchases)})")
         column = row_list()
         card.body.addLayout(column)
-        items = TransactionListBuilder(self._services).build([p.next_due for p in purchases])
+        items = TransactionListBuilder(self._services).build(
+            [p.next_due for p in purchases], self._hidden
+        )
         for summary, item in zip(purchases, items, strict=True):
             row = InstallmentPlanRow(
                 summary,
@@ -279,6 +293,7 @@ class RecurringPage(Page):
                 categories[summary.first.category_id].color,
                 today,
                 self._installment_actions(item),
+                self._hidden,
             )
             column.addWidget(row)
             self.installment_rows.append(row)
@@ -348,14 +363,12 @@ class RecurringPage(Page):
     def _summary_card(self, summary: RecurringSummary, today: date) -> Card:
         card = Card()
         tiles = FigureRow()
-        monthly, yearly = summary_text(summary)
+        monthly, yearly = summary_text(summary, self._hidden)
         self.monthly_label = QLabel(monthly)
         self.yearly_label = QLabel(yearly)
         self.active_label = QLabel(str(summary.active))
         installments = self._services.installments.monthly(today)
-        self.installments_label = QLabel(
-            " + ".join(amount.format() for amount in installments) or "—"
-        )
+        self.installments_label = QLabel(amounts_text(installments, self._hidden) or "—")
         # What the charges cost each month answers the page; the rest go in boxes under it.
         card.body.addWidget(HeroFigure(_("Por mes"), self.monthly_label))
         card.body.addSpacing(Space.S)

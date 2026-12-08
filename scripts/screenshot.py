@@ -501,6 +501,16 @@ def capture_narrow_pages(shots: Shots) -> None:
     shots.settle()
 
 
+HIDDEN_AMOUNT_PAGES = (
+    PageId.DASHBOARD,
+    PageId.TRANSACTIONS,
+    PageId.BUDGETS,
+    PageId.RECURRING,
+    PageId.ANALYSIS,
+    PageId.PAYEES,
+)
+
+
 def capture_controls(shots: Shots) -> None:
     """The sidebar folded, amounts hidden and the category filter open."""
     window = shots.window
@@ -509,11 +519,13 @@ def capture_controls(shots: Shots) -> None:
     shots.settle()
     shots.save(window, "sidebar-collapsed")
     window.sidebar.set_collapsed(False)
-    # Balances and the net worth hidden with the eye.
-    window.show_page(PageId.DASHBOARD)
+    # Every amount hidden with the eye, on the pages full of them.
     window.toggle_amounts_hidden()
-    shots.settle()
-    shots.save(window, "amounts-hidden")
+    for page_id in HIDDEN_AMOUNT_PAGES:
+        window.show_page(page_id)
+        shots.settle()
+        suffix = "" if page_id is PageId.DASHBOARD else f"-{page_id.name.lower()}"
+        shots.save(window, f"amounts-hidden{suffix}")
     window.toggle_amounts_hidden()
     # The category filter open, with its expense and income sections.
     window.show_page(PageId.TRANSACTIONS)

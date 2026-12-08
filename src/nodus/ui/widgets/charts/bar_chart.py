@@ -12,6 +12,7 @@ from PySide6.QtWidgets import QWidget
 from nodus.i18n import _
 from nodus.models.period import Month, format_month
 from nodus.services.reports.dashboard_service import MonthFlow
+from nodus.ui.text.formatting import amount_text
 from nodus.ui.theme.design import Chart, Opacity, Radius
 from nodus.ui.theme.theme import Theme
 from nodus.ui.widgets.charts.chart_base import (
@@ -142,8 +143,11 @@ class BarChart(BarColumnsChart):
             self.clicked.emit(index)
 
 
-def flow_bar_groups(flow: list[MonthFlow], selected: Month | None = None) -> list[BarGroup]:
-    """The income and expense bars of each month, with ``selected`` highlighted."""
+def flow_bar_groups(
+    flow: list[MonthFlow], hidden: bool, selected: Month | None = None
+) -> list[BarGroup]:
+    """The income and expense bars of each month, with ``selected`` highlighted; its
+    tooltip without the amounts when they are hidden."""
     return [
         BarGroup(
             month.month.short_name,
@@ -151,9 +155,9 @@ def flow_bar_groups(flow: list[MonthFlow], selected: Month | None = None) -> lis
             month.expenses.cents,
             format_month(month.month),
             (
-                _("Ingresos {amount}").format(amount=month.income.format()),
-                _("Gastos {amount}").format(amount=month.expenses.format()),
-                _("Ahorro {amount}").format(amount=month.savings.format()),
+                _("Ingresos {amount}").format(amount=amount_text(month.income, hidden)),
+                _("Gastos {amount}").format(amount=amount_text(month.expenses, hidden)),
+                _("Ahorro {amount}").format(amount=amount_text(month.savings, hidden)),
             ),
             selected=month.month == selected,
             key=month.month,

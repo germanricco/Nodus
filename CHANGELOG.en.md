@@ -8,6 +8,7 @@ What each version brings, newest first. To update, click “Update” when Nodus
 - Fix: an amount or a percentage no longer splits across two lines: in a narrow window, “-$772,689.15” moves whole to the next line instead of leaving “-$” alone at the end of one.
 - Fix: error messages, “Check data” and the backup recovery message no longer leave an empty line under the title, and closing “Show details” brings the window back to its size.
 - With a screen reader, each button says what it acts on: which folder it opens, which payment it records or which row the “⋯” menu belongs to, instead of the same name repeated across the screen.
+- Fix: “Hide amounts” (the eye at the top) hides the amounts on every screen: all of Home, Transactions, Recurring, Budgets, Analysis, Payees, Tags, the axes and boxes of the charts and the notices in the bell. Percentages, bars and exchange rates stay visible; forms, where you type an amount on purpose, still show it.
 
 ## 1.12.3 — 2026-12-07
 

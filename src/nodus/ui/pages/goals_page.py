@@ -21,6 +21,7 @@ from nodus.ui.dialogs.goal_dialog import GoalDialog
 from nodus.ui.event_bus import EventBus
 from nodus.ui.navigation import DetailId, PageId
 from nodus.ui.pages.base.page import Page
+from nodus.ui.text.formatting import amount_text
 from nodus.ui.theme.design import Space
 from nodus.ui.theme.theme import Theme
 from nodus.ui.theme.theme_manager import ThemeManager
@@ -31,7 +32,6 @@ from nodus.ui.widgets.charts.chart_base import shown_fractions
 from nodus.ui.widgets.charts.goal_bar import GoalBar, goal_pill, goal_sentence
 from nodus.ui.widgets.elided_label import ElidedLabel
 from nodus.ui.widgets.empty_state import empty_page_card
-from nodus.ui.widgets.money_label import amount_text
 from nodus.ui.widgets.style import clear_layout, muted_label
 from nodus.ui.widgets.tables.row_actions import (
     Effect,

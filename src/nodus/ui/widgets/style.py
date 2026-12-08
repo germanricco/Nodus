@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
 
 from nodus.i18n import _
 from nodus.models.money import Money
+from nodus.ui.text.formatting import amount_text
 from nodus.ui.theme.design import Dwell, Elevation, Line, Opacity, Popup, Space
 from nodus.ui.theme.theme import Theme
 
@@ -193,9 +194,10 @@ def secondary_button(text: str, on_click: Callable[[], object] | SignalInstance)
     return button
 
 
-def amount_label(money: Money) -> QLabel:
-    """``money`` written out, aligned with the amounts above and below it."""
-    label = QLabel(money.format())
+def amount_label(money: Money, hidden: bool) -> QLabel:
+    """``money`` written out, aligned with the amounts above and below it; only its
+    currency when amounts are hidden."""
+    label = QLabel(amount_text(money, hidden))
     label.setAlignment(RIGHT_ALIGNED)
     return label
 

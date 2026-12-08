@@ -341,7 +341,8 @@ class BarColumnsChart(ColumnHoverChart):
     (``navigation.py``, the click rule).
 
     On the left, the values of a few round guides (``value_axis``), written by
-    ``format_axis``, give the bars a scale.
+    ``format_axis``, give the bars a scale; with amounts hidden the guides stay and their
+    values go, so the bars still compare without saying how much.
     """
 
     BOTTOM = 22.0  # geometry: room for the labels under the axis
@@ -352,6 +353,16 @@ class BarColumnsChart(ColumnHoverChart):
     ) -> None:
         super().__init__(theme, parent)
         self._format_axis = format_axis
+        self.amounts_hidden = False
+
+    def set_amounts_hidden(self, hidden: bool) -> None:
+        """Whether the axis writes its values; the tooltips are the columns' own."""
+        self.amounts_hidden = hidden
+        self.update()
+
+    def axis_text(self, value: float) -> str:
+        """The value of a guide, or nothing while amounts are hidden."""
+        return "" if self.amounts_hidden else self._format_axis(value)
 
     def columns(self) -> Sequence[BarColumn]:
         raise NotImplementedError
@@ -413,7 +424,7 @@ class BarColumnsChart(ColumnHoverChart):
             painter.drawText(
                 QRectF(0, y - 9, self.LEFT - Space.S, 18),
                 Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
-                self._format_axis(value),
+                self.axis_text(value),
             )
 
     def paint_hover(self, painter: QPainter) -> None:

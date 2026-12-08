@@ -20,6 +20,7 @@ from nodus.ui.dialogs.goal_dialog import GoalDialog
 from nodus.ui.event_bus import EventBus
 from nodus.ui.navigation import DetailId, RecordLink
 from nodus.ui.pages.base.detail_page import DetailPage
+from nodus.ui.text.formatting import amount_text
 from nodus.ui.theme.design import Chart, RowRole, Space
 from nodus.ui.theme.theme_manager import ThemeManager
 from nodus.ui.widgets.card import Card
@@ -28,7 +29,7 @@ from nodus.ui.widgets.charts.line_chart import LineChart, LinePoint, money_forma
 from nodus.ui.widgets.figure_row import FigureRow
 from nodus.ui.widgets.figure_tile import FigureTile
 from nodus.ui.widgets.hero_figure import HeroFigure
-from nodus.ui.widgets.money_label import amount_text, month_change_text
+from nodus.ui.widgets.money_label import month_change_text
 from nodus.ui.widgets.style import clear_layout, make_hoverable, muted_label
 from nodus.ui.widgets.tables.row_actions import Effect, MoreButton, RowAction, open_cue
 from nodus.ui.widgets.tables.row_layout import (

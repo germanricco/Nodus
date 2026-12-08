@@ -11,13 +11,13 @@ from nodus.i18n import N_, _, ngettext
 from nodus.models.goal import Goal, GoalProgress, GoalState
 from nodus.models.money import Money
 from nodus.models.period import Month, format_date, format_month_in_sentence
+from nodus.ui.text.formatting import amount_text
 from nodus.ui.text.labels import NO_RATE_TEXT
 from nodus.ui.theme.design import ControlSize
 from nodus.ui.theme.theme import Theme
 from nodus.ui.widgets.change_badge import Tone, status_pill
 from nodus.ui.widgets.charts.budget_bar import paint_progress
 from nodus.ui.widgets.charts.chart_base import ProgressStrip
-from nodus.ui.widgets.money_label import amount_text
 
 # The pill of each state, and its tone (the colors of ``ChangeBadge``).
 STATE_LABELS = {

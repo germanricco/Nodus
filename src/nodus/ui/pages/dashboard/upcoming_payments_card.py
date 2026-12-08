@@ -9,6 +9,7 @@ from PySide6.QtCore import Signal
 from nodus.i18n import _, ngettext
 from nodus.services.container import Services
 from nodus.services.transactions.recurring_charge_service import UPCOMING_DAYS
+from nodus.ui.text.formatting import amount_text
 from nodus.ui.text.labels import estimate_text
 from nodus.ui.widgets.card import Card, card_header, see_all_link
 from nodus.ui.widgets.style import clear_layout, muted_label, name_after
@@ -42,12 +43,14 @@ class UpcomingPaymentsCard(Card):
         self.body.addStretch()
         self.rows: list[UpcomingPaymentRow] = []
 
-    def show_data(self, today: date) -> None:
+    def show_data(self, today: date, hidden: bool) -> None:
         """Hides the card when there are no active charges."""
         recurring = self._services.recurring
         summary = recurring.summary(today)
         self.setVisible(summary.active > 0)
-        self.monthly_label.setText(_("~{amount}/mes").format(amount=summary.monthly.format()))
+        self.monthly_label.setText(
+            _("~{amount}/mes").format(amount=amount_text(summary.monthly, hidden))
+        )
         clear_layout(self._rows)
         charges = recurring.upcoming(today)
         self.rows = []
@@ -64,7 +67,8 @@ class UpcomingPaymentsCard(Card):
                 charge,
                 today,
                 recurring.is_quiet(charge, today),
-                estimate_text(charge.amount, estimate),
+                estimate_text(charge.amount, estimate, hidden),
+                hidden,
             )
             row.pay_requested.connect(self.pay_requested)
             row.skip_requested.connect(self.skip_requested)

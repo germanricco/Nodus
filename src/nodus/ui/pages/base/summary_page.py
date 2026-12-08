@@ -27,6 +27,7 @@ from nodus.services.sorting import name_sort_key
 from nodus.ui.navigation import TransactionFocus
 from nodus.ui.pages.base.page import Page
 from nodus.ui.period_selector import PeriodSelector
+from nodus.ui.text.formatting import amount_text
 from nodus.ui.text.labels import unconverted_note
 from nodus.ui.theme.design import Layout, Space
 from nodus.ui.theme.theme import Theme
@@ -91,6 +92,7 @@ class SummaryTableModel(QAbstractTableModel, Generic[S]):
         super().__init__()
         self._summaries: list[S] = []
         self._theme = theme
+        self._hidden = False
 
     def name(self, summary: S) -> str:
         raise NotImplementedError
@@ -104,9 +106,11 @@ class SummaryTableModel(QAbstractTableModel, Generic[S]):
     def decoration(self, summary: S, column: int) -> object:
         return None
 
-    def set_summaries(self, summaries: list[S]) -> None:
+    def set_summaries(self, summaries: list[S], hidden: bool = False) -> None:
+        """The rows; with ``hidden``, the totals show only their currency."""
         self.beginResetModel()
         self._summaries = summaries
+        self._hidden = hidden
         self.endResetModel()
 
     def set_theme(self, theme: Theme) -> None:
@@ -165,7 +169,7 @@ class SummaryTableModel(QAbstractTableModel, Generic[S]):
                 return _("0 · {count} en total").format(count=summary.count)
             return str(summary.totals.count)
         if column == TOTAL:
-            return summary.totals.net.format() if summary.totals.count else "—"
+            return amount_text(summary.totals.net, self._hidden) if summary.totals.count else "—"
         return self.extra_text(summary, column)
 
     def _sort_value(self, summary: S, column: int) -> object:
@@ -199,12 +203,15 @@ class SummaryPage(Page, Generic[S]):
         model: SummaryTableModel[S],
         theme_manager: ThemeManager,
         today: Callable[[], date],
+        amounts_hidden: Callable[[], bool],
         chosen_word: str = N_("seleccionadas"),
     ) -> None:
         """``noun`` names one item ("beneficiario"); ``texts`` are what the empty table
         says when there are no items at all and when none matches the search;
-        ``chosen_word`` agrees with the items in the selection bar ("seleccionados")."""
+        ``chosen_word`` agrees with the items in the selection bar ("seleccionados");
+        ``amounts_hidden`` says whether the user hides amounts, read on each refresh."""
         super().__init__(title)
+        self._amounts_hidden = amounts_hidden
         self._no_items_text, self._no_matches_text = texts
         self._noun = noun
         self._summaries: list[S] = []
@@ -337,7 +344,8 @@ class SummaryPage(Page, Generic[S]):
     def _show_matches(self) -> None:
         wanted = normalize_name(self.search_input.text())
         self.model.set_summaries(
-            [s for s in self._summaries if wanted in normalize_name(self.model.name(s))]
+            [s for s in self._summaries if wanted in normalize_name(self.model.name(s))],
+            self._amounts_hidden(),
         )
         has_rows = self.model.rowCount() > 0
         self.table.setVisible(has_rows)

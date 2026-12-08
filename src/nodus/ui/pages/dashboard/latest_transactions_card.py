@@ -52,7 +52,7 @@ class LatestTransactionsCard(Card):
         self.body.addLayout(self._rows)
         self.body.addStretch()
 
-    def show_period(self, period: Period, count: int = LATEST_COUNT) -> None:
+    def show_period(self, period: Period, count: int = LATEST_COUNT, hidden: bool = False) -> None:
         clear_layout(self._rows)
         # Extra rows leave room for transfers, whose two legs become one item.
         # Only what already happened: installments still to come are not the latest. Only
@@ -61,7 +61,7 @@ class LatestTransactionsCard(Card):
         transactions = self._services.transactions.list_transactions(
             TransactionFilter(start=period.start, end=end, limit=count * 2, own_only=True)
         )
-        self.model.set_items(self._builder.build(transactions)[:count])
+        self.model.set_items(self._builder.build(transactions, hidden)[:count])
         if not self.model.rowCount():
             self._rows.addWidget(EmptyState(_(NO_MOVEMENTS_TEXT), compact=True))
         for row in range(self.model.rowCount()):

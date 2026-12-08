@@ -3,21 +3,13 @@ shows only an icon, a different name for buttons that act on different things, a
 targets of at least 24×24 px (WCAG 2.2, 2.4.6 and 2.5.8)."""
 
 from collections import Counter
-from datetime import date
 
-import pytest
-from demo_data import load_demo_data
-from PySide6.QtWidgets import QAbstractButton, QApplication, QCheckBox, QWidget
+from places import every_place, settle
+from PySide6.QtWidgets import QAbstractButton, QCheckBox, QWidget
 
-from nodus.ui.navigation import DetailId, PageId
 from nodus.ui.shell.main_window import MainWindow
 
 TARGET = 24
-
-
-def settle() -> None:
-    for _ in range(5):
-        QApplication.processEvents()
 
 
 def describe(widget: QWidget) -> str:
@@ -53,24 +45,6 @@ def small(root: QWidget) -> list[str]:
         if size.width() < TARGET or size.height() < TARGET:
             found.append(f"{describe(widget)} {size.width()}×{size.height()}")
     return found
-
-
-@pytest.fixture
-def full(window: MainWindow, services) -> MainWindow:
-    load_demo_data(services, date.today())
-    window.resize(1280, 900)
-    return window
-
-
-def every_place(window: MainWindow):
-    for page_id in PageId:
-        window.show_page(page_id)
-        settle()
-        yield page_id.name, window
-    for detail in DetailId:
-        window.show_detail(detail, 1)
-        settle()
-        yield detail.name, window
 
 
 def first_places(full: MainWindow, check) -> dict[str, str]:

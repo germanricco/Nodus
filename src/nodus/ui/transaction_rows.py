@@ -16,6 +16,7 @@ from nodus.models.period import format_date
 from nodus.models.tag import Tag
 from nodus.models.transaction import Transaction, TransactionType, transfer_id_of
 from nodus.services.container import Services
+from nodus.ui.text.formatting import amount_text
 
 TRANSFER_LABEL = N_("Transferencia")
 
@@ -41,10 +42,10 @@ def delete_text(transaction: Transaction) -> str:
     return _("Eliminar compra") if transaction.installment else _("Eliminar")
 
 
-def refunded_text(amounts: list[Money]) -> str:
+def refunded_text(amounts: list[Money], hidden: bool) -> str:
     """ "Reembolsado $ 400,00", or "Reembolsado $ 400,00 + US$ 2,00" across currencies."""
     return _("Reembolsado {amounts}").format(
-        amounts=" + ".join(amount.format() for amount in amounts)
+        amounts=" + ".join(amount_text(amount, hidden) for amount in amounts)
     )
 
 
@@ -70,6 +71,7 @@ class TransactionListItem:
     sent_text: str = ""  # a transfer between currencies: what left its account
     received_text: str = ""  # and what arrived at the other
     note: str = ""  # the note as written, with its installment; no category in its place
+    amounts_hidden: bool = False  # the user hides amounts: only their currency shows
 
     @property
     def short_amount_text(self) -> str:
@@ -97,8 +99,11 @@ class TransactionListBuilder:
     def __init__(self, services: Services) -> None:
         self._services = services
 
-    def build(self, transactions: list[Transaction]) -> list[TransactionListItem]:
+    def build(
+        self, transactions: list[Transaction], hidden: bool = False
+    ) -> list[TransactionListItem]:
         """One item per movement, in the order given; a transfer appears where its first leg is.
+        With ``hidden``, the amounts show only their currency, as the user asked with the eye.
 
         When a filter returned only one leg of a transfer (e.g. filtering by account), the
         other leg is fetched so the row can still show both accounts.
@@ -122,6 +127,7 @@ class TransactionListBuilder:
             list({t.transfer_id for t in transactions if t.transfer_id is not None})
         )
         self._today = self._services.clock.today()
+        self._hidden = hidden
         items: list[TransactionListItem] = []
         seen_transfers: set[str] = set()
         for transaction in transactions:
@@ -141,7 +147,7 @@ class TransactionListBuilder:
             expense = self._refunded_expenses[transaction.refund_of_id]
             return refund_of_text(expense, self.describe(expense))
         if saved_id(transaction) in self._refunded:
-            return refunded_text(self._refunded[saved_id(transaction)])
+            return refunded_text(self._refunded[saved_id(transaction)], self._hidden)
         return ""
 
     def _regular_item(self, transaction: Transaction) -> TransactionListItem:
@@ -158,23 +164,24 @@ class TransactionListBuilder:
             category_color=category.color,
             payee_name=self._payee_names.get(transaction.payee_id, ""),
             account_text=self._account_names[transaction.account_id],
-            amount_text=transaction.signed_amount.format(),
+            amount_text=amount_text(transaction.signed_amount, self._hidden),
             tone="positive" if transaction.type is TransactionType.INCOME else "negative",
             refund_text=self._refund_text(transaction),
             tags=tuple(self._tags.get(saved_id(transaction), [])),
             note=note,
             upcoming=transaction.occurred_on > self._today,
+            amounts_hidden=self._hidden,
         )
 
     def _transfer_item(self, transfer_id: str) -> TransactionListItem:
         transfer = self._transfers[transfer_id]
         outgoing, incoming = transfer.outgoing, transfer.incoming
-        sent_text = outgoing.amount.format()
-        amount_text = sent_text
+        sent_text = amount_text(outgoing.amount, self._hidden)
+        shown = sent_text
         received_text = ""
         if incoming.amount.currency is not outgoing.amount.currency:
-            received_text = incoming.amount.format()
-            amount_text += f" → {received_text}"
+            received_text = amount_text(incoming.amount, self._hidden)
+            shown += f" → {received_text}"
         return TransactionListItem(
             transaction=outgoing,
             description=outgoing.note or _(TRANSFER_LABEL),
@@ -185,9 +192,10 @@ class TransactionListBuilder:
                 f"{self._account_names[outgoing.account_id]}"
                 f" → {self._account_names[incoming.account_id]}"
             ),
-            amount_text=amount_text,
+            amount_text=shown,
             tone="neutral",
             upcoming=outgoing.occurred_on > self._today,
             sent_text=sent_text,
             received_text=received_text,
+            amounts_hidden=self._hidden,
         )
