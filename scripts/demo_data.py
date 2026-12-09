@@ -21,8 +21,11 @@ from nodus.services.transactions.recurring_charge_service import RecurringCharge
 from nodus.services.transactions.transaction_service import TransactionDraft
 from nodus.services.transactions.transfer_service import TransferDraft
 
-# Months of history before the current one, so the dashboard has trends to show.
-HISTORY_MONTHS = 5
+# Months of history before the current one. The screenshots and the app on demo data go
+# back to January of last year, so the analysis of the last twelve months has a whole
+# previous year to compare with; the tests load a few months, which is quicker to show.
+FULL_HISTORY_MONTHS = 23
+TEST_HISTORY_MONTHS = 5
 INCOME, EXPENSE = TransactionType.INCOME, TransactionType.EXPENSE
 
 
@@ -98,20 +101,23 @@ def usd(amount: str | int) -> Money:
     return Money.from_decimal(str(amount), Currency.USD)
 
 
-def load_demo_data(services: Services, today: date) -> None:
-    """Creates a few accounts, monthly dollar rates, five months of typical movements and
+def load_demo_data(
+    services: Services, today: date, history_months: int = TEST_HISTORY_MONTHS
+) -> None:
+    """Creates a few accounts, monthly dollar rates, ``history_months`` of typical movements and
     the current month's, with one month of overspending for contrast: a trip, tagged.
     Most movements name a payee, and the supermarkets have a default category. Freelance
     work is tagged too, and two expenses are partly refunded."""
-    DemoData(services, today).load()
+    DemoData(services, today, history_months).load()
 
 
 class DemoData:
     """Fills a database with the demo, step by step; the steps run in a fixed order, so the
     same day always gives the same records and the same pictures."""
 
-    def __init__(self, services: Services, today: date) -> None:
+    def __init__(self, services: Services, today: date, history_months: int) -> None:
         self.services = services
+        self.history_months = history_months
         self.today = today
         self.current = Month.of(today)
         self.categories = {
@@ -191,7 +197,7 @@ class DemoData:
             shown("Inversiones"), AccountType.INVESTMENT, Currency.ARS, ars("800000")
         )
         value = 800_000
-        for back in range(HISTORY_MONTHS, 0, -1):
+        for back in range(self.history_months, 0, -1):
             value = round(value * 1.025)
             accounts.adjust_value(
                 saved_id(self.inversiones), ars(value), self.current.shifted(-back).end
@@ -206,18 +212,18 @@ class DemoData:
             shown("Vacaciones {year}").format(year=self.current.shifted(-trip_month).year),
         )
         random_ = random.Random(7)
-        for back in range(HISTORY_MONTHS, 0, -1):
+        for back in range(self.history_months, 0, -1):
             month = self.current.shifted(-back)
             rate = Decimal(1215) - Decimal(32) * back
             self.services.exchange_rates.set_rate(month.start, rate)
             self.services.exchange_rates.set_rate(month.start, rate * Decimal("1.16"), Currency.EUR)
             on = month.day
-            salary = 1_300_000 + 25_000 * (HISTORY_MONTHS - back)
+            salary = 1_450_000 - 25_000 * back
             record(banco, INCOME, "Sueldo", ars(salary), on(3), "Sueldo del mes", "Empresa S.A.")
             if back % 2 == 0:
                 record(banco, INCOME, "Trabajo freelance", ars(random_.randrange(150, 320) * 1000),
                        on(18), "Proyecto freelance", tags=self.work)  # fmt: skip
-            record(banco, EXPENSE, "Alquiler", ars(380_000 + 8_000 * (HISTORY_MONTHS - back)),
+            record(banco, EXPENSE, "Alquiler", ars(420_000 - 8_000 * back),
                    on(5), "Alquiler")  # fmt: skip
             record(banco, EXPENSE, "Servicios", ars(random_.randrange(32, 48) * 1000), on(10),
                    "Luz", "Edenor")  # fmt: skip
@@ -369,7 +375,7 @@ class DemoData:
         """Budgets in every state: on track, ahead of the month, over the limit, and a limit
         raised this month, so earlier months show the previous one."""
         budgets, categories = self.services.budgets, self.categories
-        since = self.current.shifted(-(HISTORY_MONTHS - 1))
+        since = self.current.shifted(-(self.history_months - 1))
         for category, amount in (("Supermercado y comida", "350000"), ("Ocio", "60000"),
                                  ("Servicios", "45000"), ("Transporte", "25000"),
                                  ("Salud", "50000")):  # fmt: skip

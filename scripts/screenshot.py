@@ -20,7 +20,7 @@ from _common import use_offscreen_qt  # noqa: E402
 
 use_offscreen_qt()
 
-from demo_data import load_demo_data, shown  # noqa: E402
+from demo_data import FULL_HISTORY_MONTHS, load_demo_data, shown  # noqa: E402
 from PySide6.QtCore import Qt, QTimer  # noqa: E402
 from PySide6.QtWidgets import QApplication, QDialog, QScrollArea, QWidget  # noqa: E402
 
@@ -277,7 +277,7 @@ class Shots:
 
 def render_pages(app: QApplication, services: Services, args: argparse.Namespace) -> None:
     if args.demo:
-        load_demo_data(services, args.today)
+        load_demo_data(services, args.today, FULL_HISTORY_MONTHS)
     # The tour's offer is a question that waits for an answer; «tour» captures the tour.
     services.settings.set_tour_offered(True)
     theme_manager = ThemeManager(app, ThemeMode.LIGHT)

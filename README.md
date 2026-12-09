@@ -130,6 +130,16 @@ The Analysis page takes the long view, the last twelve months by default. Trends
   <img src="docs/images/en/analysis-trends-light.png" alt="Analysis: spending month by month, by category, payee and tag">
 </picture>
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/en/analysis-cash-flow-dark.png">
+  <img src="docs/images/en/analysis-cash-flow-light.png" alt="Cash flow: income, spending and savings each month, compared with the year before">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/en/analysis-net-worth-dark.png">
+  <img src="docs/images/en/analysis-net-worth-light.png" alt="Net worth: what you have at the end of each month, by currency">
+</picture>
+
 ### Hear about what matters
 A bell gathers what needs your attention: a payment coming due, a budget passed, a stale exchange rate or a new version to install. Its number counts only what you haven't looked at yet, marked with a dot, and a click on each notice takes you to where the problem is. Nodus also backs up your data every day and keeps copies reaching half a year back, so a mistake you notice late can still be undone; before restoring one from Settings, it checks the copy whole. Moving to a new computer takes one copy: the welcome screen offers “Bring my data from another computer” and everything comes back as it was. Since those copies sit on the same disk, at the end of each month it reminds you to save one off your computer, on a pen drive or in Google Drive, so your data survives even if the PC is lost. Everything works in light or dark mode, and if movement on screen bothers you, “Reduce animations” in Settings makes charts and figures change at once (it starts off the way Windows has it).
 

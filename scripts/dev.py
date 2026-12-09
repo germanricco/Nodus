@@ -19,7 +19,7 @@ from datetime import date
 from pathlib import Path
 
 from _common import ROOT
-from demo_data import load_demo_data
+from demo_data import FULL_HISTORY_MONTHS, load_demo_data
 from PySide6.QtCore import QCoreApplication
 
 from nodus.app import NodusApp
@@ -60,7 +60,11 @@ def copy_real_data(source: Path, target: Path) -> None:
 def create_demo_data(target: Path) -> None:
     database = Database.open(target)
     try:
-        load_demo_data(Services.create(database, AppPaths(target.parent).backups_dir), date.today())
+        load_demo_data(
+            Services.create(database, AppPaths(target.parent).backups_dir),
+            date.today(),
+            FULL_HISTORY_MONTHS,
+        )
     finally:
         database.close()
 

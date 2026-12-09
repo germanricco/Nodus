@@ -130,6 +130,16 @@ La página Análisis toma distancia: por defecto, los últimos doce meses. Tende
   <img src="docs/images/analysis-trends-light.png" alt="Análisis: gastos mes a mes, por categoría, beneficiario y etiqueta">
 </picture>
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/analysis-cash-flow-dark.png">
+  <img src="docs/images/analysis-cash-flow-light.png" alt="Flujo de caja: ingresos, gastos y ahorro de cada mes, comparados con el año anterior">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/analysis-net-worth-dark.png">
+  <img src="docs/images/analysis-net-worth-light.png" alt="Patrimonio neto: cuánto tienes al cierre de cada mes, por moneda">
+</picture>
+
 ### Enterarte de lo importante
 Una campana junta lo que merece tu atención: un pago que vence, un presupuesto excedido, una cotización vieja o una versión nueva para instalar. Su número cuenta solo lo que todavía no miraste, marcado con un punto, y un clic en cada aviso te lleva adonde está el problema. Además, cada día Nodus guarda una copia de seguridad de tus datos y conserva copias de hasta medio año atrás, así que un error que notas tarde todavía tiene arreglo; antes de restaurar una desde Ajustes, revisa la copia entera. Pasar a otra computadora lleva una sola copia: la bienvenida ofrece «Traer mis datos de otra computadora» y todo vuelve tal como estaba. Como esas copias quedan en el mismo disco, a fin de mes te recuerda guardar una fuera de la computadora, en un pendrive o en Drive, para que tus datos sobrevivan aunque la PC se pierda. Todo funciona en tema claro u oscuro, y si el movimiento en pantalla te molesta, «Reducir animaciones» en Ajustes hace que los gráficos y las cifras cambien de una vez (arranca como lo tengas en Windows).
 

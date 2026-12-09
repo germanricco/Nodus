@@ -5,6 +5,7 @@ from decimal import Decimal
 from typing import cast
 
 import pytest
+from demo_data import FULL_HISTORY_MONTHS, load_demo_data
 from factories import ars, category_id, eur, expense_draft, income_draft
 from PySide6.QtCore import QEvent, QPointF, Qt
 from PySide6.QtGui import QMouseEvent
@@ -90,6 +91,26 @@ def rows_of(card) -> list[CategoryLine]:
 
 def row_texts(card) -> list[str]:
     return [row.name for row in rows_of(card)]
+
+
+def test_the_demo_fills_every_report_of_the_default_period(services):
+    """The demonstration, which the screenshots show, reaches back past the default period:
+    Flujo de caja compares with the year before instead of saying there is no data, and the
+    net worth moves at every month end instead of starting flat."""
+    today = date.today()
+    load_demo_data(services, today, FULL_HISTORY_MONTHS)
+    period = Period.last_months(12, today)
+
+    report = services.analysis.cash_flow(period)
+    assert None not in (
+        report.income_change,
+        report.expenses_change,
+        report.savings_change,
+        report.savings_rate_change,
+    )
+    ends = services.net_worth.month_ends_with_effects(period, today, Currency.ARS)
+    holdings = [ends.opening.by_currency] + [point.net_worth.by_currency for point in ends.points]
+    assert all(before != after for before, after in zip(holdings, holdings[1:], strict=False))
 
 
 def test_starts_on_the_last_twelve_months(qtbot, services, event_bus, theme_manager):
