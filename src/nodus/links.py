@@ -55,6 +55,14 @@ FEEDBACK_FORMS = {
         detail_field="entry.1232171367",
         bug_kind="Algo no funciona",
     ),
+    Language.ENGLISH: FeedbackForm(
+        url="https://docs.google.com/forms/d/e/"
+        "1FAIpQLSfemDFQbaJYmx2IPqOUuXKlkHVUebbQV-rInpHQPG1pVCHi1Q/viewform",
+        version_field="entry.2099473396",
+        kind_field="entry.658391306",
+        detail_field="entry.1026659651",
+        bug_kind="Something isn't working",
+    ),
 }
 # Longer links can be cut short on their way to the browser.
 MAX_URL_LENGTH = 2000
@@ -62,7 +70,7 @@ MAX_URL_LENGTH = 2000
 
 def feedback_form() -> FeedbackForm:
     """The form in the language Nodus is in; the Spanish one for a language without its
-    own copy yet."""
+    own copy."""
     return FEEDBACK_FORMS.get(current_language(), FEEDBACK_FORMS[Language.SPANISH])
 
 

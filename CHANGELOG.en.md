@@ -7,6 +7,7 @@ What each version brings, newest first. To update, click “Update” when Nodus
 - A payee's page and a tag's page show “Month by month”, like a category's: a bar per month with what you spent (or received, if it pays you) and the line of your average. Clicking a bar opens that month's transactions.
 - Transactions groups movements by day: each day starts with “Today”, “Yesterday” or its date and what it left in pesos, so you see at a glance how each day went. Sorting by another column turns the list back into one.
 - Changes in the window show instead of jumping: a new page fades in, the sidebar slides as it folds and unfolds, and Help opening or closing and the selection bar appearing fade in too. They never make you wait: the new page answers from the first moment. “Reduce animations”, in Settings, turns them off.
+- With Nodus in English, “Send feedback” opens the form in English instead of the Spanish one.
 
 ## 1.12.4 — 2026-12-09
 
