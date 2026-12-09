@@ -2,7 +2,7 @@
 
 Lo que trae cada versión, de la más nueva a la más vieja. Para actualizar, toca «Actualizar» cuando Nodus avise que hay una versión nueva: tus datos se conservan.
 
-## 1.12.4
+## 1.12.4 — 2026-12-09
 
 - «Revisar datos», en Ajustes → Tus datos, busca registros que no cumplen las reglas de Nodus (una transferencia incompleta, cuotas que no suman el total, dos cuentas con el mismo nombre) y te dice dónde están y cómo arreglarlos. Solo mira: no cambia nada.
 - Arreglo: un monto o un porcentaje ya no se parte entre dos renglones: en una ventana angosta, «-$ 772.689,15» pasa entero al renglón siguiente en lugar de dejar «-$» solo al final de uno.
