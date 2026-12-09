@@ -2,6 +2,10 @@
 
 Lo que trae cada versión, de la más nueva a la más vieja. Para actualizar, toca «Actualizar» cuando Nodus avise que hay una versión nueva: tus datos se conservan.
 
+## 1.12.5
+
+- La página de un beneficiario y la de una etiqueta muestran «Mes a mes», como la de una categoría: una barra por mes con lo que gastaste (o recibiste, si te paga) y la línea de tu promedio. Un clic en una barra abre los movimientos de ese mes.
+
 ## 1.12.4 — 2026-12-09
 
 - «Revisar datos», en Ajustes → Tus datos, busca registros que no cumplen las reglas de Nodus (una transferencia incompleta, cuotas que no suman el total, dos cuentas con el mismo nombre) y te dice dónde están y cómo arreglarlos. Solo mira: no cambia nada.

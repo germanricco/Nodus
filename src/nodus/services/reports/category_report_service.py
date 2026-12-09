@@ -25,6 +25,7 @@ from nodus.services.classification.category_service import CategoryService
 from nodus.services.conversion import (
     ConvertedMovement,
     PeriodTotals,
+    average_per_month,
     convert_movements,
     converted_movements,
     counted,
@@ -166,11 +167,6 @@ class CategoryReportService:
         for movement in mine:
             by_month[Month.of(movement.transaction.occurred_on)] += movement.amount
         active = window.months_since(first_on, today) if first_on else []
-        average = (
-            Money(round(_sum(by_month[m] for m in active).cents / len(active)), HOME_CURRENCY)
-            if active
-            else None
-        )
         return CategorySummary(
             category=category,
             count=len(own),
@@ -181,7 +177,7 @@ class CategoryReportService:
             last_on=max((t.occurred_on for t in own), default=None),
             latest_on=latest_until((t.occurred_on for t in own), today),
             this_month=by_month[Month.of(today)],
-            average=average,
+            average=average_per_month(by_month, active),
             months=[(month, by_month[month]) for month in charted.months()],
             children=list(children),
             parts=self._parts(category, children, mine, charted) if children else [],

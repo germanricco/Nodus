@@ -7,6 +7,7 @@ from factories import ars, category_id, eur, expense_draft, income_draft, usd
 
 from nodus.models.period import Month, Period
 from nodus.models.transaction import TransactionType
+from nodus.models.transaction_filter import TransactionFilter
 from nodus.services.conversion import FlowTotals
 from nodus.services.reports.analysis_service import CashFlowReport, Metric
 from nodus.services.transactions.transfer_service import TransferDraft
@@ -217,3 +218,26 @@ def test_cash_flow_changes_compare_with_the_previous_period():
     assert report.savings_rate_change == pytest.approx(0.4 - 0.25)
     without_income = dataclasses.replace(report, previous=FlowTotals(ars("0"), ars("100")))
     assert without_income.savings_rate_change is None
+
+
+def test_a_records_months_add_up_in_pesos_since_the_first_movement(services, pesos, dollars):
+    """What a payee or a tag added up each month of its page: income minus expenses in
+    pesos, dollars at the rate of their day; its average counts only the months since its
+    first movement, not those before it."""
+    services.exchange_rates.set_rate(date(2026, 10, 1), Decimal("1000"))
+    services.transactions.create(income_draft(services, pesos.id, ars("50"), date(2026, 8, 3)))
+    spend(services, pesos, ars("300"), date(2026, 9, 10), payee_name="Coto")
+    spend(services, dollars, usd("1"), date(2026, 11, 2), payee_name="Coto")
+    earn(services, pesos, ars("100"), date(2026, 11, 4), payee_name="Coto")
+    coto = services.payees.find("Coto")
+
+    months = services.analysis.record_months(TransactionFilter(payee_id=coto.id), date(2026, 11, 5))
+
+    # The chart starts with the app, in August, not with the payee.
+    assert months.months == [
+        (Month(2026, 8), ars("0")),
+        (Month(2026, 9), ars("-300")),
+        (Month(2026, 10), ars("0")),
+        (Month(2026, 11), ars("-900")),
+    ]
+    assert months.average == ars("-400")  # (-300 + 0 - 900) / 3

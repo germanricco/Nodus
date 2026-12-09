@@ -2,6 +2,10 @@
 
 What each version brings, newest first. To update, click “Update” when Nodus tells you there's a new version: your data is kept. The versions before 1.10, when Nodus spoke only Spanish, are described in [CHANGELOG.md](CHANGELOG.md).
 
+## 1.12.5
+
+- A payee's page and a tag's page show “Month by month”, like a category's: a bar per month with what you spent (or received, if it pays you) and the line of your average. Clicking a bar opens that month's transactions.
+
 ## 1.12.4 — 2026-12-09
 
 - “Check data”, in Settings → Your data, looks for records that break Nodus's rules (an incomplete transfer, installments that don't add up to the total, two accounts with the same name) and tells you where they are and how to fix them. It only looks: it changes nothing.

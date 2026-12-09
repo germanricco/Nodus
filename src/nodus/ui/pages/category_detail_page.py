@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from functools import partial
 
-from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QWidget
 
 from nodus.i18n import N_, _
@@ -24,12 +23,11 @@ from nodus.ui.navigation import DetailId, RecordLink, TransactionFocus
 from nodus.ui.pages.base.summary_detail_page import NO_MOVEMENTS, SummaryDetailPage
 from nodus.ui.text.formatting import amount_text, percent
 from nodus.ui.text.labels import movements_text
-from nodus.ui.theme.design import Chart
 from nodus.ui.theme.theme_manager import ThemeManager
 from nodus.ui.widgets.card import Card, card_header
 from nodus.ui.widgets.change_badge import ChangeBadge
-from nodus.ui.widgets.charts.chart_base import compact_pesos, distinct_colors
-from nodus.ui.widgets.charts.stacked_bar_chart import StackedBar, StackedBarChart, StackSegment
+from nodus.ui.widgets.charts.chart_base import distinct_colors
+from nodus.ui.widgets.charts.stacked_bar_chart import StackedBar, StackSegment
 from nodus.ui.widgets.link_line import Link, LinkLine
 from nodus.ui.widgets.style import amount_label, clear_layout, muted_label
 from nodus.ui.widgets.tables.category_line import CategoryLine
@@ -57,28 +55,18 @@ class CategoryDetailPage(SummaryDetailPage[CategorySummary]):
 
     CAPTIONS = (THIS_MONTH, N_("Promedio por mes"))
 
-    transactions_requested = Signal(object)  # TransactionFocus
-
     def __init__(
         self, services: Services, event_bus: EventBus, theme_manager: ThemeManager
     ) -> None:
         super().__init__(DetailId.CATEGORY, services, event_bus, theme_manager)
         self.related_line = LinkLine()
-        self.chart = StackedBarChart(theme_manager.theme, compact_pesos)
-        self.chart.setFixedHeight(Chart.DETAIL_HEIGHT)
-        self.chart.clicked.connect(self._month_clicked)
-        theme_manager.theme_changed.connect(self.chart.set_theme)
-        chart_card = Card()
-        card_header(chart_card, _("Mes a mes"))
-        chart_card.body.addWidget(self.chart)
         self.parts_card = Card()
         card_header(self.parts_card, _("Por subcategoría"))
         self._part_rows = row_list()
         self.parts_card.body.addLayout(self._part_rows)
         self.part_lines: list[CategoryLine] = []
-        at = self.body.indexOf(self.list_view)
+        at = self.body.indexOf(self.chart_card)
         self.body.insertWidget(at, self.related_line)
-        self.body.insertWidget(at + 1, chart_card)
         self.body.insertWidget(at + 2, self.parts_card)
 
     def load_summary(self, item_id: int) -> CategorySummary:
@@ -164,9 +152,7 @@ class CategoryDetailPage(SummaryDetailPage[CategorySummary]):
         # A parent's movements may be in any of its subcategories, so its rows say which.
         set_column_shown(self.list_view.table, CATEGORY, bool(summary.children))
         self._show_related(summary)
-        colors = self._part_colors(summary)
-        self._show_months(summary, colors)
-        self._show_parts(summary, colors)
+        self._show_parts(summary, self._part_colors(summary))
         self._show_change(summary)
 
     def _show_related(self, summary: CategorySummary) -> None:
@@ -204,17 +190,15 @@ class CategoryDetailPage(SummaryDetailPage[CategorySummary]):
             )
         )
 
-    def _show_months(self, summary: CategorySummary, colors: dict[int, str]) -> None:
+    def month_bars(self, summary: CategorySummary) -> tuple[list[StackedBar], float | None]:
         """A bar per month: in one piece, or stacked by subcategory, the largest at the
         bottom, with the month's largest pieces in its box."""
-        self.chart.set_amounts_hidden(self._hidden)
-        self.chart.set_bars(
-            [
-                self._bar(summary, index, month, total, colors)
-                for index, (month, total) in enumerate(summary.months)
-            ],
-            summary.average.cents if summary.average is not None else None,
-        )
+        colors = self._part_colors(summary)
+        bars = [
+            self._bar(summary, index, month, total, colors)
+            for index, (month, total) in enumerate(summary.months)
+        ]
+        return bars, summary.average.cents if summary.average is not None else None
 
     def _bar(
         self,
@@ -293,14 +277,9 @@ class CategoryDetailPage(SummaryDetailPage[CategorySummary]):
         # The badge widens its tile, which may need a row of its own now.
         self.figures.relayout()
 
-    def _month_clicked(self, index: int, key: object) -> None:
-        summary = self.summary
-        if summary is None:
-            return
-        month: Month = summary.months[index][0]
-        # A subcategory's piece opens its movements; the rest, the whole category's.
+    def month_focus(self, summary: CategorySummary, month: Month, key: object) -> TransactionFocus:
+        """A subcategory's piece opens its movements; the rest, the whole category's."""
         child_ids = {child.id for child in summary.children}
         category_id = key if key in child_ids else summary.category.id
-        self.transactions_requested.emit(
-            TransactionFocus(Period.of_months(month), category_id=category_id)
-        )
+        assert category_id is None or isinstance(category_id, int)
+        return TransactionFocus(Period.of_months(month), category_id=category_id)

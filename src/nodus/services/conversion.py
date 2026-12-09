@@ -16,7 +16,7 @@ from typing import TypeVar
 
 from nodus.models.currency import HOME_CURRENCY
 from nodus.models.money import Money
-from nodus.models.period import Period
+from nodus.models.period import Month, Period
 from nodus.models.transaction import Transaction, TransactionType, category_of
 from nodus.models.transaction_filter import TransactionFilter
 from nodus.services.accounts.exchange_rate_service import ExchangeRateService
@@ -163,6 +163,18 @@ def period_totals(
     inside = [t for t in transactions if period.contains(t.occurred_on)]
     net, unconverted = net_in_pesos(inside, exchange_rates)
     return PeriodTotals(period, len(inside), net, unconverted)
+
+
+def average_per_month(by_month: dict[Month, Money], months: list[Month]) -> Money | None:
+    """What ``by_month`` adds up per month over ``months``, the ones with a history
+    (``Period.months_since``); None when there are none, as before a first movement."""
+    if not months:
+        return None
+    total = sum(
+        (by_month.get(month, Money.zero(HOME_CURRENCY)) for month in months),
+        Money.zero(HOME_CURRENCY),
+    )
+    return Money(round(total.cents / len(months)), HOME_CURRENCY)
 
 
 K = TypeVar("K")

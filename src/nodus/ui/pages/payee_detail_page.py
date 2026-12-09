@@ -1,8 +1,9 @@
-"""The page about one payee: its figures, usual category and every movement."""
+"""The page about one payee: its figures, usual category, months and every movement."""
 
 from __future__ import annotations
 
 from nodus.i18n import N_
+from nodus.models.transaction import TransactionType
 from nodus.models.transaction_filter import TransactionFilter
 from nodus.services.classification.payee_service import PayeeSummary
 from nodus.services.container import Services
@@ -17,7 +18,9 @@ from nodus.ui.widgets.tables.transaction_table import Omit
 
 
 class PayeeDetailPage(SummaryDetailPage[PayeeSummary]):
-    """A payee with the category used most with it; deleting keeps its movements."""
+    """A payee with the category used most with it; its bars count what was paid to it,
+    or what it paid when it pays the user, in that category's color. Deleting it keeps its
+    movements."""
 
     CAPTIONS = (N_("Categoría habitual"),)
     OMIT = Omit.PAYEE
@@ -39,6 +42,13 @@ class PayeeDetailPage(SummaryDetailPage[PayeeSummary]):
     def extra_figures(self, summary: PayeeSummary) -> list[str]:
         category = summary.top_category
         return [category.name if category else NO_MOVEMENTS]
+
+    def reads_as_income(self, summary: PayeeSummary) -> bool:
+        return summary.kind is TransactionType.INCOME
+
+    def bar_color(self, summary: PayeeSummary) -> str:
+        category = summary.top_category
+        return category.color if category else super().bar_color(summary)
 
     def transaction_start(self, summary: PayeeSummary) -> TransactionStart:
         return TransactionStart(payee=summary.payee.name)

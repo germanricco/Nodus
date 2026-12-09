@@ -425,6 +425,11 @@ def capture_details(shots: Shots) -> None:
     window.show_detail(DetailId.PAYEE, payee.id)
     shots.settle()
     shots.save(window, "payee-detail")
+    # The page of the tag with the most movements.
+    tag = services.tags.summaries(Period.recent(date.today()))[0].tag
+    window.show_detail(DetailId.TAG, tag.id)
+    shots.settle()
+    shots.save(window, "tag-detail")
     # The page of a category with a subcategory.
     housing = next(c for c in services.categories.list_categories() if c.name == _("Vivienda"))
     window.show_detail(DetailId.CATEGORY, housing.id)

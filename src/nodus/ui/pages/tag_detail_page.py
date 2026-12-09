@@ -1,4 +1,4 @@
-"""The page about one tag: its figures and every movement that carries it."""
+"""The page about one tag: its figures, months and every movement that carries it."""
 
 from __future__ import annotations
 
@@ -17,8 +17,8 @@ from nodus.ui.theme.theme_manager import ThemeManager
 
 
 class TagDetailPage(SummaryDetailPage[TagSummary]):
-    """A tag, such as a trip, with when its first movement was; deleting it keeps the
-    movements, without the tag."""
+    """A tag, such as a trip, with when its first movement was and its bars in its color;
+    deleting it keeps the movements, without the tag."""
 
     CAPTIONS = (N_("Primer movimiento"),)
 
@@ -38,6 +38,9 @@ class TagDetailPage(SummaryDetailPage[TagSummary]):
 
     def extra_figures(self, summary: TagSummary) -> list[str]:
         return [format_date(summary.first_on) if summary.first_on else NO_MOVEMENTS]
+
+    def bar_color(self, summary: TagSummary) -> str:
+        return summary.tag.color
 
     def transaction_start(self, summary: TagSummary) -> TransactionStart:
         return TransactionStart(tag=summary.tag.name)

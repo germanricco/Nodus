@@ -22,6 +22,7 @@ from nodus.models.payee import Payee
 from nodus.models.period import Month, Period
 from nodus.models.tag import Tag
 from nodus.models.transaction import TransactionType
+from nodus.models.transaction_filter import TransactionFilter
 from nodus.services.accounts.exchange_rate_service import ExchangeRateService
 from nodus.services.classification.category_service import CategoryService
 from nodus.services.classification.payee_service import PayeeService
@@ -29,6 +30,7 @@ from nodus.services.conversion import (
     ConvertedMovement,
     ConvertedMovements,
     FlowTotals,
+    average_per_month,
     converted_movements,
     flow_totals,
     period_filter,
@@ -155,6 +157,16 @@ class CashFlowReport:
         return current - previous
 
 
+@dataclass(frozen=True)
+class RecordMonths:
+    """What a payee or a tag added up each month of its page, oldest first: income minus
+    expenses in pesos, as its total. ``average`` is per month since its first movement in
+    those months; None without one."""
+
+    months: list[tuple[Month, Money]]
+    average: Money | None
+
+
 def _sum(amounts: Iterable[Money]) -> Money:
     return sum(amounts, Money.zero(HOME_CURRENCY))
 
@@ -217,6 +229,25 @@ class AnalysisService:
             previous=flow_totals(previous),
             unconverted=converted.unconverted,
             history=self._transactions.history_months(period, today),
+        )
+
+    def record_months(self, criteria: TransactionFilter, today: date) -> RecordMonths:
+        """The movements matching ``criteria`` (a payee's, a tag's) month by month, over
+        the last months a record's page adds up. The months start with the app's first
+        movement, as every chart, so a month at zero is one where nothing happened."""
+        movements = converted_movements(self._transactions, self._exchange_rates, criteria)
+        by_month: dict[Month, Money] = defaultdict(lambda: Money.zero(HOME_CURRENCY))
+        for movement in movements.movements:
+            amount = movement.amount
+            income = movement.kind is TransactionType.INCOME
+            by_month[Month.of(movement.transaction.occurred_on)] += amount if income else -amount
+        window = Period.recent(today)
+        first_on = min((m.transaction.occurred_on for m in movements.movements), default=None)
+        active = window.months_since(first_on, today) if first_on else []
+        charted = window.from_month(self._transactions.first_month())
+        return RecordMonths(
+            [(month, by_month[month]) for month in charted.months()],
+            average_per_month(by_month, active),
         )
 
     def _converted(self, period: Period) -> ConvertedMovements:

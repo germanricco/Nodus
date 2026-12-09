@@ -18,11 +18,12 @@ from menus import double_click_row, run_action, texts
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 
+from nodus.models.period import Month, Period
 from nodus.models.transaction import TransactionType
 from nodus.models.transaction_filter import TransactionFilter
 from nodus.ui.dialogs import confirm as confirm_dialog
 from nodus.ui.dialogs.transaction_dialog import INCOME_MODE, TransactionDialog, TransactionStart
-from nodus.ui.navigation import DetailId, PageId, RecordLink
+from nodus.ui.navigation import DetailId, PageId, RecordLink, TransactionFocus
 from nodus.ui.pages.accounts_page import AccountRow
 from nodus.ui.pages.categories_page import CategoryRow
 from nodus.ui.widgets.color_dot import ColorDot
@@ -367,3 +368,58 @@ class TestCategoryDetail:
 
         ropa = category_id(services, "Ropa", EXPENSE)
         assert not self.open(window, ropa).change_badge.isVisibleTo(window)
+
+
+class TestMonthByMonthOfAPayeeAndATag:
+    """A payee's and a tag's pages have the «Mes a mes» of a category's: a bar per month
+    with what was spent there, or received, against its average per month; a click opens
+    that month's movements."""
+
+    @pytest.fixture
+    def coto(self, services, pesos):
+        """Spending at «Coto», tagged «Viaje», in September and in November."""
+        for amount, on in (("100", date(2026, 9, 10)), ("300", TODAY)):
+            services.transactions.create(
+                expense_draft(
+                    services, pesos.id, ars(amount), on, payee_name="Coto", tag_names=("Viaje",)
+                )
+            )
+        return services.payees.find("Coto")
+
+    def open(self, window, services, detail):
+        item = services.payees.find("Coto") if detail is DetailId.PAYEE else None
+        item_id = item.id if item else services.tags.find("Viaje").id
+        window.show_detail(detail, item_id)
+        return window.detail(detail), item_id
+
+    @pytest.mark.parametrize("detail", [DetailId.PAYEE, DetailId.TAG])
+    def test_a_bar_per_month_with_what_was_spent(self, window, services, coto, detail):
+        page, _ = self.open(window, services, detail)
+
+        bars = page.chart.bars()
+        assert [bar.key for bar in bars] == [Month(2026, 9), Month(2026, 10), Month(2026, 11)]
+        assert [sum(s.value for s in bar.segments) for bar in bars] == [10000, 0, 30000]
+        assert bars[-1].tooltip_lines == ("$ 300,00",)
+        assert page.chart.average == 13333  # over the three months since the first one
+        assert page.chart_card.isVisibleTo(page)
+
+    @pytest.mark.parametrize("detail", [DetailId.PAYEE, DetailId.TAG])
+    def test_a_bar_opens_the_movements_of_its_month(self, qtbot, window, services, coto, detail):
+        page, item_id = self.open(window, services, detail)
+
+        with qtbot.waitSignal(page.transactions_requested) as requested:
+            page.chart.clicked.emit(0, None)
+
+        key = "payee_id" if detail is DetailId.PAYEE else "tag_id"
+        assert requested.args[0] == TransactionFocus(
+            Period.of_months(Month(2026, 9)), **{key: item_id}
+        )
+
+    def test_what_pays_the_user_reads_as_received(self, window, services, pesos):
+        services.transactions.create(
+            income_draft(services, pesos.id, ars("1000"), payee_name="Empresa")
+        )
+        window.show_detail(DetailId.PAYEE, services.payees.find("Empresa").id)
+
+        bars = window.detail(DetailId.PAYEE).chart.bars()
+        assert [sum(s.value for s in bar.segments) for bar in bars] == [100000]
