@@ -5115,18 +5115,17 @@ msgstr[1] "{count} days left"
 msgid "Archivadas"
 msgstr "Archived"
 
-#: nodus/ui/widgets/empty_state.py
-msgid "Sin movimientos en el período."
-msgstr "No transactions in this period."
-
-#: nodus/ui/widgets/money_label.py
+#: nodus/ui/widgets/change_badge.py
 msgid "Sin cambios este mes"
 msgstr "No change this month"
 
-#: nodus/ui/widgets/money_label.py
-#, python-brace-format
-msgid "{amount} este mes"
-msgstr "{amount} this month"
+#: nodus/ui/widgets/change_badge.py
+msgid "este mes"
+msgstr "this month"
+
+#: nodus/ui/widgets/empty_state.py
+msgid "Sin movimientos en el período."
+msgstr "No transactions in this period."
 
 #: nodus/ui/widgets/money_label.py
 msgid "Falta una cotización para sumar las cuentas de este grupo."

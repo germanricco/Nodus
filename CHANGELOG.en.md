@@ -11,6 +11,7 @@ What each version brings, newest first. To update, click “Update” when Nodus
 - Fix: “Hide amounts” (the eye at the top) hides the amounts on every screen: all of Home, Transactions, Recurring, Budgets, Analysis, Payees, Tags, the axes and boxes of the charts and the notices in the bell. Percentages, bars and exchange rates stay visible; forms, where you type an amount on purpose, still show it.
 - Fix: amounts in Chilean pesos saved with cents before version 1.9, though the currency has none, become whole pesos when you update, just as the screens already showed them. Purchases in installments are split again in whole pesos, so they add up to their exact total.
 - Fix: “Other” and “Refunds” can change their color from “Edit”, like any category. Their name stays fixed, because Nodus uses them: “Other” receives the transactions of the categories you delete.
+- The main figure of each screen (net worth on Home, an account's balance, what a goal has saved) reads at a glance: the cents are smaller, and how much it changed shows in a pill right under the figure, the same on Home, each account and each goal.
 
 ## 1.12.3 — 2026-12-07
 

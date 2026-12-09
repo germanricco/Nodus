@@ -44,14 +44,14 @@ from nodus.ui.text.labels import (
 from nodus.ui.theme.design import Chart, Layout
 from nodus.ui.theme.theme_manager import ThemeManager
 from nodus.ui.widgets.card import Card, card_header
-from nodus.ui.widgets.change_badge import format_signed_percent
+from nodus.ui.widgets.change_badge import ChangeNote, format_signed_percent
 from nodus.ui.widgets.charts.line_chart import LineChart, LinePoint, money_formats
 from nodus.ui.widgets.figure_row import FigureRow
 from nodus.ui.widgets.figure_tile import FigureTile
 from nodus.ui.widgets.hero_figure import HeroFigure
 from nodus.ui.widgets.inputs.segmented import SegmentedControl
 from nodus.ui.widgets.link_line import Link, LinkLine
-from nodus.ui.widgets.money_label import MoneyLabel, month_change_text
+from nodus.ui.widgets.money_label import MoneyLabel
 from nodus.ui.widgets.style import clear_layout, muted_label
 from nodus.ui.widgets.tables.charge_row import UpcomingPaymentRow
 from nodus.ui.widgets.tables.row_actions import Effect, MoreButton, RowAction
@@ -100,7 +100,7 @@ class AccountDetailPage(DetailPage):
         self.context_label = muted_label("")
         body.addWidget(self.context_label)
         self.balance_label = MoneyLabel()
-        self.balance_note = muted_label("")
+        self.balance_note = ChangeNote()
         self.balance_figure = HeroFigure(_("Saldo"), self.balance_label, self.balance_note)
         body.addWidget(self.balance_figure)
         body.addWidget(self._figures())
@@ -275,7 +275,7 @@ class AccountDetailPage(DetailPage):
         self.balance_label.set_money(balance)
         month = Month.of(today)
         before = accounts.balance(saved_id(account), month.previous().end)
-        self.balance_note.setText(month_change_text(balance - before, hidden))
+        self.balance_note.set_money_change(balance - before, hidden)
         self._show_converted(balance, today)
 
         activity = self._services.transactions.account_activity(account, month.start, today)

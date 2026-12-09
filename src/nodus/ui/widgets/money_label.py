@@ -9,20 +9,10 @@ from PySide6.QtWidgets import QLabel, QWidget
 from nodus.i18n import _
 from nodus.models.money import Money
 from nodus.services.accounts.account_group_service import GroupTotal
-from nodus.ui.text.formatting import amount_text, signed
+from nodus.ui.text.formatting import amount_text
 from nodus.ui.theme.design import Easing, Motion, motion_ms
 from nodus.ui.widgets.charts import chart_base
 from nodus.ui.widgets.style import RIGHT_ALIGNED, set_style_property
-
-
-def month_change_text(change: Money | None, hidden: bool) -> str:
-    """ "+US$ 50,00 este mes", "-US$ 50,00 este mes" or "Sin cambios este mes": short,
-    so it fits under a figure in a tile."""
-    if change is None:
-        return ""
-    if change.is_zero:
-        return _("Sin cambios este mes")
-    return _("{amount} este mes").format(amount=signed(change, hidden))
 
 
 def total_text(total: GroupTotal, hidden: bool) -> tuple[str, str]:

@@ -24,12 +24,12 @@ from nodus.ui.text.formatting import amount_text
 from nodus.ui.theme.design import Chart, RowRole, Space
 from nodus.ui.theme.theme_manager import ThemeManager
 from nodus.ui.widgets.card import Card
+from nodus.ui.widgets.change_badge import ChangeNote
 from nodus.ui.widgets.charts.goal_bar import goal_pill, goal_sentence
 from nodus.ui.widgets.charts.line_chart import LineChart, LinePoint, money_formats
 from nodus.ui.widgets.figure_row import FigureRow
 from nodus.ui.widgets.figure_tile import FigureTile
 from nodus.ui.widgets.hero_figure import HeroFigure
-from nodus.ui.widgets.money_label import month_change_text
 from nodus.ui.widgets.style import clear_layout, make_hoverable, muted_label
 from nodus.ui.widgets.tables.row_actions import Effect, MoreButton, RowAction, open_cue
 from nodus.ui.widgets.tables.row_layout import (
@@ -105,7 +105,7 @@ class GoalDetailPage(DetailPage):
 
         self.figures = FigureRow()
         self.target_label, self.target_note = QLabel(), muted_label("")
-        self.saved_label, self.change_note = QLabel(), muted_label("")
+        self.saved_label, self.change_note = QLabel(), ChangeNote()
         self.remaining_label = QLabel()
         self.needed_label = QLabel()
         self.pace_label, self.pace_note = QLabel(), muted_label("")
@@ -218,7 +218,7 @@ class GoalDetailPage(DetailPage):
             else _("Sin fecha")
         )
         self.saved_label.setText(shown(progress.saved))
-        self.change_note.setText(month_change_text(progress.month_change, hidden))
+        self.change_note.set_money_change(progress.month_change, hidden)
         self.remaining_label.setText(shown(progress.remaining))
         self.needed_label.setText(shown(progress.needed_per_month))
         if progress.pace_per_month is None:

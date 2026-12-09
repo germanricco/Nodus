@@ -107,7 +107,8 @@ class TestAccountDetail:
 
         assert detail.incoming_label.text() == "$\xa05.000,00"
         assert detail.outgoing_label.text() == "$\xa0300,00"
-        assert detail.balance_note.text() == "+$\xa04.700,00 este mes"
+        assert detail.balance_note.badge.text() == "↗ +$\xa04.700,00"
+        assert detail.balance_note.caption.text() == "este mes"
 
     def test_its_payments_show_with_their_pay_button(self, services, window, pesos, dollars):
         services.recurring.create(charge_draft(services, pesos.id, ars("9000")))

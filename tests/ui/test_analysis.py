@@ -331,7 +331,7 @@ def test_net_worth_change_says_how_much_comes_from_the_rate(services, filled):
     services.exchange_rates.set_rate(date(2026, 10, 1), Decimal("1250"))
     filled.refresh()
     view = net_worth_view(filled)
-    caption = view.card.change_caption
+    caption = view.card.change_note.caption
 
     assert caption.text() == "vs. inicio del período"  # all in pesos, the rate is not used
     view.card.currency_input.set_index(1)

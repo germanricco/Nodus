@@ -20,7 +20,6 @@ from nodus.ui.pages import accounts_page, goals_page
 from nodus.ui.pages.accounts_page import AccountsPage
 from nodus.ui.pages.goals_page import GoalsPage
 from nodus.ui.widgets.charts.goal_bar import goal_sentence
-from nodus.ui.widgets.money_label import month_change_text
 
 
 @pytest.fixture
@@ -404,17 +403,6 @@ class TestDetail:
 
         assert services.goals.list_goals() == []
         assert window.current_page is window.page(PageId.GOALS)
-
-    @pytest.mark.parametrize(
-        ("change", "text"),
-        [
-            (usd("50"), "+US$\xa050,00 este mes"),
-            (usd("-150"), "-US$\xa0150,00 este mes"),
-            (usd("0"), "Sin cambios este mes"),
-        ],
-    )
-    def test_this_months_change(self, change, text):
-        assert month_change_text(change, hidden=False) == text
 
 
 class TestAccountGoals:

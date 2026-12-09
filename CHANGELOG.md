@@ -11,6 +11,7 @@ Lo que trae cada versión, de la más nueva a la más vieja. Para actualizar, to
 - Arreglo: «Ocultar montos» (el ojo de arriba) oculta los montos en todas las pantallas: el Inicio entero, Transacciones, Recurrentes, Presupuestos, Análisis, Beneficiarios, Etiquetas, los ejes y globos de los gráficos y los avisos de la campana. Los porcentajes, las barras y las cotizaciones se siguen viendo; los formularios, donde cargas un monto a propósito, lo muestran.
 - Arreglo: los montos en pesos chilenos que se guardaron con centavos antes de la versión 1.9, aunque la moneda no los tiene, pasan a pesos enteros al actualizar, tal como ya se veían en pantalla. Las compras en cuotas se reparten de nuevo en pesos enteros, así suman su total justo.
 - Arreglo: a «Otros» y «Reembolsos» se les puede cambiar el color desde «Editar», como a cualquier categoría. Su nombre sigue fijo, porque Nodus las usa: «Otros» recibe los movimientos de las categorías que eliminas.
+- La cifra principal de cada pantalla (el patrimonio en el Inicio, el saldo de una cuenta, lo ahorrado en una meta) se lee de un vistazo: los centavos van más chicos, y cuánto cambió se ve en una pastilla justo debajo de la cifra, igual en el Inicio, en cada cuenta y en cada meta.
 
 ## 1.12.3 — 2026-12-07
 

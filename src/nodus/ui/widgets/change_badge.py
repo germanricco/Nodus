@@ -1,24 +1,31 @@
-"""Small pill with how much a figure moved: "↗ 12 %" in green or "↘ 9 %" in red."""
+"""Small pill with how much a figure moved: "↗ 12 %" in green or "↘ 9 %" in red, and the
+note under a hero figure that pairs it with what it compares with."""
 
 from __future__ import annotations
 
 from enum import Enum
 
-from PySide6.QtWidgets import QLabel, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QWidget
 
+from nodus.i18n import _
 from nodus.models.language_format import format_decimal, format_percent
-from nodus.ui.text.formatting import sign
-from nodus.ui.widgets.style import set_style_property
+from nodus.models.money import Money
+from nodus.ui.text.formatting import sign, signed
+from nodus.ui.theme.design import Space
+from nodus.ui.widgets.style import hint_label, set_style_property
 
 
 def format_change(change: float, unit: str = "%") -> str:
     """ "↗ 12 %", "↘ 9,5 %" or "→ 0 %", with one decimal only below 10. ``unit`` "pp"
     shows a change of a rate in percentage points."""
-    arrow = "↗" if change > 0 else "↘" if change < 0 else "→"
     number = _percent_number(change)
-    return f"{arrow} " + (
+    return f"{_arrow(change)} " + (
         format_percent(number) if unit == "%" else f"{number}\N{NO-BREAK SPACE}{unit}"
     )
+
+
+def _arrow(change: float) -> str:
+    return "↗" if change > 0 else "↘" if change < 0 else "→"
 
 
 def format_signed_percent(change: float) -> str:
@@ -74,6 +81,15 @@ class ChangeBadge(QLabel):
             return
         self.setText(format_change(change, self._unit) + (f" · {detail}" if detail else ""))
         self.setVisible(True)
+        self._set_tone_for(change)
+
+    def set_amount_change(self, change: Money, hidden: bool) -> None:
+        """An amount instead of a percentage: "↗ +US$ 50,00"; hidden, "↗ +US$ ••••"."""
+        self.setText(f"{_arrow(change.cents)} {signed(change, hidden)}")
+        self.setVisible(True)
+        self._set_tone_for(change.cents)
+
+    def _set_tone_for(self, change: float) -> None:
         good = change > 0 if self._higher_is_better else change < 0
         self._set_tone(Tone.NEUTRAL if change == 0 else Tone.GOOD if good else Tone.BAD)
 
@@ -95,3 +111,39 @@ def status_pill(text: str, tone: Tone) -> QLabel:
     label.setObjectName("ChangeBadge")
     set_style_property(label, "tone", tone.value)
     return label
+
+
+class ChangeNote(QWidget):
+    """How much a hero figure moved, right under it: the pill and, beside it in muted
+    text, what it compares with ("este mes", "vs. inicio del período"). The net worth,
+    an account and a goal show their change this one way."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(Space.S)
+        self.badge = ChangeBadge()
+        self.caption = hint_label(wrap=False)
+        layout.addWidget(self.badge)
+        layout.addWidget(self.caption)
+
+    def set_change(self, change: float | None, detail: str, caption: str) -> None:
+        """A relative change, as ``ChangeBadge.set_change``; hidden without one."""
+        self.setVisible(change is not None)
+        if change is not None:
+            self.badge.set_change(change, detail)
+            self.caption.setText(caption)
+
+    def set_money_change(self, change: Money | None, hidden: bool) -> None:
+        """This month's change of an amount; without a change it says so, with no pill,
+        and with nothing to compare it is hidden."""
+        self.setVisible(change is not None)
+        if change is None:
+            return
+        self.badge.setVisible(not change.is_zero)
+        if change.is_zero:
+            self.caption.setText(_("Sin cambios este mes"))
+            return
+        self.badge.set_amount_change(change, hidden)
+        self.caption.setText(_("este mes"))

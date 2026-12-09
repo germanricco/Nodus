@@ -21,11 +21,12 @@ from nodus.ui.theme.design import ControlSize, Space
 from nodus.ui.theme.theme import Theme
 from nodus.ui.theme.theme_manager import ThemeManager
 from nodus.ui.widgets.card import Card, card_title
-from nodus.ui.widgets.change_badge import ChangeBadge, format_signed_percent
+from nodus.ui.widgets.change_badge import ChangeNote, format_signed_percent
 from nodus.ui.widgets.charts.line_chart import LineChart, LinePoint, money_formats
 from nodus.ui.widgets.charts.share_charts import ProportionBar, Segment
 from nodus.ui.widgets.color_dot import ColorDot
 from nodus.ui.widgets.flow_layout import FlowLayout
+from nodus.ui.widgets.hero_figure import make_hero_value
 from nodus.ui.widgets.inputs.segmented import SegmentedControl
 from nodus.ui.widgets.money_label import AnimatedMoneyLabel
 from nodus.ui.widgets.style import hint_label, muted_label
@@ -126,22 +127,11 @@ class NetWorthCard(Card):
         header.addWidget(title)
         header.addWidget(self.currency_input)
         header.addStretch()
-        self.change_badge = ChangeBadge()
-        self.change_caption = hint_label(_(CHANGE_CAPTION), wrap=False)
-        change = QVBoxLayout()
-        change.setSpacing(Space.XXS)
-        change.addWidget(self.change_badge, alignment=Qt.AlignmentFlag.AlignRight)
-        change.addWidget(self.change_caption, alignment=Qt.AlignmentFlag.AlignRight)
-        header.addLayout(change)
         self.body.addLayout(header)
-        if self._compact:
-            self.change_badge.hide()
-            self.change_caption.hide()
 
     def _build_total(self) -> None:
         self.total_label = AnimatedMoneyLabel()
-        self.total_label.setObjectName("StatValueHero")
-        self.total_label.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        self.cents = make_hero_value(self.total_label)
         # Only past days are named, beside the amount; today's net worth needs no caption.
         self.day_label = muted_label("")
         row = QHBoxLayout()
@@ -150,6 +140,10 @@ class NetWorthCard(Card):
         row.addWidget(self.day_label, alignment=Qt.AlignmentFlag.AlignBottom)
         row.addStretch()
         self.body.addLayout(row)
+        # How much it moved goes right under it, as under every hero figure.
+        self.change_note = ChangeNote()
+        self.change_note.hide()
+        self.body.addWidget(self.change_note, alignment=Qt.AlignmentFlag.AlignLeft)
 
     def _build_missing_rate(self) -> None:
         """The subtotals side by side, for when they cannot be added up."""
@@ -299,15 +293,14 @@ class NetWorthCard(Card):
         change = trend_change(history, opening, opening_day, currency) if has_total else None
         if change is not None:
             difference = change.difference
-            self.change_badge.set_change(
+            self.change_note.set_change(
                 change.change,
                 "" if difference.is_zero or self._hidden else signed(difference),
+                _(CHANGE_CAPTION),
             )
             self._show_rate_effect(change.end, change.start_day, change.first, currency)
-            self.change_caption.show()
         else:
-            self.change_badge.set_change(None)
-            self.change_caption.hide()
+            self.change_note.set_change(None, "", "")
 
     def _show_rate_effect(
         self, end: NetWorthPoint, start_day: date, first: Money, currency: Currency
@@ -318,9 +311,9 @@ class NetWorthCard(Card):
         effect = self._services.net_worth.rate_effect(end, start_day, currency)
         text = rate_effect_text(effect, first)
         caption = _(CHANGE_CAPTION)
-        self.change_caption.setText(f"{caption} · {text}" if text else caption)
+        self.change_note.caption.setText(f"{caption} · {text}" if text else caption)
         tip = self._rates_moved_tip(end, start_day, currency) if text else ""
-        self.change_caption.setToolTip(tip)
+        self.change_note.caption.setToolTip(tip)
 
     def _rates_moved_tip(self, end: NetWorthPoint, start_day: date, currency: Currency) -> str:
         """ "US$ 1 = $ 1.600,00 → $ 1.580,00" for each rate the total went through that
