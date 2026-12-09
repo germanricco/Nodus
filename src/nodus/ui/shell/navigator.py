@@ -20,6 +20,7 @@ from nodus.ui.shell.history import NavigationHistory, Place
 from nodus.ui.shell.page_registry import DETAIL_OF_LIST, DETAIL_TYPES, PAGE_TYPES
 from nodus.ui.shortcuts import SEARCH, with_keys
 from nodus.ui.theme.theme_manager import ThemeManager
+from nodus.ui.widgets.cross_fade import cross_fade
 
 
 class Navigator(QObject):
@@ -120,7 +121,8 @@ class Navigator(QObject):
         page = self.page(page_id)
         if built:  # a page just built was filled already
             page.refresh()
-        self.stack.setCurrentWidget(page)
+        if page is not self.stack.currentWidget():
+            cross_fade(self.stack, partial(self.stack.setCurrentWidget, page))
         self._history.visit(Place(page_id))
         self.shown.emit(page_id)
 
@@ -138,8 +140,12 @@ class Navigator(QObject):
     def show_detail(self, detail_id: DetailId, item_id: int) -> None:
         """Opens the page about one item, with its list page selected in the sidebar."""
         page = self.detail(detail_id)
-        page.show_item(item_id)
-        self.stack.setCurrentWidget(page)
+
+        def change() -> None:  # the item too: the page may be in view already
+            page.show_item(item_id)
+            self.stack.setCurrentWidget(page)
+
+        cross_fade(self.stack, change)
         self._history.visit(Place(detail_id, item_id))
         self.shown.emit(detail_id.list_page)
         page.setFocus()

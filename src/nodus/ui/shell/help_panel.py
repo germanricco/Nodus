@@ -7,6 +7,7 @@ talks about light up in the sidebar, and «Ir a…» opens them without closing 
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from html import escape
 
 from PySide6.QtCore import QSize, Qt, Signal, SignalInstance
@@ -55,6 +56,11 @@ def matches(topic: HelpTopic, words: str) -> bool:
     return all(word in text for word in words.casefold().split())
 
 
+def run_now(change: Callable[[], object]) -> None:
+    """A change without a transition."""
+    change()
+
+
 class HelpPanel(QFrame):
     """Three views: the topics by section, with a search and the shortcuts at the end;
     one topic, with «Ir a…» and its related topics; and the shortcuts by where they
@@ -74,6 +80,7 @@ class HelpPanel(QFrame):
         self.setFixedWidth(Layout.HELP_PANEL_WIDTH)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)  # Esc closes it
         self.topic: HelpTopic | None = None
+        self._transition: Callable[[Callable[[], object]], None] = run_now
         self._topic_buttons: dict[str, QPushButton] = {}
         self._icon_buttons: list[tuple[QPushButton, str]] = []
 
@@ -137,8 +144,13 @@ class HelpPanel(QFrame):
         self.views.setCurrentIndex(SHORTCUTS_VIEW)
         self.spotlight_changed.emit(())
 
+    def set_transition(self, transition: Callable[[Callable[[], object]], None]) -> None:
+        """How the panel's coming and going is shown: who places it decides
+        (``HelpDock``); by default, at once."""
+        self._transition = transition
+
     def close_panel(self) -> None:
-        self.hide()
+        self._transition(self.hide)
         self.spotlight_changed.emit(())
         self.closed.emit()
 

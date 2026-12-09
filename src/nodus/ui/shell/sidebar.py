@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtCore import QSize, Qt, QVariantAnimation, Signal
 from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import (
     QButtonGroup,
@@ -29,7 +29,17 @@ from nodus.ui.shell.coach_marks import mark_target
 from nodus.ui.shortcuts import page_keys, with_keys
 from nodus.ui.text.formatting import amount_text
 from nodus.ui.text.labels import EXCLUDED_HINT, EXCLUDED_MARK
-from nodus.ui.theme.design import ControlSize, IconSize, Layout, RowRole, Space
+from nodus.ui.theme.design import (
+    ControlSize,
+    Easing,
+    IconSize,
+    Layout,
+    Motion,
+    RowRole,
+    Space,
+    motion_ms,
+    rail_inset,
+)
 from nodus.ui.theme.icons import icon, logo_pixmap
 from nodus.ui.theme.theme import Theme
 from nodus.ui.theme.theme_manager import ThemeManager
@@ -132,7 +142,8 @@ class Sidebar(QFrame):
         self.setFixedWidth(self.WIDTH)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(Space.M, Space.L, Space.M, Space.S)
+        padding = Layout.SIDEBAR_PADDING
+        layout.setContentsMargins(padding, Space.L, padding, Space.S)
         layout.setSpacing(Space.XXS)
 
         layout.addWidget(self._build_logo())
@@ -157,7 +168,15 @@ class Sidebar(QFrame):
         self._theme = theme_manager.theme
         self._collapsed = False
         self._balances_tip = ""
-        self.set_collapsed(services.settings.sidebar_collapsed())
+        # While the width moves, the texts that fold away are cut by the edge where
+        # they stand, instead of being squeezed over their icons.
+        for text in (self._logo_name, self._accounts_title, self._footer):
+            text.setSizePolicy(QSizePolicy.Policy.Ignored, text.sizePolicy().verticalPolicy())
+        self._resize = QVariantAnimation(self)
+        self._resize.setEasingCurve(Easing.SETTLE)
+        self._resize.valueChanged.connect(self.setFixedWidth)
+        self._resize.finished.connect(self._show_content)
+        self.set_collapsed(services.settings.sidebar_collapsed(), animated=False)
         self._apply_theme(theme_manager.theme)
         theme_manager.theme_changed.connect(self._apply_theme)
         self.refresh_accounts()
@@ -166,10 +185,30 @@ class Sidebar(QFrame):
     def is_collapsed(self) -> bool:
         return self._collapsed
 
-    def set_collapsed(self, collapsed: bool) -> None:
-        """Shows only the icons (with the names as tooltips), or everything."""
+    def set_collapsed(self, collapsed: bool, animated: bool = True) -> None:
+        """Shows only the icons (with the names as tooltips), or everything.
+
+        ``animated``, the width moves and the page beside it follows, so the eye sees
+        where it went. The names stay while the sidebar narrows, cut by its edge, and
+        are there from the start when it widens: they are uncovered, never squeezed."""
         self._collapsed = collapsed
-        self.setFixedWidth(self.COLLAPSED_WIDTH if collapsed else self.WIDTH)
+        width = self.COLLAPSED_WIDTH if collapsed else self.WIDTH
+        self._resize.stop()
+        length = motion_ms(Motion.LAYOUT) if animated and self.isVisible() else 0
+        if length == 0 or self.width() == width:
+            self._show_content()
+            self.setFixedWidth(width)
+            return
+        if not collapsed:
+            self._show_content()
+        self._resize.setStartValue(self.width())
+        self._resize.setEndValue(width)
+        self._resize.setDuration(length)
+        self._resize.start()
+
+    def _show_content(self) -> None:
+        """The buttons, titles and footer for the state the sidebar is in."""
+        collapsed = self._collapsed
         for page_id, button in self._nav_buttons.items():
             button.setText("" if collapsed else page_id.label)
             set_style_property(button, "collapsed", collapsed)
@@ -177,8 +216,6 @@ class Sidebar(QFrame):
         for widget in (self._logo_name, self._accounts_title, self._footer):
             widget.setVisible(not collapsed)
         self._show_accounts_state()
-        side = Space.XXS if collapsed else Space.S
-        self._logo_row.setContentsMargins(side, Space.XS, side, Space.M)
         what = _("Expandir el panel") if collapsed else _("Contraer el panel")
         self.collapse_button.setToolTip(what)
         self.collapse_button.setAccessibleName(what)
@@ -296,18 +333,19 @@ class Sidebar(QFrame):
             self._accounts_layout.addWidget(row)
 
     def _build_logo(self) -> QWidget:
-        logo = QWidget()
+        logo = self.logo = QWidget()
         row = QHBoxLayout(logo)
-        row.setContentsMargins(Space.S, Space.XS, Space.S, Space.M)
+        # Where the folded sidebar centers it, folded or not: folding moves only the name.
+        side = rail_inset(self.LOGO_SIZE)
+        row.setContentsMargins(side, Space.XS, side, Space.M)
         row.setSpacing(Space.S)
         image = QLabel()
         image.setPixmap(logo_pixmap(self.LOGO_SIZE))
-        image.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        image.setFixedWidth(self.LOGO_SIZE)
         row.addWidget(image)
         self._logo_name = QLabel(APP_NAME)
         self._logo_name.setObjectName("SidebarLogo")
         row.addWidget(self._logo_name, stretch=1)
-        self._logo_row = row
         return logo
 
     def _build_footer(self) -> QHBoxLayout:

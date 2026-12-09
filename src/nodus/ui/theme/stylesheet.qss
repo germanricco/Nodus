@@ -28,15 +28,14 @@ QMainWindow, #ContentArea, #PageStack {
 
 #NavButton {
     text-align: left;
-    padding: $space_s $space_m;
+    padding: $nav_padding;
     border: $line_thin solid transparent;
     border-radius: $radius_l;
     background: transparent;
 }
 
 #NavButton[collapsed="true"] {
-    text-align: center;
-    padding: $space_s;
+    padding: $nav_padding_collapsed;
 }
 
 #NavButton:hover {

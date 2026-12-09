@@ -190,6 +190,7 @@ class Motion(IntEnum):
     the length to use, which is 0 when the user asked for less motion."""
 
     FAST = 160  # a slice that grows under the mouse
+    LAYOUT = 220  # the window's parts making room: the sidebar folding
     SLOW = 450  # charts and figures moving to new data
 
 
@@ -247,6 +248,7 @@ class Layout:
     WINDOW_SIZE = (1280, 800)  # on first opening
     SIDEBAR_WIDTH = 260
     SIDEBAR_COLLAPSED_WIDTH = 64
+    SIDEBAR_PADDING = Space.M  # around the sidebar's buttons
     HEADER_HEIGHT = 44  # a page's title row
     DIALOG_MIN_WIDTH = 460  # a form
     MESSAGE_MIN_WIDTH = 420  # a dialog of text and buttons, such as an update's
@@ -336,6 +338,13 @@ class Popup:
     MENU_OFFSET = Space.XXS
 
 
+def rail_inset(size: int) -> int:
+    """How far in from the sidebar's padding a square of ``size`` sits to be centered in
+    the folded sidebar. The unfolded one keeps it there too, so folding moves nothing
+    but the names."""
+    return (Layout.SIDEBAR_COLLAPSED_WIDTH - 2 * Layout.SIDEBAR_PADDING - size) // 2
+
+
 def _measures(scale: type) -> list[tuple[str, int]]:
     """The named measures of a class of the scale."""
     return [(name, value) for name, value in vars(scale).items() if name.isupper()]
@@ -386,13 +395,16 @@ def design_tokens() -> dict[str, str]:
         menu_item_padding=_padding(Popup.MENU_ITEM_PADDING),
         popup_divider_margin=f"{Popup.DIVIDER_MARGIN}px",
     )
+    nav_inset = rail_inset(IconSize.XL) - Line.THIN  # the button's border comes first
     tokens.update(
         focus_padding=_focus_padding(Space.S, Space.L, Line.THIN),
         focus_padding_borderless=_focus_padding(Space.S, Space.L, 0),
         focus_padding_small=_focus_padding(Space.XS, Space.M, Line.THIN),
         focus_padding_segment=_focus_padding(Space.XS, Space.L, 0),
-        focus_padding_nav=_focus_padding(Space.S, Space.M, Line.THIN),
-        focus_padding_nav_collapsed=_focus_padding(Space.S, Space.S, Line.THIN),
+        nav_padding=f"{Space.S}px {Space.M}px {Space.S}px {nav_inset}px",
+        nav_padding_collapsed=f"{Space.S}px {nav_inset}px",
+        focus_padding_nav=_focus_padding(Space.S, Space.M, Line.THIN, left=nav_inset),
+        focus_padding_nav_collapsed=_focus_padding(Space.S, nav_inset, Line.THIN),
         focus_padding_tab=(
             f"{Space.S - Line.THICK}px 0px {Space.S}px 0px"  # the bottom line was there
         ),
@@ -400,8 +412,11 @@ def design_tokens() -> dict[str, str]:
     return tokens
 
 
-def _focus_padding(vertical: int, horizontal: int, border: int) -> str:
+def _focus_padding(vertical: int, horizontal: int, border: int, left: int | None = None) -> str:
     """The padding of a button with keyboard focus: its own less what the ring
-    (``Line.THICK``) adds to its ``border``, so the button keeps its size."""
+    (``Line.THICK``) adds to its ``border``, so the button keeps its size. ``left``,
+    when the left side differs from the right."""
     extra = Line.THICK - border
-    return f"{vertical - extra}px {horizontal - extra}px"
+    if left is None:
+        return f"{vertical - extra}px {horizontal - extra}px"
+    return f"{vertical - extra}px {horizontal - extra}px {vertical - extra}px {left - extra}px"

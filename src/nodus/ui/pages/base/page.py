@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
 )
 
 from nodus.ui.theme.design import Layout, Space
+from nodus.ui.widgets.cross_fade import cross_fade
 from nodus.ui.widgets.elided_label import ElidedLabel
 from nodus.ui.widgets.inputs.segmented import TabBar
 from nodus.ui.widgets.style import muted_label, scrolling
@@ -209,13 +210,18 @@ class Page(QWidget):
         """Swaps the header's controls for the selection bar, or back."""
         if self._selection_bar is None or self._selection_bar.isVisibleTo(self) == shown:
             return
-        if shown:
-            self.header.freeze(True)
-        self._selection_bar.setVisible(shown)
-        for widget in self._header_widgets:
-            widget.setVisible(not shown)
-        if not shown:
-            self.header.freeze(False)
+        bar = self._selection_bar
+
+        def swap() -> None:
+            if shown:
+                self.header.freeze(True)
+            bar.setVisible(shown)
+            for widget in self._header_widgets:
+                widget.setVisible(not shown)
+            if not shown:
+                self.header.freeze(False)
+
+        cross_fade(self.header, swap)
 
     def refresh(self) -> None:
         """Reloads the page's data. Pages that show stored data override it."""

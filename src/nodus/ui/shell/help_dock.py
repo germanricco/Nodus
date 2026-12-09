@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from PySide6.QtCore import QObject, Qt, QTimer, Signal
+from PySide6.QtCore import QObject, QRect, Qt, QTimer, Signal
 from PySide6.QtWidgets import QHBoxLayout, QScrollArea
 
 from nodus.ui.navigation import PageId
@@ -13,6 +13,7 @@ from nodus.ui.shell.help_panel import HelpPanel
 from nodus.ui.shell.sidebar import Sidebar
 from nodus.ui.text.help_texts import HelpTopic, topic_for_page
 from nodus.ui.theme.theme_manager import ThemeManager
+from nodus.ui.widgets.cross_fade import cross_fade
 
 
 class HelpDock(QObject):
@@ -53,6 +54,7 @@ class HelpDock(QObject):
         if self._panel is None:
             panel = HelpPanel(self._theme_manager)
             panel.hide()
+            panel.set_transition(self._fade_beside_sidebar)
             self._layout.addWidget(panel)
             panel.page_requested.connect(self.page_requested)
             panel.spotlight_changed.connect(self._sidebar.spotlight)
@@ -74,15 +76,29 @@ class HelpDock(QObject):
         """Opens Ayuda on ``topic``, or on the topic of the page shown: the help about
         where the user is, with that page lit up in the sidebar."""
         panel = self.panel
-        panel.search_input.clear()
         topic = topic or topic_for_page(self._current_page_id())
-        if topic is None:
-            panel.show_index()
-        else:
-            panel.show_topic(topic)
-        panel.show()
+
+        def open_on_topic() -> None:
+            panel.search_input.clear()
+            if topic is None:
+                panel.show_index()
+            else:
+                panel.show_topic(topic)
+            panel.show()
+
+        self._fade_beside_sidebar(open_on_topic)
         panel.setFocus()
         self.make_room_soon()
+
+    def _fade_beside_sidebar(self, change: Callable[[], object]) -> None:
+        """Fades in what ``change`` does to the page and Ayuda. The sidebar is left out:
+        it does not change, or it moves on its own when Ayuda makes room."""
+        body = self._layout.parentWidget()
+        if body is None:
+            change()
+            return
+        left = self._sidebar.geometry().right() + 1
+        cross_fade(body, change, QRect(left, 0, body.width() - left, body.height()))
 
     def make_room_soon(self) -> None:
         """Once the page has taken the width left beside Ayuda: see ``_make_room``."""
