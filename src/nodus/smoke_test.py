@@ -20,6 +20,7 @@ from pathlib import Path
 from types import TracebackType
 from typing import Any
 
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from PySide6.QtGui import QFont, QFontInfo, QImageReader
 from PySide6.QtWidgets import QApplication
 
@@ -27,6 +28,7 @@ from nodus import __version__
 from nodus.config.paths import AppPaths
 from nodus.i18n import SOURCE_LANGUAGE, Language, has_catalog
 from nodus.services.app.changelog import changelog_files, load_changelog
+from nodus.services.external.release_signature import public_key_text, signature_of, verified
 from nodus.ui.navigation import PageId
 from nodus.ui.qt_language import has_qt_texts
 from nodus.ui.shell.main_window import MainWindow
@@ -65,6 +67,17 @@ def language_problems() -> list[str]:
     return problems
 
 
+def signature_problems() -> list[str]:
+    """Whether the built program can check a release's signature: without the library
+    or its compiled part, it would refuse every update from then on."""
+    try:
+        key = Ed25519PrivateKey.generate()
+        verified(b"{}", signature_of(b"{}", key), (public_key_text(key),))
+    except Exception as error:  # noqa: BLE001 - whatever it lacks, it is told
+        return [f"updates cannot be checked: {error!r}"]
+    return []
+
+
 def window_problems(window: MainWindow) -> list[str]:
     """What the built program may lack, each told in one line; none when it is whole."""
     problems = []
@@ -81,6 +94,7 @@ def window_problems(window: MainWindow) -> list[str]:
     if not any(entry.version == __version__ for entry in load_changelog(SOURCE_LANGUAGE)):
         problems.append(f"the changelog has no section for {__version__}")
     problems.extend(changelog_problems())
+    problems.extend(signature_problems())
     for page_id in PageId:
         try:
             window.show_page(page_id)

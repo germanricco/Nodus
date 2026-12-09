@@ -63,6 +63,20 @@ def test_a_font_left_out_of_the_build_is_named(window, monkeypatch):
     ]
 
 
+def test_a_signature_it_cannot_check_is_named(window, monkeypatch):
+    """Without the signatures' library, or its compiled part, Nodus would refuse every
+    update from then on."""
+
+    def broken(*_args):
+        raise ImportError("cryptography's bindings are missing")
+
+    monkeypatch.setattr(smoke_test, "signature_of", broken)
+
+    assert window_problems(window) == [
+        'updates cannot be checked: ImportError("cryptography\'s bindings are missing")'
+    ]
+
+
 def test_a_stylesheet_image_that_is_not_there_is_named_once(tmp_path):
     """As in a build where the icons folder came out as «MultiplexedPath('…')»."""
     arrow = tmp_path / "chevron-down.svg"

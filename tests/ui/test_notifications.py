@@ -3,7 +3,15 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
-from factories import ars, category_id, charge_draft, data_since, expense_draft, manifest_answer
+from factories import (
+    ars,
+    category_id,
+    charge_draft,
+    data_since,
+    expense_draft,
+    manifest_answer,
+    release_site,
+)
 from menus import main_action, run_action, texts
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
@@ -12,6 +20,7 @@ from nodus.models.period import Month
 from nodus.models.transaction import TransactionType
 from nodus.services.app.notification_service import NoticeKind
 from nodus.services.external import update_service
+from nodus.services.external.release_signature import SIGNATURE_NAME
 from nodus.services.external.update_service import UpdateCheck, UpdateService
 from nodus.ui import browser
 from nodus.ui.dialogs import external_backup
@@ -31,9 +40,11 @@ def requests() -> list[str]:
 def offline_window(qtbot, services, event_bus, theme_manager, requests) -> MainWindow:
     """A window whose update check gets a newer release without touching the network."""
 
+    site = release_site(NEWER)
+
     def fetch(url):
         requests.append(url)
-        return NEWER
+        return site(url)
 
     with_fake_updates = dataclasses.replace(services, updates=UpdateService("0.2.0", fetch))
     window = MainWindow(with_fake_updates, event_bus, theme_manager)
@@ -109,13 +120,17 @@ def test_no_check_when_turned_off(services, offline_window, requests):
 
 
 def window_with_answers(qtbot, services, event_bus, theme_manager, answers) -> MainWindow:
-    """A window whose update checks get ``answers`` in turn: bytes, or an error to raise.
-    Once they run out, every check gets the last one."""
+    """A window whose update checks get ``answers`` in turn: a signed ``latest.json``, or
+    an error to raise. Once they run out, every check gets the last one."""
+    site = [release_site(b"")]
 
-    def fetch(_url):
+    def fetch(url):
+        if url.endswith(SIGNATURE_NAME):
+            return site[0](url)
         answer = answers.pop(0) if len(answers) > 1 else answers[0]
         if isinstance(answer, Exception):
             raise answer
+        site[0] = release_site(answer)
         return answer
 
     with_fake_updates = dataclasses.replace(services, updates=UpdateService("0.2.0", fetch))

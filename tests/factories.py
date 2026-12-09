@@ -4,6 +4,7 @@ import dataclasses
 from datetime import date, datetime
 from typing import Any, cast
 
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from PySide6.QtWidgets import QApplication, QFormLayout, QLabel
 
 from nodus.config.paths import AppPaths
@@ -16,7 +17,9 @@ from nodus.models.recurring_charge import Frequency
 from nodus.models.transaction import Transaction, TransactionType
 from nodus.services.container import Services
 from nodus.services.external.clock import Clock
+from nodus.services.external.http import Fetch
 from nodus.services.external.release_manifest import InstallerFile, ReleaseManifest
+from nodus.services.external.release_signature import SIGNATURE_NAME, signature_of
 from nodus.services.transactions.recurring_charge_service import RecurringChargeDraft
 from nodus.services.transactions.transaction_service import TransactionDraft
 from nodus.ui.dialogs.transaction_dialog import TransactionDialog
@@ -26,6 +29,8 @@ from nodus.ui.theme.theme import ThemeMode
 from nodus.ui.theme.theme_manager import ThemeManager
 
 TODAY = date(2026, 11, 5)
+# Signs the releases of the tests; ``conftest`` makes Nodus trust it instead of the real key.
+RELEASE_TEST_KEY = Ed25519PrivateKey.from_private_bytes(bytes(range(32)))
 
 
 def ars(amount: str) -> Money:
@@ -209,3 +214,14 @@ def manifest_answer(
     """What ``latest.json`` holds for a release of ``version``, as the update check
     downloads it."""
     return ReleaseManifest(version, notes, installers or {}).to_json().encode()
+
+
+def release_site(manifest: bytes, signature: bytes | None = None) -> Fetch:
+    """The latest release as the update check downloads it: ``manifest`` as its
+    ``latest.json``, signed with ``RELEASE_TEST_KEY`` unless ``signature`` says otherwise."""
+    signed = signature_of(manifest, RELEASE_TEST_KEY) if signature is None else signature
+
+    def fetch(url: str) -> bytes:
+        return signed if url.endswith(SIGNATURE_NAME) else manifest
+
+    return fetch

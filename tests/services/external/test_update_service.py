@@ -5,7 +5,7 @@ import sys
 from datetime import datetime, timedelta
 
 import pytest
-from factories import manifest_answer
+from factories import manifest_answer, release_site
 
 from nodus.services.errors import UpdateError
 from nodus.services.external.release_manifest import InstallerFile
@@ -29,24 +29,26 @@ pytestmark = pytest.mark.usefixtures("as_on_windows")
 
 
 def checked(answer: bytes) -> UpdateCheck:
-    return UpdateService("0.2.0", lambda _url: answer).check()
+    return UpdateService("0.2.0", release_site(answer)).check()
 
 
 def test_newer_release_is_reported_from_the_release_page_not_the_api():
     """GitHub's API answers only 60 requests an hour to a connection without an
     account; ``latest.json`` is a plain download from the release page."""
     requested = []
+    site = release_site(manifest_answer("0.3.0"))
 
     def fetch(url):
         requested.append(url)
-        return manifest_answer("0.3.0")
+        return site(url)
 
     check = UpdateService("0.2.0", fetch).check()
 
     assert check == UpdateCheck(Release("0.3.0", RELEASE_PAGE))
     assert (check.failed, check.next_in) == (False, CHECK_EVERY)
     assert requested == [
-        "https://github.com/germanricco/Nodus/releases/latest/download/latest.json"
+        "https://github.com/germanricco/Nodus/releases/latest/download/latest.json",
+        "https://github.com/germanricco/Nodus/releases/latest/download/latest.json.sig",
     ]
 
 

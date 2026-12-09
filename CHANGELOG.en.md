@@ -8,6 +8,7 @@ What each version brings, newest first. To update, click “Update” when Nodus
 - Transactions groups movements by day: each day starts with “Today”, “Yesterday” or its date and what it left in pesos, so you see at a glance how each day went. Sorting by another column turns the list back into one.
 - Changes in the window show instead of jumping: a new page fades in, the sidebar slides as it folds and unfolds, and Help opening or closing and the selection bar appearing fade in too. They never make you wait: the new page answers from the first moment. “Reduce animations”, in Settings, turns them off.
 - With Nodus in English, “Send feedback” opens the form in English instead of the Spanish one.
+- Updates come signed: before offering you a new version, Nodus checks that it was published by the person who makes Nodus, with a key that is not on GitHub. Should someone take over the project's page, they could not get you to install a version of their own.
 
 ## 1.12.4 — 2026-12-09
 

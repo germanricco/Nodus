@@ -8,6 +8,7 @@ Lo que trae cada versión, de la más nueva a la más vieja. Para actualizar, to
 - Transacciones agrupa los movimientos por día: cada día empieza con «Hoy», «Ayer» o su fecha y lo que dejó en pesos, así ves de un vistazo cómo te fue cada día. Al ordenar por otra columna, la lista vuelve a ser una sola.
 - Los cambios de la ventana se ven, en lugar de saltar: la página nueva aparece con un fundido breve, la barra lateral se pliega y se despliega deslizándose, y lo mismo pasa al abrir o cerrar la Ayuda y al aparecer la barra de selección. Nunca te hacen esperar: la página nueva responde desde el primer instante. «Reducir animaciones», en Ajustes, los apaga.
 - Con Nodus en inglés, «Enviar comentarios» abre el formulario en inglés, en lugar del de español.
+- Las actualizaciones vienen firmadas: antes de ofrecerte una versión nueva, Nodus comprueba que la haya publicado quien hace Nodus, con una clave que no está en GitHub. Si alguien se apoderara de la página del proyecto, no podría hacerte instalar una versión suya.
 
 ## 1.12.4 — 2026-12-09
 

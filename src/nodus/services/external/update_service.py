@@ -28,6 +28,7 @@ from nodus.services.external.release_manifest import (
     ReleaseManifest,
     installer_names,
 )
+from nodus.services.external.release_signature import SIGNATURE_NAME, verified
 
 logger = logging.getLogger(__name__)
 
@@ -161,12 +162,19 @@ class UpdateService:
     def check(self) -> UpdateCheck:
         """The latest release if it is newer than the running version.
 
-        Any failure (no internet, GitHub down or limiting requests, an unexpected answer)
-        finds nothing and says when to try again: the check is a courtesy and must never
-        get in the way of using the app, but it must not give up on the first failure.
+        The manifest counts only if the publisher's key signed it (``release_signature``).
+        Any failure (no internet, GitHub down or limiting requests, an unexpected or
+        unsigned answer) finds nothing and says when to try again: the check is a
+        courtesy and must never get in the way of using the app, but it must not give up
+        on the first failure.
         """
         try:
-            manifest = ReleaseManifest.from_json(self._fetch(release_file_url(MANIFEST_NAME)))
+            manifest = ReleaseManifest.from_json(
+                verified(
+                    self._fetch(release_file_url(MANIFEST_NAME)),
+                    self._fetch(release_file_url(SIGNATURE_NAME)),
+                )
+            )
             latest = release_from(manifest)
             is_newer = parse_version(latest.version) > parse_version(self.current_version)
         except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:

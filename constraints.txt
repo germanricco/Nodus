@@ -5,8 +5,10 @@
 altgraph==0.17.5
 ast_serialize==0.13.1
 babel==2.18.0
+cffi==2.1.1
 colorama==0.4.6
 coverage==7.17.3
+cryptography==50.0.2
 iniconfig==2.3.1
 librt==0.17.0
 mypy==2.4.1
@@ -16,6 +18,7 @@ pathspec==1.1.1
 pefile==2024.8.26
 pillow==13.0.0
 pluggy==1.7.0
+pycparser==3.12
 Pygments==2.21.0
 pyinstaller==6.22.3
 pyinstaller-hooks-contrib==2026.10

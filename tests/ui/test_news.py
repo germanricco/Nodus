@@ -2,7 +2,7 @@ import dataclasses
 from datetime import date
 
 import pytest
-from factories import manifest_answer
+from factories import manifest_answer, release_site
 from menus import run_action, texts
 from PySide6.QtWidgets import QDialog, QPushButton
 
@@ -90,7 +90,7 @@ def test_update_notice_tells_what_the_release_brings(
     qtbot, services, event_bus, theme_manager, opened
 ):
     answer = manifest_answer("9.0.0", "Nodus 9.0.0\n\n- Algo.")
-    updates = UpdateService("0.2.0", lambda _url: answer)
+    updates = UpdateService("0.2.0", release_site(answer))
     window = MainWindow(dataclasses.replace(services, updates=updates), event_bus, theme_manager)
     qtbot.addWidget(window)
     window.show()
@@ -106,7 +106,7 @@ def test_update_notice_tells_what_the_release_brings(
 
 
 def test_update_notice_without_notes_has_no_news_button(qtbot, services, event_bus, theme_manager):
-    updates = UpdateService("0.2.0", lambda _url: manifest_answer("9.0.0"))
+    updates = UpdateService("0.2.0", release_site(manifest_answer("9.0.0")))
     window = MainWindow(dataclasses.replace(services, updates=updates), event_bus, theme_manager)
     qtbot.addWidget(window)
     window.show()
