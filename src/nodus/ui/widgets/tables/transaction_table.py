@@ -5,11 +5,16 @@ Each row reads in the order a movement is thought of: what it was, of what kind,
 much. Four fixed columns (date, movement, category and amount) hold two
 lines each, so nothing gets cut and dates, categories and amounts line up on every row;
 the initial between the date and the movement is found without reading.
+
+In date order, the first movement of each day carries the day's header: «Hoy», «Ayer» or
+«Martes 3 de noviembre», and what the day netted.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import date
 from enum import Enum
 from typing import Any
 
@@ -39,7 +44,8 @@ from PySide6.QtWidgets import (
 )
 
 from nodus.i18n import N_, _
-from nodus.models.period import format_day_month
+from nodus.models.money import Money
+from nodus.models.period import format_day_month, format_day_title
 from nodus.services.sorting import name_sort_key
 from nodus.ui.text.formatting import signed
 from nodus.ui.theme.design import ControlSize, IconSize, Layout, RowRole, Space, TextRole, role_font
@@ -87,6 +93,24 @@ class Line(Enum):
     BLANK = "blank"
 
 
+@dataclass(frozen=True)
+class Days:
+    """What a list needs to head each day: which day is today and what each day netted
+    (``DashboardService.daily_nets``)."""
+
+    today: date
+    nets: dict[date, Money]
+
+
+@dataclass(frozen=True)
+class DayHeader:
+    """The header over a day's first movement: its title and its net, signed, or "" when
+    the day had nothing to count."""
+
+    title: str
+    net: str
+
+
 class Omit(Enum):
     """What a detail page's list leaves out because the whole page is about it."""
 
@@ -115,13 +139,40 @@ class TransactionTableModel(QAbstractTableModel):
         self._date_under_amount = date_under_amount
         self._sort_column = DATE
         self._sort_order = Qt.SortOrder.DescendingOrder
+        self._days: Days | None = None
+        self._headers: dict[int, DayHeader] = {}
 
-    def set_items(self, items: list[TransactionListItem]) -> None:
-        """``items`` newest first, as the services list them; shown in the current order."""
+    def set_items(self, items: list[TransactionListItem], days: Days | None = None) -> None:
+        """``items`` newest first, as the services list them; shown in the current order.
+        With ``days``, each day's first movement carries its header while the order is
+        by date."""
         self.beginResetModel()
         self._loaded = items
+        self._days = days
         self._items = self._sorted()
+        self._headers = self._day_headers()
         self.endResetModel()
+
+    def day_header(self, row: int) -> DayHeader | None:
+        """The header over ``row``, when it is the first movement of its day."""
+        return self._headers.get(row)
+
+    def _day_headers(self) -> dict[int, DayHeader]:
+        if self._days is None or self._sort_column != DATE:
+            return {}
+        headers: dict[int, DayHeader] = {}
+        previous: date | None = None
+        for row, item in enumerate(self._items):
+            day = item.occurred_on
+            if day == previous:
+                continue
+            previous = day
+            net = self._days.nets.get(day)
+            headers[row] = DayHeader(
+                format_day_title(day, self._days.today),
+                "" if net is None else signed(net, item.amounts_hidden),
+            )
+        return headers
 
     def set_theme(self, theme: Theme) -> None:
         self._theme = theme
@@ -161,6 +212,7 @@ class TransactionTableModel(QAbstractTableModel):
         self.layoutAboutToBeChanged.emit()
         self._sort_column, self._sort_order = column, order
         self._items = self._sorted()
+        self._headers = self._day_headers()
         self.layoutChanged.emit()
 
     def _sorted(self) -> list[TransactionListItem]:
@@ -195,7 +247,11 @@ class TransactionTableModel(QAbstractTableModel):
         if role == Qt.ItemDataRole.ToolTipRole:
             return self._tooltip(item, column)
         if role == Qt.ItemDataRole.AccessibleTextRole:
-            return " · ".join(self._full_lines(item, column))
+            lines = self._full_lines(item, column)
+            header = self.day_header(index.row()) if column == DATE else None
+            if header:
+                lines = [header.title, *([header.net] if header.net else []), *lines]
+            return " · ".join(lines)
         return None
 
     def movement_lines(self, item: TransactionListItem) -> tuple[str, str, Line]:
@@ -406,7 +462,32 @@ def _draw_text(
 
 class MovementRowDelegate(RowControlsDelegate):
     """Draws a ``SelectableTable``'s movements in two lines, beside its check boxes and
-    «⋯»."""
+    «⋯», and the header of each day over its first movement."""
+
+    def paint_row_header(self, painter: QPainter, rect: QRect, index: _ModelIndex) -> None:
+        """The day's title where the check boxes start and its net where the amounts end.
+        Each cell paints the whole header clipped to its own part, so a cell repainted
+        alone keeps its part of the texts."""
+        model = index.model()
+        header = model.day_header(index.row()) if isinstance(model, TransactionTableModel) else None
+        if header is None:
+            return
+        table = self._table
+        first, last = table.edge_columns()
+        row = index.row()
+        start = table.visualRect(model.index(row, first))
+        end = table.content_rect(table.visualRect(model.index(row, last)), last)
+        theme = active_theme()
+        left = table.check_rect(start).center().x() - IconSize.M // 2 + 1
+        right = end.right() - Space.S  # inside the item's padding, where the amounts end
+        texts = QRect(left, rect.top(), right - left + 1, rect.height())
+        painter.save()
+        painter.setClipRect(rect)
+        painter.setFont(role_font(TextRole.LABEL))
+        painter.setPen(QColor(theme.text_muted))
+        painter.drawText(texts, _LEFT, header.title.upper())
+        painter.drawText(texts, _RIGHT, header.net)
+        painter.restore()
 
     def paint_cell(
         self,
@@ -453,6 +534,7 @@ def show_movements(table: QTableView) -> None:
     if isinstance(table, SelectableTable):
         # The title over the category's name, not over its dot.
         table.indent_title(CATEGORY, ControlSize.DOT_SMALL + Space.S)
+        _head_days(table)
     table.installEventFilter(_ColumnFitter(table))
     model = table.model()
     if isinstance(model, TransactionTableModel):
@@ -464,6 +546,25 @@ def show_movements(table: QTableView) -> None:
                 header.setSortIndicator(model.sort_column, model.sort_order)
 
         header.sortIndicatorChanged.connect(keep_sort_off_badge)
+
+
+def _head_days(table: SelectableTable) -> None:
+    """Makes the first movement of each day taller by its header, after every reload and
+    every new order."""
+    model = table.model()
+    if not isinstance(model, TransactionTableModel):
+        return
+
+    def header_height(row: int) -> int:
+        return RowRole.DAY if model.day_header(row) else 0
+
+    def fit_rows() -> None:
+        for row in range(model.rowCount()):
+            table.setRowHeight(row, RowRole.DOUBLE + header_height(row))
+
+    table.set_row_headers(header_height)
+    model.modelReset.connect(fit_rows)
+    model.layoutChanged.connect(fit_rows)
 
 
 class _ColumnFitter(QObject):

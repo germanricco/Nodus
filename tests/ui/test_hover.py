@@ -35,5 +35,5 @@ def test_a_table_row_lights_up_but_is_not_chosen(window, theme_manager, services
 
     assert table.hovered_row == 0
     assert table.selected_rows() == []
-    color = table.viewport().grab().toImage().pixelColor(cell.center().x(), cell.top() + 2)
+    color = table.viewport().grab().toImage().pixelColor(cell.center().x(), cell.bottom() - 2)
     assert color.name() == QColor(theme_manager.theme.hover).name()

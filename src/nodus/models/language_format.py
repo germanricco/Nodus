@@ -28,6 +28,8 @@ class LanguageFormat:
     day_month: str  # where the year goes without saying
     qt_date: str  # the whole date as a date field writes it, for Qt
     month_in_sentence: str  # a month and its year inside a sentence: «octubre de 2027»
+    day_title: str  # a day over its movements: «Martes 3 de noviembre»
+    day_title_with_year: str  # the same, of another year: «… de noviembre de 2025»
     lowercase_months: bool  # inside a sentence: Spanish does, English never
     twelve_hour_clock: bool  # «9:30 AM» rather than «09:30»
     csv_separator: str  # between columns, as Excel in that language expects
@@ -43,6 +45,8 @@ FORMATS = {
         day_month="%d/%m",
         qt_date="dd/MM/yyyy",
         month_in_sentence="{month} de {year}",
+        day_title="{weekday} {day} de {month}",
+        day_title_with_year="{weekday} {day} de {month} de {year}",
         lowercase_months=True,
         twelve_hour_clock=False,
         csv_separator=";",
@@ -56,6 +60,8 @@ FORMATS = {
         day_month="%m/%d",
         qt_date="MM/dd/yyyy",
         month_in_sentence="{month} {year}",
+        day_title="{weekday}, {month} {day}",
+        day_title_with_year="{weekday}, {month} {day}, {year}",
         lowercase_months=False,
         twelve_hour_clock=True,
         csv_separator=",",

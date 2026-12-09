@@ -5,6 +5,10 @@ last visible columns rather than as columns of their own, so models, column numb
 sorting and exports stay as they are. The check boxes show the table's own selection,
 not a separate state: a click on a box adds or removes its row, Ctrl+click and
 Shift+click work as usual, and the box in the header chooses every row or none.
+
+A row can carry a header above what it holds, such as a day's over its first movement
+(``set_row_headers``): the row is that much taller, its controls sit below the header and
+a click on the header chooses nothing.
 """
 
 from __future__ import annotations
@@ -121,6 +125,13 @@ class RowControlsDelegate(QStyledItemDelegate):
         option: QStyleOptionViewItem,
         index: QModelIndex | QPersistentModelIndex,
     ) -> None:
+        header = self._table.row_header_height(index.row())
+        if header:
+            cell = option.rect
+            above = QRect(cell.left(), cell.top(), cell.width(), header)
+            self.paint_row_header(painter, above, index)
+            option = QStyleOptionViewItem(option)
+            option.rect = option.rect.adjusted(0, header, 0, 0)
         # The row under the mouse lights up whole, as the sidebar's items; a chosen row
         # keeps the selection color.
         if index.row() == self._table.hovered_row and not (
@@ -149,6 +160,12 @@ class RowControlsDelegate(QStyledItemDelegate):
                 ),
                 pixmap,
             )
+
+    def paint_row_header(
+        self, painter: QPainter, rect: QRect, index: QModelIndex | QPersistentModelIndex
+    ) -> None:
+        """The part of a row's header over this cell, ``rect``. A table whose rows carry
+        headers overrides it; the header stays empty otherwise."""
 
     def paint_cell(
         self,
@@ -254,6 +271,7 @@ class SelectableTable(QTableView):
         self._actions_for = actions_for
         self.hovered_row = -1
         self._title_indents: dict[int, int] = {}
+        self._row_headers: Callable[[int], int] = lambda _row: 0
         self.setHorizontalHeader(_SelectionHeader(self))
         configure_record_table(self, model, stretch_column)
         self.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
@@ -324,6 +342,22 @@ class SelectableTable(QTableView):
     def title_indent(self, column: int) -> int:
         return self._title_indents.get(column, 0)
 
+    # Headers over rows
+
+    def set_row_headers(self, height_of: Callable[[int], int]) -> None:
+        """``height_of(row)`` is the height of the header over ``row``, 0 for none. The
+        caller sets each row's height to hold it."""
+        self._row_headers = height_of
+
+    def row_header_height(self, row: int) -> int:
+        return self._row_headers(row) if row >= 0 else 0
+
+    def _on_row_header(self, position: QPoint) -> bool:
+        """Whether ``position`` (viewport) is on a row's header, above its content."""
+        row = self.rowAt(position.y())
+        header = self.row_header_height(row)
+        return bool(header) and position.y() < self.rowViewportPosition(row) + header
+
     # Geometry of the controls
 
     def edge_columns(self) -> tuple[int, int]:
@@ -356,9 +390,9 @@ class SelectableTable(QTableView):
     def _control_at(self, position: QPoint) -> tuple[_Control | None, QModelIndex]:
         """Which control is under ``position`` (viewport), None for the rest of a row."""
         index = self.indexAt(position)
-        if not index.isValid():
-            return None, index
-        cell = self.visualRect(index)
+        if not index.isValid() or self._on_row_header(position):
+            return None, QModelIndex()
+        cell = self.visualRect(index).adjusted(0, self.row_header_height(index.row()), 0, 0)
         first, last = self.edge_columns()
         if index.column() == first and self.check_rect(cell).contains(position):
             return _Control.CHECK, index
@@ -369,6 +403,8 @@ class SelectableTable(QTableView):
     # Mouse and keyboard
 
     def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802
+        if self._on_row_header(event.position().toPoint()):
+            return  # a header is not a row to choose
         if event.button() == Qt.MouseButton.LeftButton:
             control, index = self._control_at(event.position().toPoint())
             if control is _Control.CHECK:
@@ -376,6 +412,7 @@ class SelectableTable(QTableView):
                 return
             if control is _Control.MORE:
                 cell = self.more_rect(self.visualRect(index))
+                cell.setTop(cell.top() + self.row_header_height(index.row()))
                 self.open_menu(index.row(), self.viewport().mapToGlobal(cell.bottomLeft()))
                 return
         super().mousePressEvent(event)
@@ -405,6 +442,7 @@ class SelectableTable(QTableView):
         the menu held the mouse, so the table never saw it move or leave."""
         position = self.viewport().mapFromGlobal(QCursor.pos())
         inside = self.viewport().rect().contains(position)
+        inside = inside and not self._on_row_header(position)
         self._set_hovered_row(self.indexAt(position).row() if inside else -1)
 
     def _set_hovered_row(self, row: int) -> None:
@@ -414,7 +452,7 @@ class SelectableTable(QTableView):
 
     def contextMenuEvent(self, event: QContextMenuEvent) -> None:  # noqa: N802
         index = self.indexAt(event.pos())
-        if index.isValid():
+        if index.isValid() and not self._on_row_header(event.pos()):
             self.open_menu(index.row(), event.globalPos())
 
     def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802

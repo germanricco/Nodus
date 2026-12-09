@@ -17,6 +17,12 @@ MONTH_NAMES = [
     N_("Julio"), N_("Agosto"), N_("Septiembre"), N_("Octubre"), N_("Noviembre"), N_("Diciembre"),
 ]  # fmt: skip
 
+# Monday first, as ``date.weekday()`` counts them.
+WEEKDAY_NAMES = [
+    N_("Lunes"), N_("Martes"), N_("Miércoles"), N_("Jueves"), N_("Viernes"), N_("Sábado"),
+    N_("Domingo"),
+]  # fmt: skip
+
 # The days a date can take: room for old records and long plans, while every date
 # computed from one (the next charge, the last installment) stays a valid date.
 FIRST_DAY = date(1900, 1, 1)
@@ -50,6 +56,24 @@ def format_day_month(day: date) -> str:
 def month_name(month: int) -> str:
     """ "Noviembre", or "November": the name of month 1 to 12 as it starts a title."""
     return _(MONTH_NAMES[month - 1])
+
+
+def format_day_title(day: date, today: date) -> str:
+    """A day over its movements: «Hoy», «Ayer» or «Martes 3 de noviembre», with the year
+    only when it is not ``today``'s («Domingo 30 de noviembre de 2025»)."""
+    if day == today:
+        return _("Hoy")
+    if day == today - timedelta(days=1):
+        return _("Ayer")
+    language = current_format()
+    name = month_name(day.month)
+    pattern = language.day_title if day.year == today.year else language.day_title_with_year
+    return pattern.format(
+        weekday=_(WEEKDAY_NAMES[day.weekday()]),
+        day=day.day,
+        month=name.lower() if language.lowercase_months else name,
+        year=day.year,
+    )
 
 
 def format_month(month: Month) -> str:

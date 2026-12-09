@@ -243,6 +243,42 @@ msgid "Diciembre"
 msgstr "December"
 
 #: nodus/models/period.py
+msgid "Lunes"
+msgstr "Monday"
+
+#: nodus/models/period.py
+msgid "Martes"
+msgstr "Tuesday"
+
+#: nodus/models/period.py
+msgid "Miércoles"
+msgstr "Wednesday"
+
+#: nodus/models/period.py
+msgid "Jueves"
+msgstr "Thursday"
+
+#: nodus/models/period.py
+msgid "Viernes"
+msgstr "Friday"
+
+#: nodus/models/period.py
+msgid "Sábado"
+msgstr "Saturday"
+
+#: nodus/models/period.py
+msgid "Domingo"
+msgstr "Sunday"
+
+#: nodus/models/period.py nodus/ui/text/labels.py
+msgid "Hoy"
+msgstr "Today"
+
+#: nodus/models/period.py
+msgid "Ayer"
+msgstr "Yesterday"
+
+#: nodus/models/period.py
 msgid "Mes actual"
 msgstr "This month"
 
@@ -3008,11 +3044,6 @@ msgstr "To merge it, first merge or delete its subcategories."
 msgid "Promedio por mes"
 msgstr "Monthly average"
 
-#: nodus/ui/pages/analysis/cash_flow_view.py nodus/ui/pages/analysis/trends_view.py
-#: nodus/ui/pages/category_detail_page.py
-msgid "Mes a mes"
-msgstr "Month by month"
-
 #: nodus/ui/pages/category_detail_page.py
 msgid "Por subcategoría"
 msgstr "By subcategory"
@@ -3302,6 +3333,11 @@ msgstr "What comes in versus what goes out each month, and how much is left."
 #: nodus/ui/pages/analysis/cash_flow_view.py
 msgid "Diferencia en puntos porcentuales"
 msgstr "Difference in percentage points"
+
+#: nodus/ui/pages/analysis/cash_flow_view.py nodus/ui/pages/analysis/trends_view.py
+#: nodus/ui/pages/base/summary_detail_page.py
+msgid "Mes a mes"
+msgstr "Month by month"
 
 #: nodus/ui/pages/analysis/cash_flow_view.py
 msgid "Detalle por mes"
@@ -5056,10 +5092,6 @@ msgstr "Overdue by {days} days"
 #: nodus/ui/text/labels.py
 msgid "Vencido ayer"
 msgstr "Due yesterday"
-
-#: nodus/ui/text/labels.py
-msgid "Hoy"
-msgstr "Today"
 
 #: nodus/ui/text/labels.py
 msgid "Mañana"

@@ -127,6 +127,7 @@ class RowRole(IntEnum):
     SINGLE = 40  # one line: a tag, a category, a rate, a line of a breakdown
     DOUBLE = 52  # a title over its detail, an initial, or a name over its bar
     SIDEBAR = 28  # the sidebar's accounts: navigation, denser on purpose
+    DAY = 32  # a day's header, over its first movement in a list in date order
 
 
 class RowSpace:

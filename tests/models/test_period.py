@@ -9,6 +9,7 @@ from nodus.models.period import (
     QuickPeriod,
     format_date,
     format_day_month,
+    format_day_title,
     format_month,
     format_month_in_sentence,
     format_time,
@@ -171,3 +172,33 @@ def test_the_latest_day_that_already_came_leaves_out_what_is_still_to_come():
     assert latest_until(days, today) == date(2026, 11, 24)
     assert latest_until([date(2027, 2, 10)], today) is None
     assert latest_until([], today) is None
+
+
+class TestDayTitle:
+    """The title over a day's movements: today and yesterday by name, the rest by weekday
+    and date, with the year only when it is not this one."""
+
+    @pytest.mark.parametrize(
+        ("day", "title"),
+        [
+            (TODAY, "Hoy"),
+            (date(2026, 11, 4), "Ayer"),
+            (date(2026, 11, 3), "Martes 3 de noviembre"),
+            (date(2026, 11, 20), "Viernes 20 de noviembre"),
+            (date(2025, 11, 30), "Domingo 30 de noviembre de 2025"),
+        ],
+    )
+    def test_in_spanish(self, day, title):
+        assert format_day_title(day, TODAY) == title
+
+    @pytest.mark.parametrize(
+        ("day", "title"),
+        [
+            (TODAY, "Today"),
+            (date(2026, 11, 4), "Yesterday"),
+            (date(2026, 11, 3), "Tuesday, November 3"),
+            (date(2025, 11, 30), "Sunday, November 30, 2025"),
+        ],
+    )
+    def test_in_english(self, english, day, title):
+        assert format_day_title(day, TODAY) == title

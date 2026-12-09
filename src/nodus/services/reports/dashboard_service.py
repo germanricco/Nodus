@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass
+from datetime import date
 
 from nodus.models.category import Category
 from nodus.models.currency import HOME_CURRENCY
@@ -185,6 +186,20 @@ class DashboardService:
         return self._totals(
             convert_movements(self._transactions, self._exchange_rates, transactions, account_id)
         )
+
+    def daily_nets(
+        self, transactions: list[Transaction], account_id: int | None = None
+    ) -> dict[date, Money]:
+        """What each day of ``transactions`` netted in pesos, counted as ``totals_of``
+        counts them: income less expenses, a refund on the day the money came back. A day
+        with nothing to count, such as one of transfers alone, is left out."""
+        converted = convert_movements(
+            self._transactions, self._exchange_rates, transactions, account_id
+        )
+        by_day: dict[date, list[ConvertedMovement]] = defaultdict(list)
+        for movement in converted.movements:
+            by_day[movement.transaction.occurred_on].append(movement)
+        return {day: flow_totals(movements).savings for day, movements in by_day.items()}
 
     def _totals(self, converted: ConvertedMovements) -> FilteredTotals:
         totals = flow_totals(converted.movements)

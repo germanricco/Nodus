@@ -42,6 +42,7 @@ from nodus.ui.widgets.tables.table import DELETE_KEY_HINT, bind_delete_key
 from nodus.ui.widgets.tables.transaction_table import (
     DATE,
     MOVEMENT,
+    Days,
     Omit,
     TransactionTableModel,
     show_movements,
@@ -99,7 +100,9 @@ class TransactionListView(Card):
     several rows can be chosen to edit or delete them together, from a selection bar that
     takes the place of ``page``'s header and says what they add up to. A transfer shows
     as one row for both legs. On a payee's or an account's page, ``omit`` leaves out of
-    each row what the whole page is about.
+    each row what the whole page is about. With ``by_day``, the list in date order heads
+    each day with its title and net: Transacciones, which shows a period with several
+    movements a day, not a record's whole history, where most days hold one.
     """
 
     record_requested = Signal(object)  # RecordLink
@@ -111,6 +114,8 @@ class TransactionListView(Card):
         theme_manager: ThemeManager,
         page: Page,
         omit: Omit | None = None,
+        *,
+        by_day: bool = False,
     ) -> None:
         super().__init__()
         self._services = services
@@ -118,6 +123,7 @@ class TransactionListView(Card):
         self._theme_manager = theme_manager
         self._page = page
         self._omit = omit
+        self._by_day = by_day
         self._account_id: int | None = None  # the account the list is filtered by
         self._page_body: QVBoxLayout | None = None  # the record's page it ends
         self._builder = TransactionListBuilder(services)
@@ -166,7 +172,13 @@ class TransactionListView(Card):
         caller can say why in ``empty_state``."""
         transactions = self._services.transactions.list_transactions(criteria)
         self._hidden = self._services.settings.amounts_hidden()
-        self.model.set_items(self._builder.build(transactions, self._hidden))
+        days = None
+        if self._by_day:
+            days = Days(
+                self._services.clock.today(),
+                self._services.dashboard.daily_nets(transactions, criteria.account_id),
+            )
+        self.model.set_items(self._builder.build(transactions, self._hidden), days)
         self._caption = caption
         self._totals = self._services.dashboard.totals(criteria)
         self._account_id = criteria.account_id

@@ -62,3 +62,33 @@ def test_transfers_add_up_to_nothing(services, pesos, dollars):
     totals = services.dashboard.totals(TransactionFilter(is_transfer=True))
 
     assert (totals.income, totals.expenses, totals.unconverted) == (ars("0"), ars("0"), 0)
+
+
+def test_each_day_nets_its_income_and_expenses_in_pesos(services, pesos, dollars):
+    """The figure beside each day's header in a list: what came in less what went out
+    that day, in pesos; a refund counts on the day the money came back."""
+    services.exchange_rates.set_rate(date(2026, 11, 1), Decimal("1000"))
+    services.transactions.create(income_draft(services, pesos.id, ars("9000"), date(2026, 11, 2)))
+    services.transactions.create(expense_draft(services, pesos.id, ars("500"), date(2026, 11, 2)))
+    shoes = services.transactions.create(
+        expense_draft(services, dollars.id, usd("2"), date(2026, 11, 3))
+    )
+    services.transactions.create(
+        income_draft(
+            services, dollars.id, usd("1"), date(2026, 11, 4),
+            category_id=category_id(services, "Reembolsos", TransactionType.INCOME),
+            refund_of_id=shoes.id,
+        )
+    )  # fmt: skip
+    services.transfers.create(
+        TransferDraft(pesos.id, dollars.id, ars("1000"), date(2026, 11, 5), amount_in=usd("1"))
+    )
+    listed = services.transactions.list_transactions(NOVEMBER)
+
+    nets = services.dashboard.daily_nets(listed)
+
+    assert nets == {
+        date(2026, 11, 2): ars("8500"),
+        date(2026, 11, 3): ars("-2000"),
+        date(2026, 11, 4): ars("1000"),
+    }  # a day of transfers alone has no net

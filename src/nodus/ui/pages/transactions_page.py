@@ -113,7 +113,7 @@ class TransactionsPage(Page):
     def _add_list(
         self, services: Services, event_bus: EventBus, theme_manager: ThemeManager
     ) -> None:
-        self.list_view = TransactionListView(services, event_bus, theme_manager, self)
+        self.list_view = TransactionListView(services, event_bus, theme_manager, self, by_day=True)
         self.list_view.record_requested.connect(self.record_requested)
         self.content_layout.addWidget(self.list_view, stretch=1)
         # The list's parts, at hand as the page's own.
