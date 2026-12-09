@@ -2,7 +2,7 @@
 
 Lo que trae cada versión, de la más nueva a la más vieja. Para actualizar, toca «Actualizar» cuando Nodus avise que hay una versión nueva: tus datos se conservan.
 
-## 1.12.5
+## 1.12.5 — 2026-12-09
 
 - La página de un beneficiario y la de una etiqueta muestran «Mes a mes», como la de una categoría: una barra por mes con lo que gastaste (o recibiste, si te paga) y la línea de tu promedio. Un clic en una barra abre los movimientos de ese mes.
 - Transacciones agrupa los movimientos por día: cada día empieza con «Hoy», «Ayer» o su fecha y lo que dejó en pesos, así ves de un vistazo cómo te fue cada día. Al ordenar por otra columna, la lista vuelve a ser una sola.

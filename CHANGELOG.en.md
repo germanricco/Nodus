@@ -2,7 +2,7 @@
 
 What each version brings, newest first. To update, click “Update” when Nodus tells you there's a new version: your data is kept. The versions before 1.10, when Nodus spoke only Spanish, are described in [CHANGELOG.md](CHANGELOG.md).
 
-## 1.12.5
+## 1.12.5 — 2026-12-09
 
 - A payee's page and a tag's page show “Month by month”, like a category's: a bar per month with what you spent (or received, if it pays you) and the line of your average. Clicking a bar opens that month's transactions.
 - Transactions groups movements by day: each day starts with “Today”, “Yesterday” or its date and what it left in pesos, so you see at a glance how each day went. Sorting by another column turns the list back into one.

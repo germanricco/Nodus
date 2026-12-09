@@ -101,6 +101,6 @@ En Linux, el archivo del release es el AppImage mismo, `Nodus-<versión>-x86_64.
 
    El script baja `latest.json` del borrador con `gh`, muestra la versión, los instaladores y sus hashes, pide la frase de la clave, firma, sube `latest.json.sig` y publica el release si se lo confirma. Se niega si el release ya está publicado, si `latest.json` es de otra versión o si la clave no está en `RELEASE_KEYS`.
 
-La clave se crea una sola vez con `.venv/Scripts/python scripts/release_key.py nueva`: la guarda cifrada con una frase de paso en `%USERPROFILE%\.nodus-releaseelease_key.pem` (fuera del proyecto y de cualquier carpeta sincronizada) e imprime su mitad pública, que va a `RELEASE_KEYS`. La clave y su frase se respaldan por separado: sin ellas, las copias instaladas de Nodus no aceptan ninguna actualización más y habría que pedirles a los usuarios que bajen el instalador a mano.
+La clave se crea una sola vez con `.venv/Scripts/python scripts/release_key.py nueva`: la guarda cifrada con una frase de paso en `%USERPROFILE%\.nodus-release\release_key.pem` (fuera del proyecto y de cualquier carpeta sincronizada) e imprime su mitad pública, que va a `RELEASE_KEYS`. La clave y su frase se respaldan por separado: sin ellas, las copias instaladas de Nodus no aceptan ninguna actualización más y habría que pedirles a los usuarios que bajen el instalador a mano.
 
 Para probar la compilación sin publicar nada, en GitHub: Actions → Release → Run workflow, que deja el instalador como artefacto de la ejecución.
