@@ -9,6 +9,7 @@ What each version brings, newest first. To update, click “Update” when Nodus
 - Fix: error messages, “Check data” and the backup recovery message no longer leave an empty line under the title, and closing “Show details” brings the window back to its size.
 - With a screen reader, each button says what it acts on: which folder it opens, which payment it records or which row the “⋯” menu belongs to (a subcategory also says its category, so two “Misc” are not confused), instead of the same name repeated across the screen.
 - Fix: “Hide amounts” (the eye at the top) hides the amounts on every screen: all of Home, Transactions, Recurring, Budgets, Analysis, Payees, Tags, the axes and boxes of the charts and the notices in the bell. Percentages, bars and exchange rates stay visible; forms, where you type an amount on purpose, still show it.
+- Fix: amounts in Chilean pesos saved with cents before version 1.9, though the currency has none, become whole pesos when you update, just as the screens already showed them. Purchases in installments are split again in whole pesos, so they add up to their exact total.
 
 ## 1.12.3 — 2026-12-07
 

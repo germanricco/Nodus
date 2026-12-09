@@ -3,6 +3,7 @@ import sqlite3
 
 import pytest
 
+from nodus.database.data_check import CHECKS
 from nodus.database.database import (
     DamagedDatabaseError,
     Database,
@@ -550,4 +551,153 @@ class TestRefundsCategoryMigration:
             database.connection.execute(
                 "UPDATE categories SET is_refunds = 1 WHERE name = 'Sueldo'"
             )
+        database.close()
+
+
+# What Nodus 1.1 to 1.8 could leave in an account in Chilean pesos, which have no cents:
+# typed amounts with cents, and purchases in installments split to the cent.
+CHILEAN_PESOS_WITH_CENTS = """
+INSERT INTO accounts (id, name, type, currency, initial_balance_cents)
+    VALUES (1, 'Banco Chile', 'bank', 'CLP', 100040),
+           (2, 'Caja', 'cash', 'CLP', 0),
+           (3, 'Banco', 'bank', 'ARS', 1055),
+           (4, 'Fondo', 'investment', 'CLP', 0);
+INSERT INTO transactions (id, account_id, type, amount_cents, occurred_on, category_id)
+    VALUES (1, 1, 'expense', 150070, '2026-01-05',
+            (SELECT id FROM categories WHERE kind = 'expense' LIMIT 1)),
+           (2, 1, 'expense', 60, '2026-01-06',
+            (SELECT id FROM categories WHERE kind = 'expense' LIMIT 1)),
+           (3, 3, 'expense', 1055, '2026-01-07',
+            (SELECT id FROM categories WHERE kind = 'expense' LIMIT 1));
+INSERT INTO value_adjustments (account_id, occurred_on, amount_cents, note)
+    VALUES (4, '2026-01-08', -25090, ''), (4, '2026-01-09', 40, '');
+INSERT INTO recurring_charges (name, amount_cents, account_id, category_id, frequency,
+    anchor_day, next_due_on, currency)
+    VALUES ('Internet', 999050, 1,
+            (SELECT id FROM categories WHERE kind = 'expense' LIMIT 1),
+            'monthly', 10, '2026-02-10', 'CLP');
+INSERT INTO goals (id, name, target_cents, currency) VALUES (1, 'Viaje', 30000025, 'CLP');
+INSERT INTO goal_accounts (goal_id, account_id, share_percent) VALUES (1, 1, 100);
+"""
+
+# Two purchases in installments in pesos, one whose total had cents, and one in
+# Argentine pesos, which keep theirs.
+INSTALLMENTS_WITH_CENTS = """
+INSERT INTO installment_plans (id, count, total_cents, first_due_on)
+    VALUES (1, 3, 10000000, '2026-01-10'), (2, 2, 100150, '2026-01-10'),
+           (3, 3, 10000, '2026-01-10');
+INSERT INTO transactions (account_id, type, amount_cents, occurred_on, category_id,
+    installment_plan_id, installment_number)
+SELECT account, 'expense', amount, '2026-01-10',
+       (SELECT id FROM categories WHERE kind = 'expense' LIMIT 1), plan, number
+FROM (SELECT 1 AS account, 3333334 AS amount, 1 AS plan, 1 AS number
+      UNION ALL SELECT 1, 3333333, 1, 2 UNION ALL SELECT 1, 3333333, 1, 3
+      UNION ALL SELECT 1, 50075, 2, 1 UNION ALL SELECT 1, 50075, 2, 2
+      UNION ALL SELECT 3, 3334, 3, 1 UNION ALL SELECT 3, 3333, 3, 2
+      UNION ALL SELECT 3, 3333, 3, 3);
+"""
+
+# A transfer between two accounts in pesos, one from pesos to Argentine pesos, and a
+# refund of the expense of 1.500,70.
+TRANSFERS_AND_REFUNDS = """
+INSERT INTO transactions (account_id, type, amount_cents, occurred_on, transfer_id)
+    VALUES (1, 'expense', 20050, '2026-01-11', 'same'),
+           (2, 'income', 20050, '2026-01-11', 'same'),
+           (1, 'expense', 10090, '2026-01-12', 'cross'),
+           (3, 'income', 15055, '2026-01-12', 'cross');
+INSERT INTO transactions (account_id, type, amount_cents, occurred_on, category_id,
+    refund_of_id)
+    VALUES (1, 'income', 150070, '2026-01-13',
+            (SELECT id FROM categories WHERE is_refunds = 1), 1);
+"""
+
+
+def updated_from_1_8(db_path, sql: str) -> Database:
+    """A database of Nodus 1.8 (schema 13) holding ``sql``, opened by this version."""
+    before = [m for m in load_packaged_migrations() if m.version <= 13]
+    old = Database.open(db_path, before)
+    old.connection.executescript(f"BEGIN; {sql} COMMIT;")
+    old.close()
+    return Database.open(db_path)
+
+
+def column(database: Database, sql: str) -> list:
+    return [row[0] for row in database.connection.execute(sql)]
+
+
+class TestWholePesosMigration:
+    """014 leaves every amount in Chilean pesos in whole pesos, as the screens already
+    showed it: the cents are cut, not rounded."""
+
+    def test_every_chilean_amount_loses_its_cents(self, db_path):
+        database = updated_from_1_8(db_path, CHILEAN_PESOS_WITH_CENTS)
+        assert column(database, "SELECT initial_balance_cents FROM accounts ORDER BY id") == [
+            100000,
+            0,
+            1055,
+            0,
+        ]
+        assert column(database, "SELECT amount_cents FROM transactions WHERE id = 1") == [150000]
+        assert column(database, "SELECT amount_cents FROM value_adjustments ORDER BY id") == [
+            -25000,
+            100,  # less than a peso, and an adjustment cannot be zero
+        ]
+        assert column(database, "SELECT amount_cents FROM recurring_charges") == [999000]
+        assert column(database, "SELECT target_cents FROM goals") == [30000000]
+        database.close()
+
+    def test_a_purchase_in_installments_is_split_in_whole_pesos(self, db_path):
+        database = updated_from_1_8(db_path, CHILEAN_PESOS_WITH_CENTS + INSTALLMENTS_WITH_CENTS)
+        split = "SELECT amount_cents FROM transactions WHERE installment_plan_id = {}"
+        assert column(database, split.format(1) + " ORDER BY installment_number") == [
+            3333400,
+            3333300,
+            3333300,
+        ]
+        # 1.001,50 in two: the total is cut to 1.001 and the first takes the odd peso.
+        assert column(database, split.format(2) + " ORDER BY installment_number") == [
+            50100,
+            50000,
+        ]
+        assert column(database, "SELECT total_cents FROM installment_plans ORDER BY id") == [
+            10000000,
+            100100,
+            10000,
+        ]
+        database.close()
+
+    def test_less_than_a_peso_becomes_one_peso(self, db_path):
+        database = updated_from_1_8(db_path, CHILEAN_PESOS_WITH_CENTS)
+        assert column(database, "SELECT amount_cents FROM transactions WHERE id = 2") == [100]
+        database.close()
+
+    def test_other_currencies_keep_their_cents(self, db_path):
+        database = updated_from_1_8(db_path, CHILEAN_PESOS_WITH_CENTS + INSTALLMENTS_WITH_CENTS)
+        assert column(database, "SELECT amount_cents FROM transactions WHERE id = 3") == [1055]
+        assert column(
+            database,
+            "SELECT amount_cents FROM transactions WHERE installment_plan_id = 3"
+            " ORDER BY installment_number",
+        ) == [3334, 3333, 3333]
+        database.close()
+
+    def test_transfers_and_refunds_stay_consistent(self, db_path):
+        database = updated_from_1_8(db_path, CHILEAN_PESOS_WITH_CENTS + TRANSFERS_AND_REFUNDS)
+        legs = "SELECT amount_cents FROM transactions WHERE transfer_id = '{}' ORDER BY id"
+        assert column(database, legs.format("same")) == [20000, 20000]
+        assert column(database, legs.format("cross")) == [10000, 15055]
+        assert column(database, "SELECT amount_cents FROM transactions WHERE refund_of_id = 1") == [
+            150000
+        ]
+        database.close()
+
+    def test_after_the_update_the_data_check_finds_nothing(self, db_path):
+        database = updated_from_1_8(
+            db_path, CHILEAN_PESOS_WITH_CENTS + INSTALLMENTS_WITH_CENTS + TRANSFERS_AND_REFUNDS
+        )
+        problems = {
+            name: found for name, check in CHECKS.items() if (found := check(database.connection))
+        }
+        assert problems == {}
+        assert database.connection.execute("PRAGMA foreign_key_check").fetchall() == []
         database.close()
