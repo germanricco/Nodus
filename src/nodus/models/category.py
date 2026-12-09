@@ -35,7 +35,7 @@ class Category:
     ``parent_id`` makes it a subcategory, which always has its parent's kind. System
     categories ("Otros", one per kind) receive the transactions of deleted categories,
     and ``is_refunds`` marks the income category whose movements can be linked to an
-    expense as its refund; neither can be edited or deleted (``is_fixed``).
+    expense as its refund; neither can be renamed or deleted, only recolored (``is_fixed``).
     """
 
     id: int | None
@@ -48,7 +48,8 @@ class Category:
 
     @property
     def is_fixed(self) -> bool:
-        """Nodus relies on it, so it cannot be renamed, deleted or given subcategories."""
+        """Nodus relies on it, so it cannot be renamed, deleted or given subcategories;
+        only its color changes."""
         return self.is_system or self.is_refunds
 
     @property

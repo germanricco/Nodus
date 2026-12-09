@@ -319,12 +319,12 @@ class TestCategoryDetail:
         # With subcategories, merging would take them along: first they go.
         assert not detail.merge_button.isEnabled()
 
-    def test_otros_is_only_shown(self, services, window):
+    def test_otros_is_only_shown_and_recolored(self, services, window):
         otros = next(c for c in services.categories.list_categories(EXPENSE) if c.is_system)
 
         detail = self.open(window, otros.id)
 
-        assert not detail.edit_button.isVisibleTo(detail)
+        assert detail.edit_button.isVisibleTo(detail)
         assert not detail.merge_button.isVisibleTo(detail)
         assert detail.more_actions() == []
 

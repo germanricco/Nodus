@@ -5,6 +5,7 @@ from decimal import Decimal
 
 from nodus.i18n import N_, _, ngettext
 from nodus.models.account import AccountType
+from nodus.models.category import Category
 from nodus.models.currency import Currency
 from nodus.models.language_format import with_symbol
 from nodus.models.money import Money
@@ -21,6 +22,16 @@ ACCOUNT_TYPE_LABELS = {
     AccountType.SAVINGS: N_("Ahorro"),
     AccountType.INVESTMENT: N_("Inversión"),
 }
+
+
+# What Nodus does with each system category, the reason it keeps its name.
+SYSTEM_HINT = N_("Recibe las transacciones de las categorías que se eliminan.")
+REFUNDS_HINT = N_("Sus ingresos se pueden vincular al gasto que devuelven, con «Reembolso de».")
+
+
+def fixed_category_hint(category: Category) -> str:
+    """What Nodus uses a system category («Otros», «Reembolsos») for."""
+    return _(SYSTEM_HINT) if category.is_system else _(REFUNDS_HINT)
 
 
 # An account kept out of every total (``Account.excluded``): its mark, and why.

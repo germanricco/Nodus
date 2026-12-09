@@ -88,6 +88,17 @@ def test_system_category_cannot_be_edited_or_deleted(services):
         services.categories.delete(otros)
 
 
+@pytest.mark.parametrize(("name", "kind"), [("Otros", EXPENSE), ("Reembolsos", INCOME)])
+def test_a_fixed_category_can_change_its_color(services, name, kind):
+    """Nodus relies on the name of a system category, not on its color."""
+    fixed = category_id(services, name, kind)
+
+    services.categories.recolor(fixed, "#123456")
+
+    recolored = services.categories.get(fixed)
+    assert (recolored.name, recolored.color) == (name, "#123456")
+
+
 def test_delete_moves_transactions_of_category_and_subcategories_to_otros(services, pesos):
     viajes = services.categories.create("Viajes", EXPENSE, "#123456")
     hoteles = services.categories.create("Hoteles", EXPENSE, "#654321", parent_id=viajes.id)

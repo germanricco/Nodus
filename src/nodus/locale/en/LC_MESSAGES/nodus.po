@@ -1794,6 +1794,10 @@ msgid "Ej.: Mascotas, Gimnasio, Alquiler"
 msgstr "E.g.: Pets, Gym, Rent"
 
 #: nodus/ui/dialogs/category_dialog.py
+msgid "Su nombre no cambia."
+msgstr "Its name doesn't change."
+
+#: nodus/ui/dialogs/category_dialog.py
 msgid "Dentro de"
 msgstr "Parent"
 
@@ -2922,14 +2926,6 @@ msgstr "No expenses"
 #: nodus/ui/pages/categories_page.py
 msgid "Sin ingresos"
 msgstr "No income"
-
-#: nodus/ui/pages/categories_page.py
-msgid "Recibe las transacciones de las categorías que se eliminan."
-msgstr "Receives the transactions of categories that are deleted."
-
-#: nodus/ui/pages/categories_page.py
-msgid "Sus ingresos se pueden vincular al gasto que devuelven, con «Reembolso de»."
-msgstr "Its income can be linked to the expense it pays back, with “Refund of”."
 
 #: nodus/ui/pages/categories_page.py
 msgid "Ninguna categoría coincide con la búsqueda."
@@ -4794,9 +4790,9 @@ msgid ""
 "subcategorías, como Supermercado dentro de Comida, con «Agregar subcategoría» en su menú; la "
 "flecha a su izquierda las oculta y las vuelve a mostrar, y Nodus lo recuerda. Si eliminas una, "
 "sus movimientos pasan a «Otros» y no se pierden. «Otros» y «Reembolsos» son de sistema: Nodus las"
-" usa, así que no se renombran ni se eliminan. Para el color, además de la paleta, el «+» abre una"
-" rueda con cualquier otro, y los últimos que elegiste ahí quedan a mano después de la paleta, "
-"también para las etiquetas."
+" usa, así que no se renombran ni se eliminan, pero su color cambia con «Editar». Para el color, "
+"además de la paleta, el «+» abre una rueda con cualquier otro, y los últimos que elegiste ahí "
+"quedan a mano después de la paleta, también para las etiquetas."
 msgstr ""
 "Categories shows how much each one added up to in the period you choose, from the largest down, "
 "with a bar of how much it weighs in the total. Double-clicking one opens its page, with what it "
@@ -4806,9 +4802,9 @@ msgstr ""
 "them together. Each one can have subcategories, such as Supermarket inside Food, with “Add "
 "subcategory” in its menu; the arrow on its left hides them and shows them again, and Nodus "
 "remembers it. If you delete one, its transactions move to “Other” and aren't lost. “Other” and "
-"“Refunds” belong to the system: Nodus uses them, so they can't be renamed or deleted. For the "
-"color, besides the palette, the “+” opens a color wheel with any other color, and the last ones "
-"you chose there stay at hand after the palette, for tags too."
+"“Refunds” belong to the system: Nodus uses them, so they can't be renamed or deleted, but “Edit” "
+"changes their color. For the color, besides the palette, the “+” opens a color wheel with any "
+"other color, and the last ones you chose there stay at hand after the palette, for tags too."
 
 #: nodus/ui/text/help_texts.py
 msgid ""
@@ -5002,6 +4998,14 @@ msgstr "Credit card"
 #: nodus/ui/text/labels.py
 msgid "Inversión"
 msgstr "Investment"
+
+#: nodus/ui/text/labels.py
+msgid "Recibe las transacciones de las categorías que se eliminan."
+msgstr "Receives the transactions of categories that are deleted."
+
+#: nodus/ui/text/labels.py
+msgid "Sus ingresos se pueden vincular al gasto que devuelven, con «Reembolso de»."
+msgstr "Its income can be linked to the expense it pays back, with “Refund of”."
 
 #: nodus/ui/text/labels.py
 msgid "Fuera del patrimonio"

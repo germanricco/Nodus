@@ -139,6 +139,13 @@ class CategoryService:
         with self._unique_name(), self._database.transaction():
             self._categories.update(updated)
 
+    def recolor(self, category_id: int, color: str) -> None:
+        """Changes only the color of a category, a system one too: Nodus relies on the
+        name of «Otros» and «Reembolsos», never on their color."""
+        updated = dataclasses.replace(self.get(category_id), color=color)
+        with self._database.transaction():
+            self._categories.update(updated)
+
     def delete(self, category_id: int) -> None:
         """Deletes a category and its subcategories, moving their transactions to "Otros".
         The data is copied first, and the copy kept for a month."""

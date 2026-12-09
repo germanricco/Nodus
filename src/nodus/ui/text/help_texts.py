@@ -445,7 +445,8 @@ HELP_TOPICS = [
                 " su menú; la flecha a su izquierda las oculta y las vuelve a mostrar, y Nodus lo"
                 " recuerda. Si eliminas una, sus movimientos pasan a «Otros» y no se pierden. "
                 "«Otros» y «Reembolsos» son de sistema: Nodus las usa, así que no se renombran ni"
-                " se eliminan. Para el color, además de la paleta, el «+» abre una rueda con "
+                " se eliminan, pero su color cambia con «Editar». Para el color, además de la"
+                " paleta, el «+» abre una rueda con "
                 "cualquier otro, y los últimos que elegiste ahí quedan a mano después de la "
                 "paleta, también para las etiquetas."
             ),

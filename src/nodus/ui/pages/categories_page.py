@@ -29,7 +29,12 @@ from nodus.ui.pages.base.page import Page
 from nodus.ui.period_selector import PeriodSelector
 from nodus.ui.shortcuts import CLEAR_SELECTION, DELETE_ROWS
 from nodus.ui.text.formatting import amount_text, rate_text
-from nodus.ui.text.labels import KIND_TITLES, TRANSACTION_TYPE_LABELS, unconverted_note
+from nodus.ui.text.labels import (
+    KIND_TITLES,
+    TRANSACTION_TYPE_LABELS,
+    fixed_category_hint,
+    unconverted_note,
+)
 from nodus.ui.theme.design import Layout, RowRole
 from nodus.ui.theme.theme import Theme
 from nodus.ui.theme.theme_manager import ThemeManager
@@ -55,8 +60,6 @@ NOTHING_TEXTS = {
     TransactionType.EXPENSE: N_("Sin gastos"),
     TransactionType.INCOME: N_("Sin ingresos"),
 }
-SYSTEM_HINT = N_("Recibe las transacciones de las categorías que se eliminan.")
-REFUNDS_HINT = N_("Sus ingresos se pueden vincular al gasto que devuelven, con «Reembolso de».")
 NO_MATCHES_TEXT = N_("Ninguna categoría coincide con la búsqueda.")
 CANNOT_MERGE_TEXT = N_(
     "Se unen categorías del mismo tipo, sin subcategorías y que no sean de sistema."
@@ -171,7 +174,7 @@ class CategoryRow(QWidget):
         if category.is_fixed:
             tag = self.system_tag = QLabel(_("sistema"))
             tag.setObjectName("Tag")
-            tag.setToolTip(_(SYSTEM_HINT) if category.is_system else _(REFUNDS_HINT))
+            tag.setToolTip(fixed_category_hint(category))
             layout.addWidget(tag, alignment=Qt.AlignmentFlag.AlignVCenter)
             tag.hide()  # until the row knows its width (resizeEvent)
         self.subcategories_label = muted_label(
@@ -236,8 +239,8 @@ class CategoryRow(QWidget):
 
     def row_actions(self) -> list[RowAction]:
         """Its page (what a double click opens), its movements, and editing, merging and
-        deleting it; a system category («Otros», «Reembolsos») cannot change, so it only
-        opens."""
+        deleting it; a system category («Otros», «Reembolsos») keeps its name and its
+        place, so it is only edited, for its color."""
         category = self.category
         result = [
             RowAction(
@@ -254,8 +257,6 @@ class CategoryRow(QWidget):
                 effect=Effect.OPEN,
             ),
         ]
-        if category.is_fixed:
-            return result
         result.append(
             RowAction(
                 _("Editar"),
@@ -264,6 +265,8 @@ class CategoryRow(QWidget):
                 effect=Effect.OPEN,
             )
         )
+        if category.is_fixed:
+            return result
         if not category.is_subcategory:
             result.append(
                 RowAction(

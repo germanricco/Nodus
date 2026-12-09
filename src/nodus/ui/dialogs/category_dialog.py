@@ -14,9 +14,10 @@ from nodus.ui.dialogs.color_choice import color_picker, remember_color
 from nodus.ui.dialogs.form_dialog import SAVE_CHANGES, TYPE_NAME, FormDialog
 from nodus.ui.dialogs.merge_dialog import MergeDialog, MergeItem
 from nodus.ui.event_bus import EventBus, emit_together
-from nodus.ui.text.labels import TRANSACTION_TYPE_LABELS
+from nodus.ui.text.labels import TRANSACTION_TYPE_LABELS, fixed_category_hint
 from nodus.ui.undo import offer_undo
 from nodus.ui.widgets.inputs.combo_box import ComboBox
+from nodus.ui.widgets.style import hint_label
 
 NO_PARENT_LABEL = N_("Ninguna (categoría principal)")
 
@@ -25,7 +26,9 @@ class CategoryDialog(FormDialog):
     """Creates a category, or renames and recolors ``category`` when given.
 
     Kind and parent are chosen only when creating: transactions already filed under a
-    category depend on them, so they are locked while editing.
+    category depend on them, so they are locked while editing. A system category
+    («Otros», «Reembolsos») also keeps its name, which Nodus relies on: only its color
+    changes.
     """
 
     def __init__(
@@ -57,6 +60,10 @@ class CategoryDialog(FormDialog):
         self.color_input = color_picker(services)
 
         self.form.addRow(_("Nombre"), self.name_input)
+        if category and category.is_fixed:
+            self.name_input.setEnabled(False)
+            fixed_hint = fixed_category_hint(category) + " " + _("Su nombre no cambia.")
+            self.form.addRow("", hint_label(fixed_hint))
         self.form.addRow(_("Tipo"), self.kind_input)
         self.form.addRow(_("Dentro de"), self.parent_input)
         self.form.addRow(_("Color"), self.color_input)
@@ -94,7 +101,9 @@ class CategoryDialog(FormDialog):
     def save(self) -> None:
         name = self.name_input.text()
         color = self.color_input.color()
-        if self._category:
+        if self._category and self._category.is_fixed:
+            self._services.categories.recolor(saved_id(self._category), color)
+        elif self._category:
             self._services.categories.update(saved_id(self._category), name, color)
         else:
             self._services.categories.create(

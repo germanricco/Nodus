@@ -153,8 +153,7 @@ class CategoryDetailPage(SummaryDetailPage[CategorySummary]):
         if summary is None:
             return
         category = summary.category
-        managed = not category.is_fixed
-        self.edit_button.setVisible(managed)
+        managed = not category.is_fixed  # a system category is only recolored
         self.merge_button.setVisible(managed)
         self.more_button.setVisible(managed)
         self.merge_button.setToolTip(

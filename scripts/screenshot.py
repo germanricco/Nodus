@@ -29,6 +29,7 @@ from nodus.config.paths import AppPaths  # noqa: E402
 from nodus.database.data_check import ProblemRow  # noqa: E402
 from nodus.database.database import Database  # noqa: E402
 from nodus.i18n import Language, _, install  # noqa: E402
+from nodus.models.category import Category  # noqa: E402
 from nodus.models.currency import Currency  # noqa: E402
 from nodus.models.language_format import grouped  # noqa: E402
 from nodus.models.money import Money  # noqa: E402
@@ -75,6 +76,9 @@ DIALOGS = {
     "category-dialog": lambda services, event_bus, window: CategoryDialog(
         services, event_bus, parent=window
     ),
+    "fixed-category-dialog": lambda services, event_bus, window: CategoryDialog(
+        services, event_bus, system_category(services), parent=window
+    ),
     "transaction-dialog": lambda services, event_bus, window: TransactionDialog(
         services, event_bus, window.theme_manager, parent=window
     ),
@@ -114,6 +118,12 @@ DIALOGS = {
     ),
     "data-check-dialog": lambda services, event_bus, window: data_check_dialog(services, window),
 }
+
+
+def system_category(services: Services) -> Category:
+    """«Otros» of expenses: editing it changes only its color."""
+    expenses = services.categories.list_categories(TransactionType.EXPENSE)
+    return next(category for category in expenses if category.is_system)
 
 
 def data_check_dialog(services: Services, window: QWidget) -> QWidget:

@@ -16,8 +16,8 @@ from nodus.ui.dialogs.category_dialog import (
     CategoryDialog,
     MergeCategoryDialog,
 )
-from nodus.ui.pages import categories_page
 from nodus.ui.pages.categories_page import CategoriesPage, CategoryRow
+from nodus.ui.text.labels import SYSTEM_HINT, fixed_category_hint
 from nodus.ui.widgets.empty_state import EmptyState
 
 EXPENSE = TransactionType.EXPENSE
@@ -102,6 +102,36 @@ class TestCategoryDialog:
         assert services.categories.get(ocio.id).name == "Salidas"
         assert services.categories.get(ocio.id).color == ocio.color
 
+    @pytest.mark.parametrize(("name", "kind"), [("Otros", EXPENSE), ("Reembolsos", INCOME)])
+    def test_editing_a_fixed_category_changes_only_its_color(
+        self, qtbot, services, event_bus, name, kind
+    ):
+        fixed = services.categories.get(category_id(services, name, kind))
+        dialog = make_dialog(qtbot, services, event_bus, category=fixed)
+
+        assert dialog.name_input.text() == name
+        assert not dialog.name_input.isEnabled()
+        hints = [label.text() for label in dialog.findChildren(QLabel)]
+        assert any(fixed_category_hint(fixed) in hint for hint in hints)
+
+        dialog.color_input.set_color("#8e44ad")
+        with qtbot.waitSignal(event_bus.categories_changed):
+            qtbot.mouseClick(dialog.save_button, Qt.MouseButton.LeftButton)
+
+        saved = services.categories.get(fixed.id)
+        assert (saved.name, saved.color) == (name, "#8e44ad")
+
+    def test_in_english_a_fixed_category_saves_its_color(self, qtbot, services, event_bus, english):
+        """The field shows «Other», the database keeps «Otros»: saving leaves the name."""
+        otros = services.categories.get(category_id(services, "Otros", EXPENSE))
+        dialog = make_dialog(qtbot, services, event_bus, category=otros)
+        assert dialog.name_input.text() == "Other"
+
+        dialog.color_input.set_color("#8e44ad")
+        qtbot.mouseClick(dialog.save_button, Qt.MouseButton.LeftButton)
+
+        assert services.categories.get(otros.id).color == "#8e44ad"
+
     def test_duplicate_name_shows_error(self, qtbot, services, event_bus):
         dialog = make_dialog(qtbot, services, event_bus)
         dialog.name_input.setText("Salud")
@@ -123,16 +153,16 @@ class TestCategoriesPage:
         income_names = [r.category.name for r in rows(page) if r.category.kind is INCOME]
         assert income_names == ["Reembolsos", "Sueldo", "Trabajo freelance", "Otros"]
 
-    def test_otros_only_opens_and_subcategories_cannot_nest(self, services, page):
+    def test_otros_opens_and_edits_and_subcategories_cannot_nest(self, services, page):
         vivienda = category_id(services, "Vivienda", EXPENSE)
         services.categories.create("Alquiler", EXPENSE, "#000000", parent_id=vivienda)
         page.refresh()
 
         otros = row_named(page, "Otros")
-        assert texts(otros.row_actions()) == ["Abrir", "Ver movimientos"]
+        assert texts(otros.row_actions()) == ["Abrir", "Ver movimientos", "Editar"]
         tags = [label for label in otros.findChildren(QLabel) if label.objectName() == "Tag"]
         assert [tag.text() for tag in tags] == ["sistema"]
-        assert tags[0].toolTip() == categories_page.SYSTEM_HINT
+        assert tags[0].toolTip() == SYSTEM_HINT
         assert texts(row_named(page, "Alquiler").row_actions()) == [
             "Abrir",
             "Ver movimientos",
