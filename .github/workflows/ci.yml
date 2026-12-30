@@ -56,10 +56,13 @@ jobs:
       - name: Known vulnerabilities
         # The exact versions the installer ships, against the public advisories. Once is
         # enough: constraints.txt is the same on both systems.
+        # CVE-2026-137940 has no fixed Pillow yet. It needs ImageMath on a crafted image, and
+        # Pillow only writes the icon from the project's own logo (scripts/make_icon.py).
+        # Remove the exception when constraints.txt moves to a fixed release.
         if: runner.os == 'Linux'
         run: |
           python -m pip install pip-audit==2.10.1
-          python -m pip_audit -r constraints.txt --progress-spinner off
+          python -m pip_audit -r constraints.txt --progress-spinner off --ignore-vuln CVE-2026-137940
 
       - name: Tests
         run: python -m pytest --cov=nodus --cov-report=term
