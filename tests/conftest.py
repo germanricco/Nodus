@@ -59,9 +59,16 @@ def english():
 def pytest_runtest_teardown(item):
     """Frees the windows a test leaves behind. pytest-qt closes them and asks for their
     deletion but only processes events, so they stayed alive: the stylesheet each test
-    applies then restyled every one of them, and the suite slowed down test after test."""
+    applies then restyled every one of them, and the suite slowed down test after test.
+
+    Whatever outlives the test is then frozen, out of every later collection: Python
+    wrappers of deleted widgets stay alive across tests, and the full collections the
+    tests run (``collected_like_the_app``) walked them all, each one slower than the last.
+    A collection first, so the test's garbage is freed rather than frozen."""
     result = yield
     flush_deleted()
+    gc.collect()
+    gc.freeze()
     return result
 
 
